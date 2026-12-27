@@ -87,7 +87,7 @@ export default async function StoreHomePage() {
           ].map((t) => (
             <Link key={t.href} href={t.href} className="well flex items-center justify-between gap-3 px-4 py-3">
               <span className="text-sm">{t.label}</span>
-              <span className="text-xl font-semibold">{t.count}</span>
+              <span data-count className="text-xl font-semibold">{t.count}</span>
             </Link>
           ))}
         </div>

@@ -42,7 +42,7 @@ export function InstagramStories({ stories }: { stories: JudgedStory[] }) {
     <Panel title="Your stories" note="Each story runs for 24 hours, then is compared with your usual story">
       <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {totals.map(([label, value]) => (
-          <div key={label} className="well p-3"><dt className="muted text-sm">{label}</dt><dd className="text-xl font-semibold">{value}</dd></div>
+          <div key={label} className="well p-3"><dt className="muted text-sm">{label}</dt><dd data-count className="text-xl font-semibold">{value}</dd></div>
         ))}
       </dl>
       <div className="mb-3 flex flex-wrap gap-2">

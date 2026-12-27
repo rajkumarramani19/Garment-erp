@@ -6,7 +6,7 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   const [endX, endY] = points[points.length - 1];
   const line = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   return (
-    <svg viewBox="0 0 100 36" className="h-9 w-24 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 100 36" data-grow="wipe" className="h-9 w-24 shrink-0" aria-hidden="true">
       <polygon points={`4,34 ${line} ${endX},34`} fill={color} opacity="0.1" />
       <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={endX} cy={endY} r="4" fill={color} stroke="var(--panel)" strokeWidth="2" />
@@ -41,7 +41,7 @@ export function KpiTile({
     <div className="panel flex min-w-0 flex-col p-4 sm:p-5">
       <p className="muted text-sm font-semibold">{label}</p>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-x-2">
-        <p className="text-2xl font-semibold tracking-tight sm:text-[28px]">{value}</p>
+        <p data-count className="text-2xl font-semibold tracking-tight sm:text-[28px]">{value}</p>
         {trend && <Sparkline values={trend} color={color} />}
       </div>
       <p className="muted mt-auto pt-2 text-xs leading-6">

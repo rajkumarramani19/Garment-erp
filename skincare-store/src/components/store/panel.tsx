@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Entrance } from "./entrance";
 import { LivePill } from "./live";
 
 export function Panel({
@@ -31,6 +32,7 @@ export function Panel({
 export function PageHeader({ title, note, children }: { title: string; note: string; children?: React.ReactNode }) {
   return (
     <header className="mb-4">
+      <Entrance />
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight lg:text-4xl">{title}</h1>

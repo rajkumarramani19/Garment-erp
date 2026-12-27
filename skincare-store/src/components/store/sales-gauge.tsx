@@ -32,9 +32,9 @@ export function SalesGauge({ sales, lastMonth, elapsed }: { sales: number; lastM
           return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--ink-2)" strokeWidth="1.5" strokeLinecap="round" />;
         })}
         <path d={arc(1)} fill="none" stroke="var(--well)" strokeWidth="15" strokeLinecap="round" />
-        {filled > 0 && <path d={arc(filled)} fill="none" stroke="var(--tile-1)" strokeWidth="15" strokeLinecap="round" />}
-        <circle cx={x} cy={y} r="9" fill="var(--deep)" stroke="var(--ink)" strokeWidth="4" />
-        <text x="110" y="94" textAnchor="middle" fill="var(--ink)" fontSize="34" fontWeight="600">{percent}%</text>
+        {filled > 0 && <path data-grow="draw" d={arc(filled)} fill="none" stroke="var(--tile-1)" strokeWidth="15" strokeLinecap="round" />}
+        <circle data-grow="turn" data-from={-180 * filled} style={{ transformBox: "view-box", transformOrigin: "110px 108px" }} cx={x} cy={y} r="9" fill="var(--deep)" stroke="var(--ink)" strokeWidth="4" />
+        <text data-count x="110" y="94" textAnchor="middle" fill="var(--ink)" fontSize="34" fontWeight="600">{`${percent}%`}</text>
         <text x="110" y="112" textAnchor="middle" fill="var(--ink-2)" fontSize="11">of {formatRupees(target)}</text>
       </svg>
       <p className="mt-4 font-semibold">{pace >= target ? "Ahead of plan" : "Behind plan"}</p>

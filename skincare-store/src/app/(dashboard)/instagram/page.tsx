@@ -76,7 +76,7 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
                   <strong>{t.posts ? t.reach.toLocaleString("en-IN") : "–"}</strong>
                 </div>
                 <div className="well h-2 overflow-hidden">
-                  <div className="h-full rounded-r" style={{ width: `${(t.reach / topReach) * 100}%`, background: "var(--s1)" }} />
+                  <div data-grow="x" className="h-full rounded-r" style={{ width: `${(t.reach / topReach) * 100}%`, background: "var(--s1)" }} />
                 </div>
               </li>
             ))}

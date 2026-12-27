@@ -11,7 +11,7 @@ export function IndiaMap({ states, total }: { states: StateCount[]; total: numbe
   return (
     <div className="grid items-center gap-5 sm:grid-cols-2">
       <div className="well p-3">
-        <svg viewBox={INDIA_VIEWBOX} className="mx-auto max-h-[380px] w-full" role="img" aria-label="Map of orders by state; the largest states are listed alongside">
+        <svg data-grow="wipe" viewBox={INDIA_VIEWBOX} className="mx-auto max-h-[380px] w-full" role="img" aria-label="Map of orders by state; the largest states are listed alongside">
           {INDIA_STATES.map((s) => {
             const count = counts.get(s.id) ?? 0;
             return (
@@ -34,10 +34,10 @@ export function IndiaMap({ states, total }: { states: StateCount[]; total: numbe
           <li key={s.id} className="text-sm">
             <div className="mb-1 flex justify-between gap-2">
               <span>{s.name}</span>
-              <span><strong>{s.count.toLocaleString("en-IN")}</strong> <span className="muted">{share(s.count)}</span></span>
+              <span><strong data-count>{s.count.toLocaleString("en-IN")}</strong> <span className="muted">{share(s.count)}</span></span>
             </div>
             <div className="well h-2 overflow-hidden">
-              <div className="h-full rounded-r" style={{ width: `${(s.count / max) * 100}%`, background: "var(--s1)" }} />
+              <div data-grow="x" className="h-full rounded-r" style={{ width: `${(s.count / max) * 100}%`, background: "var(--s1)" }} />
             </div>
           </li>
         ))}

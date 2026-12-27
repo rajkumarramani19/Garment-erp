@@ -312,3 +312,31 @@
   .label { break-inside: avoid; break-after: page; box-shadow: none !important; }
   .label:last-child { break-after: auto; }
 }
+
+/* Opening animation: three seconds, then it fades and stops covering the page, even if scripts fail */
+.store.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  animation: splash-out 0.4s ease-in 3s forwards;
+}
+html[data-opened] .splash { display: none; }
+.petals path {
+  fill: var(--ink);
+  transform-origin: 0 0;
+  animation: petal-open 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(0.1s + var(--n) * 0.17s) backwards,
+    petal-wave 1.3s ease-in-out calc(1.2s + var(--n) * 0.13s) infinite;
+}
+.splash-name { animation: name-in 0.9s ease-out 0.75s backwards; }
+/* a page that arrives quickly shows no loader at all */
+.page-loading { animation: loader-in 0.2s ease-out 0.25s backwards; }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@keyframes petal-open { from { transform: scale(0); opacity: 0; } }
+@keyframes petal-wave { 50% { opacity: 0.3; } }
+@keyframes name-in { from { clip-path: inset(0 50%); opacity: 0; } to { clip-path: inset(0); } }
+@keyframes loader-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .petals path, .splash-name { animation: none; } }

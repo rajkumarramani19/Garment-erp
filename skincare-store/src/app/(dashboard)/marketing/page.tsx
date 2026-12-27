@@ -82,7 +82,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
             {platforms.map((p) => (
               <li key={p.platform} className="text-sm">
                 <div className="mb-1 flex justify-between gap-2"><span className="font-medium">{p.platform}</span><strong>{times(adReturn(p))}</strong></div>
-                <div className="well h-2 overflow-hidden"><div className="h-full rounded-r" style={{ width: `${(adReturn(p) / topReturn) * 100}%`, background: "var(--s1)" }} /></div>
+                <div className="well h-2 overflow-hidden"><div data-grow="x" className="h-full rounded-r" style={{ width: `${(adReturn(p) / topReturn) * 100}%`, background: "var(--s1)" }} /></div>
                 <p className="muted mt-1.5">{formatRupees(p.spend)} spent, {formatRupees(p.sales)} back, {whole(p.orders)} orders</p>
               </li>
             ))}

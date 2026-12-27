@@ -44,7 +44,7 @@ export function OrderClock({ hours }: { hours: number[] }) {
               style={{ outline: "none" }}
             >
               <line x1={x1} y1={y1} x2={hx} y2={hy} stroke="transparent" strokeWidth="16" />
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={DAY_PARTS[Math.floor(h / 6)].color} strokeWidth={h === shown ? 10 : 7} strokeLinecap="round" />
+              <line data-grow="draw" x1={x1} y1={y1} x2={x2} y2={y2} stroke={DAY_PARTS[Math.floor(h / 6)].color} strokeWidth={h === shown ? 10 : 7} strokeLinecap="round" />
             </g>
           );
         })}
@@ -83,7 +83,7 @@ export function PaymentRings({ data }: { data: { method: PaymentMethod; count: n
           return (
             <g key={d.method} fill="none" strokeWidth="8">
               <circle cx="70" cy="70" r={r} stroke="var(--line)" />
-              <circle cx="70" cy="70" r={r} stroke={PAYMENT_COLORS[d.method]} strokeDasharray={`${((d.count / total) * length).toFixed(2)} ${length.toFixed(2)}`} />
+              <circle cx="70" cy="70" r={r} data-grow="draw" stroke={PAYMENT_COLORS[d.method]} strokeDasharray={`${((d.count / total) * length).toFixed(2)} ${length.toFixed(2)}`} />
             </g>
           );
         })}
@@ -93,7 +93,7 @@ export function PaymentRings({ data }: { data: { method: PaymentMethod; count: n
           <li key={d.method} className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: PAYMENT_COLORS[d.method] }} />
             {d.method}
-            <strong className="ml-auto">{Math.round((d.count / total) * 100)}%</strong>
+            <strong data-count className="ml-auto">{`${Math.round((d.count / total) * 100)}%`}</strong>
           </li>
         ))}
       </ul>
@@ -113,9 +113,9 @@ export function DeliveryColumns({ data }: { data: { days: number; count: number 
           const late = d.days > PROMISED_DELIVERY_DAYS;
           return (
             <div key={d.days} className="flex flex-1 flex-col items-center gap-1 text-xs">
-              <span className="font-semibold">{share}%</span>
+              <span data-count className="font-semibold">{`${share}%`}</span>
               <div className="flex h-32 w-full items-end justify-center">
-                <div className="w-full max-w-[24px] rounded-t" style={{ height: `${Math.max((d.count / max) * 100, 1)}%`, background: late ? "var(--s8)" : "var(--s6)" }} />
+                <div data-grow="y" className="w-full max-w-[24px] rounded-t" style={{ height: `${Math.max((d.count / max) * 100, 1)}%`, background: late ? "var(--s8)" : "var(--s6)" }} />
               </div>
               <span className="muted">{d.days === 7 ? "7+" : d.days}</span>
             </div>
@@ -152,7 +152,7 @@ export function StatusBar({ data }: { data: { status: StoreOrderStatus; count: n
   const total = data.reduce((sum, d) => sum + d.count, 0) || 1;
   return (
     <div>
-      <div className="flex h-4 gap-0.5" aria-hidden="true">
+      <div data-grow="wipe" className="flex h-4 gap-0.5" aria-hidden="true">
         {data.filter((d) => d.count > 0).map((d) => (
           <div key={d.status} className="min-w-[3px] rounded" style={{ flexGrow: d.count, flexBasis: 0, background: STATUS_COLORS[d.status] }} />
         ))}
@@ -161,7 +161,7 @@ export function StatusBar({ data }: { data: { status: StoreOrderStatus; count: n
         {data.map((d) => (
           <div key={d.status}>
             <dt className="muted"><StatusDot status={d.status} /></dt>
-            <dd><strong className="text-lg">{d.count.toLocaleString("en-IN")}</strong> <span className="muted">{((d.count / total) * 100).toFixed(1)}%</span></dd>
+            <dd><strong data-count className="text-lg">{d.count.toLocaleString("en-IN")}</strong> <span className="muted">{((d.count / total) * 100).toFixed(1)}%</span></dd>
           </div>
         ))}
       </dl>
