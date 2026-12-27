@@ -31,13 +31,15 @@ it for the live dashboard.
    with a phone number and password.
 4. Add a user for each team member, with their number (such as `+919876543210`),
    a password, and the number marked as confirmed so no SMS is needed.
-   "Forgot password" sends its code by SMS, so it only works once an SMS
-   provider is set up on the same Phone page.
-5. Copy `.env.example` to `.env.local` and fill in both values.
+   Then make the owner the admin, in the SQL editor (number without the `+`):
+   `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where phone = '919876543210';`
+   "Forgot password" tells the admin, who sets a new password in Settings -> Team.
+   An admin who forgets their own password resets it in Supabase.
+5. Copy `.env.example` to `.env.local` and fill in the values.
 6. Run `npm install`, then `npm run dev`, and open http://localhost:3000.
 
 To deploy on Vercel, import the repository as a new project, set **Root
-Directory** to `skincare-store`, and add the two environment variables.
+Directory** to `skincare-store`, and add the environment variables.
 
 ## Credits
 

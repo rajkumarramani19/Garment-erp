@@ -56,13 +56,13 @@ export async function getStories(from: number, to: number, now: number): Promise
 }
 
 /** Visitors, open orders, stock, messages and notifications shown around every page. */
-export async function getLiveData(now: number, phone: string): Promise<LiveData> {
+export async function getLiveData(now: number, me: Pick<LiveData, "phone" | "admin" | "team">): Promise<LiveData> {
   const [recent, products] = await Promise.all([getStoreOrders(now - 30 * DAY_MS, now + 1, now), getStoreProducts()]);
   const conversations = sampleConversations(now);
   return {
-    now, phone, conversations,
+    ...me, now, conversations,
     visitors: sampleVisitors(now),
     openOrders: recent.filter(isOpen).length,
-    notices: buildNotices(recent, conversations, productResults(products, recent, [], 30), now),
+    notices: buildNotices(recent, conversations, productResults(products, recent, [], 30), me.team, now),
   };
 }

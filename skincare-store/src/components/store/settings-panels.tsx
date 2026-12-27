@@ -8,6 +8,7 @@ import { DEFAULT_SHIPPING, goalStore, noticeStore, profileStore, shippingError, 
 import { useAppearance } from "./appearance";
 import { useLive } from "./live";
 import { Panel } from "./panel";
+import { TeamPanel } from "./team-panel";
 
 const TABS = { profile: "Profile", store: "Store", notifications: "Notifications", team: "Team" } as const;
 type Tab = keyof typeof TABS;
@@ -48,7 +49,7 @@ function Field({ label, hint, ...input }: { label: string; hint?: string } & Rea
 }
 
 function ProfilePanel() {
-  const { phone } = useLive();
+  const { phone, admin } = useLive();
   const { name } = profileStore.use();
   const [draft, setDraft] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -57,7 +58,7 @@ function ProfilePanel() {
     <Panel title="Your profile" note="How you appear to your team">
       <div className="mb-5 flex items-center gap-4">
         <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[var(--tile-1)] text-lg font-semibold uppercase text-[#14202a]">{initialsOf(shown)}</span>
-        <p><strong className="block text-lg">{shown}</strong><span className="muted text-sm">Owner · {STORE_NAME}</span></p>
+        <p><strong className="block text-lg">{shown}</strong><span className="muted text-sm">{admin ? "Admin" : "Team"} · {STORE_NAME}</span></p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Full name" name="name" maxLength={60} autoComplete="name" placeholder="Your name" value={draft ?? name} onChange={(e) => setDraft(e.target.value)} />
@@ -198,20 +199,6 @@ function NoticesPanel() {
           <input type="checkbox" role="switch" className="switch" checked={settings[n.key]} onChange={(e) => noticeStore.save({ [n.key]: e.target.checked })} />
         </label>
       ))}
-    </Panel>
-  );
-}
-
-function TeamPanel() {
-  const { phone } = useLive();
-  const { name } = profileStore.use();
-  return (
-    <Panel title="Team" note="Who can open this app">
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="min-w-0"><span className="block font-medium">{name || "Store owner"} (you)</span><span className="muted block truncate">{phone}</span></span>
-        <span className="well shrink-0 px-3 py-1 font-medium">Owner</span>
-      </div>
-      <p className="muted mt-4 border-t border-[var(--line)] pt-4 text-sm">You will be able to add your team here when the app goes online. Only people you add can sign in.</p>
     </Panel>
   );
 }

@@ -6,7 +6,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Settings" note="Your profile, store, notifications and team" />
-      <SettingsTabs initial={typeof tab === "string" ? tab : ""} />
+      <SettingsTabs key={String(tab)} initial={typeof tab === "string" ? tab : ""} />
     </>
   );
 }

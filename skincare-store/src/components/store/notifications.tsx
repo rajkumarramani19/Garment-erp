@@ -7,7 +7,7 @@ import { Icon } from "./icons";
 import { useConversations, useLive } from "./live";
 import { useDismiss } from "./use-dismiss";
 
-const ICONS = { orders: "cart", waiting: "clock", messages: "chat", stock: "box" } as const;
+const ICONS = { orders: "cart", waiting: "clock", messages: "chat", stock: "box", team: "lock" } as const;
 
 export function Notifications() {
   const { notices, now } = useLive();
@@ -16,7 +16,7 @@ export function Notifications() {
   const { open, setOpen, box } = useDismiss<HTMLDivElement>();
 
   const shown = notices.filter(
-    (n) => settings[n.kind] && (n.kind !== "messages" || conversations.some((c) => c.id === n.id && c.unread && !c.done))
+    (n) => (n.kind === "team" || settings[n.kind]) && (n.kind !== "messages" || conversations.some((c) => c.id === n.id && c.unread && !c.done))
   );
   const fresh = shown.filter((n) => n.at > settings.readAt).length;
 

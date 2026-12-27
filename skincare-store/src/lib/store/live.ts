@@ -1,5 +1,6 @@
 import { formatRupees } from "./format";
 import type { ProductResult } from "./products";
+import type { TeamMember } from "./team-types";
 import { startOfDay } from "./time";
 import type { StoreOrder } from "./types";
 
@@ -13,7 +14,7 @@ export interface Conversation {
 
 export interface Notice {
   id: string;
-  kind: "orders" | "waiting" | "messages" | "stock";
+  kind: "orders" | "waiting" | "messages" | "stock" | "team";
   text: string;
   at: number;
   href: string;
@@ -28,6 +29,9 @@ export interface LiveData {
   notices: Notice[];
   /** The number the signed-in person logs in with. */
   phone: string;
+  admin: boolean;
+  /** Everyone with a login; empty unless the signed-in person is the admin. */
+  team: TeamMember[];
 }
 
 export const isOpen = (o: StoreOrder) => o.status === "New" || o.status === "Packed";
@@ -36,7 +40,7 @@ export const lastMessage = (c: Conversation) => c.messages[c.messages.length - 1
 const WAIT_HOURS = 12;
 
 /** Newest first. `orders` are recent orders, oldest first. */
-export function buildNotices(orders: StoreOrder[], conversations: Conversation[], products: ProductResult[], now: number): Notice[] {
+export function buildNotices(orders: StoreOrder[], conversations: Conversation[], products: ProductResult[], team: TeamMember[], now: number): Notice[] {
   const notices: Notice[] = orders.filter((o) => o.status === "New").slice(-4).map((o) => ({
     id: o.id, kind: "orders", text: `New order ${o.number} from ${o.customer}, ${formatRupees(o.total)}`, at: o.createdAt, href: "/orders?status=Open#orders",
   }));
@@ -50,6 +54,9 @@ export function buildNotices(orders: StoreOrder[], conversations: Conversation[]
   }
   for (const c of conversations.filter((x) => x.unread)) {
     notices.push({ id: c.id, kind: "messages", text: `${c.name} sent you a message`, at: lastMessage(c).at, href: "/messages" });
+  }
+  for (const m of team) {
+    if (m.askedAt) notices.push({ id: `password-${m.id}`, kind: "team", text: `${m.name || m.phone} needs a new password`, at: m.askedAt, href: "/settings?tab=team" });
   }
   // a daily reminder for as long as it stays that way
   for (const { product, state, daysLeft } of products.filter((p) => p.state === "low" || p.state === "out")) {
