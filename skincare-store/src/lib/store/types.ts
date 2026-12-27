@@ -30,12 +30,20 @@ export interface StoreOrderLine {
   price: number;
 }
 
+export interface ShippingAddress {
+  line1: string;
+  line2: string;
+  pin: string;
+  phone: string;
+}
+
 export interface StoreOrder {
   id: string;
   number: string;
   /** Epoch milliseconds */
   createdAt: number;
   customer: string;
+  address: ShippingAddress;
   city: string;
   /** Two-letter id used by the India map */
   stateId: string;

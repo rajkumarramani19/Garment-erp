@@ -30,6 +30,14 @@ const PLACES: [city: string, stateId: string, state: string, weight: number][] =
   ["Chandigarh", "ch", "Chandigarh", 2], ["Guwahati", "as", "Assam", 2],
   ["Patna", "br", "Bihar", 2], ["Visakhapatnam", "ap", "Andhra Pradesh", 3],
 ];
+const PINS: Record<string, string> = {
+  Mumbai: "400001", Pune: "411001", Bengaluru: "560001", Chennai: "600001", Coimbatore: "641001",
+  Delhi: "110001", Hyderabad: "500001", Ahmedabad: "380001", Kolkata: "700001", Lucknow: "226001",
+  Kochi: "682001", Jaipur: "302001", Gurugram: "122001", Indore: "452001", Chandigarh: "160001",
+  Guwahati: "781001", Patna: "800001", Visakhapatnam: "530001",
+};
+const STREETS = ["Sample Street", "Example Road", "Test Lane", "Demo Cross Street"];
+const AREAS = ["Lotus Nagar", "Green Park Colony", "Lake View Layout", "Temple Road Area"];
 const NAMES = ["Aarav", "Diya", "Kabir", "Meera", "Rohan", "Ananya", "Vikram", "Sana", "Arjun", "Priya", "Nikhil", "Fatima", "Dev", "Isha", "Joel", "Kavya"];
 const PAYMENTS: [PaymentMethod, number][] = [["UPI", 46], ["Cash on delivery", 29], ["Cards", 18], ["Wallets", 7]];
 const HOUR_WEIGHTS = [3, 2, 1, 1, 1, 1, 2, 3, 5, 6, 7, 8, 9, 8, 7, 6, 7, 8, 10, 13, 15, 14, 10, 6];
@@ -92,6 +100,12 @@ function draftsForDay(day: number): Draft[] {
       number: "",
       createdAt: dayStart(day) + hour * 3_600_000 + Math.floor(rnd() * 3_600_000),
       customer: `${NAMES[Math.floor(rnd() * NAMES.length)]} ${"ABDGKMNPRSTV"[Math.floor(rnd() * 12)]}.`,
+      address: {
+        line1: `${1 + ((i * 7 + day) % 90)}/${1 + ((i * 13) % 40)}, ${STREETS[(i + day) % STREETS.length]}`,
+        line2: AREAS[(i * 3 + day) % AREAS.length],
+        pin: PINS[place[0]],
+        phone: `+91 00000 ${String(10000 + ((i * 37 + day) % 90000))}`, // not a valid number, on purpose
+      },
       city: place[0],
       stateId: place[1],
       state: place[2],

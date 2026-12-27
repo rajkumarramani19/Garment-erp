@@ -10,6 +10,12 @@ copied from the shop's website; every order, cost and total is invented. All dat
 comes through `src/lib/store/source.ts`; connecting Shopify means replacing the
 functions there.
 
+## Shipping labels
+
+`/shipping` prints 4 x 6 inch labels. The sender line and heading are in
+`src/lib/store/config.ts`. Courier names and tracking IDs typed there are kept
+only until the page is reloaded; saving them comes with the Shopify connection.
+
 ## Setup
 
 1. Create a new Supabase project for this app.
@@ -26,3 +32,4 @@ Directory** to `skincare-store`, and add the two environment variables.
 
 State map adapted from [@svg-maps/india](https://github.com/VictorCazanave/svg-maps)
 by Victor Cazanave (CC BY 4.0).
+Label font: Caladea (SIL Open Font License 1.1, see `public/fonts/OFL.txt`).

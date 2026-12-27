@@ -4,3 +4,6 @@ export const STORE_TIMEZONE = "Asia/Kolkata";
 export const STORE_UTC_OFFSET_MINUTES = 330;
 /** Delivery promise used for the "on time" figure. */
 export const PROMISED_DELIVERY_DAYS = 5;
+/** Printed under the logo on every shipping label. */
+export const LABEL_SENDER = "TIRUPUR-01 PH: 9952519115";
+export const LABEL_HEADING = "PRIORITY CUSTOMER";

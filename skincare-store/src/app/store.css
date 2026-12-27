@@ -90,3 +90,41 @@
 .store .state { stroke: var(--panel); stroke-width: 1; }
 .store .state:hover { stroke: var(--ink); }
 .store[data-theme="dark"] .logo { filter: invert(1); }
+
+@font-face { font-family: Caladea; font-weight: 400; src: url("/fonts/caladea-400.woff2") format("woff2"); }
+@font-face { font-family: Caladea; font-weight: 700; src: url("/fonts/caladea-700.woff2") format("woff2"); }
+
+/* 4 x 6 inch shipping label; sizes are in inches so it prints true to size */
+.label {
+  box-sizing: border-box;
+  display: flex;
+  width: 4in;
+  height: 6in;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  padding: 0.36in 0.3in 0.3in;
+  font-family: Caladea, Cambria, serif;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.label img { width: 2.85in; max-width: none; margin: 0 auto; }
+.label-top { text-align: center; font-size: 0.215in; }
+.label-sender { margin-top: 0.1in; font-size: 0.145in; }
+.label-heading { font-size: 0.285in; font-weight: 400; }
+.label-order { margin-top: 0.1in; }
+.label-tracking { margin-top: 0.05in; font-size: 0.15in; overflow-wrap: anywhere; }
+.label-to { margin: 0.22in 0.3in 0; font-size: 0.18in; line-height: 1.45; overflow-wrap: anywhere; }
+.label-to-long { font-size: 0.145in; line-height: 1.35; }
+.label-care { display: flex; align-items: center; gap: 0.4in; margin: auto 0.3in 0; font-size: 0.235in; line-height: 1.42; white-space: nowrap; }
+.label-care svg { width: 0.62in; flex: none; }
+
+@media print {
+  .store { background: #fff; }
+  .no-print { display: none !important; }
+  .print-plain { padding: 0 !important; margin: 0 !important; }
+  .label-list { display: block !important; }
+  .label { break-inside: avoid; break-after: page; box-shadow: none !important; }
+  .label:last-child { break-after: auto; }
+}

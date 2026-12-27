@@ -11,7 +11,7 @@ import { Icon, type IconName } from "./icons";
 const NAV: { label: string; icon: IconName; href?: string }[] = [
   { label: "Home", icon: "home", href: "/" },
   { label: "Orders", icon: "cart", href: "/orders" },
-  { label: "Shipping", icon: "truck" },
+  { label: "Shipping", icon: "truck", href: "/shipping" },
   { label: "Products", icon: "box" },
   { label: "Marketing", icon: "megaphone" },
   { label: "Customers", icon: "users" },
@@ -38,7 +38,7 @@ export function StoreShell({
 
   return (
     <div className="store min-h-screen lg:flex" data-theme={theme}>
-      <aside className="p-3 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:p-4">
+      <aside className="no-print p-3 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:p-4">
         <div className="panel flex flex-col p-3 lg:h-full">
           <div className="flex items-center justify-between gap-2 px-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -86,9 +86,9 @@ export function StoreShell({
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-3 pb-8 lg:py-4 lg:pl-0 lg:pr-5">
+      <main className="print-plain min-w-0 flex-1 px-3 pb-8 lg:py-4 lg:pl-0 lg:pr-5">
         {sample && (
-          <p className="well mb-4 px-4 py-2.5 text-sm">
+          <p className="no-print well mb-4 px-4 py-2.5 text-sm">
             <strong>Sample data.</strong> Product names, prices and photos are from your website. Orders, sales and profit are invented until Shopify is connected.
           </p>
         )}
