@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { COURIER, STORE_NAME } from "@/lib/store/config";
 import { PageHeader, Panel } from "./panel";
 import { ShippingLabel, type LabelOrder } from "./shipping-label";
 
 // Kept outside the component so typed values survive moving between pages. Lost on reload.
-const typed: { courier: string; tracking: Record<string, string> } = { courier: "", tracking: {} };
+const typed: { courier: string; tracking: Record<string, string> } = { courier: COURIER.name, tracking: {} };
 
 const orderNumber = (text: string) => Number(text.replace(/\D/g, ""));
 
@@ -15,12 +16,29 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
   const [tracking, setTracking] = useState(typed.tracking);
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
+  const [copied, setCopied] = useState("");
+  const knownCourier = courier.trim().toLowerCase() === COURIER.name.toLowerCase();
   const chosen = orders.filter((o) => selected.has(o.id));
 
   function toggle(id: string) {
     const next = new Set(selected);
     if (!next.delete(id)) next.add(id);
     setSelected(next);
+  }
+
+  async function copy(text: string, done: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(done);
+    } catch {
+      setCopied("Could not copy. Press and hold the tracking ID to copy it.");
+    }
+  }
+
+  function customerMessage(order: LabelOrder, id: string) {
+    const via = courier.trim() ? ` with ${courier.trim()}` : "";
+    const link = knownCourier ? `\nTrack it here: ${COURIER.trackUrl}` : "";
+    return `Hi ${order.customer}, your ${STORE_NAME} order ${order.number} has been shipped${via}.\nTracking ID: ${id}${link}`;
   }
 
   function selectRange() {
@@ -63,7 +81,7 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
           </div>
 
           {orders.length === 0 && <p className="muted text-sm">Nothing is waiting to be shipped.</p>}
-          <ul className="max-h-[520px] overflow-y-auto">
+          <ul className="-mx-1 max-h-[520px] overflow-y-auto px-1">
             {orders.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--line)] py-3">
                 <label className="flex min-w-0 flex-1 basis-60 cursor-pointer items-start gap-3">
@@ -82,9 +100,22 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
                   value={tracking[o.id] ?? ""}
                   onChange={(e) => { typed.tracking = { ...typed.tracking, [o.id]: e.target.value }; setTracking(typed.tracking); }}
                 />
+                {tracking[o.id]?.trim() && (
+                  <div className="flex w-full flex-wrap gap-2 sm:justify-end">
+                    {knownCourier && (
+                      <a className="control" href={COURIER.trackUrl} target="_blank" rel="noopener noreferrer" onClick={() => void copy(tracking[o.id].trim(), `Tracking ID for ${o.number} copied. Paste it on the ${COURIER.name} page.`)}>
+                        Track parcel
+                      </a>
+                    )}
+                    <button type="button" className="control" onClick={() => void copy(customerMessage(o, tracking[o.id].trim()), `Message for ${o.number} copied. Paste it in WhatsApp or SMS.`)}>
+                      Copy customer message
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
+          <p role="status" className="mt-3 text-sm font-medium empty:hidden">{copied}</p>
           <p className="muted mt-3 text-sm">Tracking IDs are not saved yet. They clear when you reload the page.</p>
         </Panel>
 

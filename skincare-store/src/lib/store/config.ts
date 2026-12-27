@@ -7,3 +7,5 @@ export const PROMISED_DELIVERY_DAYS = 5;
 /** Printed under the logo on every shipping label. */
 export const LABEL_SENDER = "TIRUPUR-01 PH: 9952519115";
 export const LABEL_HEADING = "PRIORITY CUSTOMER";
+/** Default courier. Its tracking page takes the ID by hand, so the app copies the ID before opening it. */
+export const COURIER = { name: "ST Courier", trackUrl: "https://stcourier.com/track/shipment" };

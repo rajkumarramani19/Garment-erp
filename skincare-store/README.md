@@ -13,7 +13,7 @@ functions there.
 ## Shipping labels
 
 `/shipping` prints 4 x 6 inch labels. The sender line and heading are in
-`src/lib/store/config.ts`. Courier names and tracking IDs typed there are kept
+`src/lib/store/config.ts`, along with the default courier and its tracking page. Courier names and tracking IDs typed there are kept
 only until the page is reloaded; saving them comes with the Shopify connection.
 
 ## Setup
