@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Everything except the login page needs a signed-in team member. */
+/** Everything except the login page and logo needs a signed-in team member. */
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -31,4 +31,4 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|logo.png$).*)"] };

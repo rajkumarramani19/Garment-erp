@@ -39,10 +39,10 @@ export function BestSellers({ today, month }: { today: BestSeller[]; month: Best
             <li key={product.id} className="flex items-center gap-3">
               <ProductImage product={product} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{product.name}</p>
+                <p className="text-sm font-medium">{product.name}</p>
                 <p className="muted text-sm">{formatRupees(sales)}</p>
               </div>
-              <p className="text-right text-sm"><span className="text-base font-semibold">{units}</span> sold</p>
+              <p className="shrink-0 text-right text-sm"><span className="text-base font-semibold">{units}</span> sold</p>
             </li>
           ))}
         </ol>

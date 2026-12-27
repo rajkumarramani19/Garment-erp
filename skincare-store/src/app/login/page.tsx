@@ -11,7 +11,10 @@ export default async function LoginPage({
     <main className="store flex min-h-screen items-center justify-center p-4">
       <form action={signIn} className="panel w-full max-w-sm space-y-4 p-6">
         <div>
-          <h1 className="text-2xl font-semibold">{STORE_NAME}</h1>
+          <h1>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt={STORE_NAME} width={600} height={51} className="logo mb-4 h-auto w-56" />
+          </h1>
           <p className="muted text-sm">Sign in with your team login</p>
         </div>
         {error && (

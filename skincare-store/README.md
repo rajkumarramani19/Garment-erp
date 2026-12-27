@@ -5,7 +5,8 @@ and orders. Built with Next.js, Supabase (login only) and Tailwind CSS. It is
 separate from the garment ERP in the parent folder and shares no code, login or
 data with it.
 
-**Shopify is not connected yet.** Every figure is invented sample data. All data
+**Shopify is not connected yet.** Product names, prices and photos are
+copied from the shop's website; every order, cost and total is invented. All data
 comes through `src/lib/store/source.ts`; connecting Shopify means replacing the
 functions there.
 

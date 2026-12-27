@@ -41,7 +41,8 @@ export function StoreShell({
       <aside className="p-3 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:p-4">
         <div className="panel flex flex-col p-3 lg:h-full">
           <div className="flex items-center justify-between gap-2 px-1">
-            <span className="text-base font-semibold">{STORE_NAME}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt={STORE_NAME} width={600} height={51} className="logo h-auto w-44 lg:w-[120px]" />
             <button
               type="button"
               onClick={toggleTheme}
@@ -88,7 +89,7 @@ export function StoreShell({
       <main className="min-w-0 flex-1 px-3 pb-8 lg:py-4 lg:pl-0 lg:pr-5">
         {sample && (
           <p className="well mb-4 px-4 py-2.5 text-sm">
-            <strong>Sample data.</strong> These orders are invented. Your Shopify store is not connected yet.
+            <strong>Sample data.</strong> Product names, prices and photos are from your website. Orders, sales and profit are invented until Shopify is connected.
           </p>
         )}
         {children}
