@@ -41,6 +41,18 @@ it for the live dashboard.
 To deploy on Vercel, import the repository as a new project, set **Root
 Directory** to `skincare-store`, and add the environment variables.
 
+## To check once Shopify is connected
+
+Order transit (asked for by the owner): show where each parcel is, such as in
+transit or delivered, in the dashboard and to customers on the website.
+
+- Does Shopify give a transit status for ST Courier parcels, or only the
+  tracking ID and link?
+- If not, does ST Courier offer an API or automatic updates to business
+  customers? A tracking service that covers ST Courier is the other option;
+  check its price first.
+- Until one of these is confirmed, the app only links to the courier's page.
+
 ## Credits
 
 State map adapted from [@svg-maps/india](https://github.com/VictorCazanave/svg-maps)
