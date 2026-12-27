@@ -43,7 +43,7 @@ const PAYMENTS: [PaymentMethod, number][] = [["UPI", 46], ["Cash on delivery", 2
 const HOUR_WEIGHTS = [3, 2, 1, 1, 1, 1, 2, 3, 5, 6, 7, 8, 9, 8, 7, 6, 7, 8, 10, 13, 15, 14, 10, 6];
 const DELIVERY_WEIGHTS = [0, 6, 21, 30, 22, 13, 5, 3]; // index = days
 
-function random(seed: number) {
+export function random(seed: number) {
   let a = Math.imul(seed, 0x9e3779b1) >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -53,7 +53,7 @@ function random(seed: number) {
   };
 }
 
-function pick(weights: number[], r: number): number {
+export function pick(weights: number[], r: number): number {
   let left = r * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < weights.length; i++) {
     left -= weights[i];
@@ -68,7 +68,7 @@ type Draft = Omit<StoreOrder, "status" | "deliveryDays"> & {
   packDays: number;
 };
 
-const FIRST_DAY = dayIndex(Date.UTC(2024, 0, 1));
+export const FIRST_DAY = dayIndex(Date.UTC(2024, 0, 1));
 const cache = new Map<number, Draft[]>();
 
 function draftsForDay(day: number): Draft[] {

@@ -6,7 +6,8 @@ separate from the garment ERP in the parent folder and shares no code, login or
 data with it.
 
 **Shopify is not connected yet.** Product names, prices and photos are
-copied from the shop's website; every order, cost and total is invented. All data
+copied from the shop's website; every order, cost, total and Instagram
+figure is invented. All data
 comes through `src/lib/store/source.ts`; connecting Shopify means replacing the
 functions there.
 

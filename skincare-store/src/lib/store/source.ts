@@ -1,10 +1,12 @@
 import "server-only";
 import { SAMPLE_PRODUCTS, sampleAdSpend, sampleOrders } from "./sample-data";
+import type { FollowerDay, InstagramPost } from "./instagram";
+import { sampleFollowers, sampleInstagramPosts } from "./sample-instagram";
 import type { StoreOrder, StoreProduct } from "./types";
 
 /**
- * The only place the store pages get data from. Connecting Shopify and the ad
- * accounts means replacing these function bodies; the pages stay the same.
+ * The only place the store pages get data from. Connecting Shopify, the ad
+ * accounts and Instagram means replacing these function bodies; the pages stay the same.
  */
 export const USING_SAMPLE_DATA = true;
 
@@ -19,4 +21,14 @@ export async function getStoreProducts(): Promise<StoreProduct[]> {
 
 export async function getAdSpend(from: number, to: number): Promise<number> {
   return sampleAdSpend(from, to);
+}
+
+/** Posts published in [from, to), oldest first. */
+export async function getInstagramPosts(from: number, to: number, now: number): Promise<InstagramPost[]> {
+  return sampleInstagramPosts(from, to, now);
+}
+
+/** One entry per day, oldest first. */
+export async function getFollowers(from: number, to: number): Promise<FollowerDay[]> {
+  return sampleFollowers(from, to);
 }

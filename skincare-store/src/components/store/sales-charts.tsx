@@ -45,3 +45,24 @@ export function MonthlySalesChart({ data }: { data: { label: string; value: numb
     </ResponsiveContainer>
   );
 }
+
+export function FollowersChart({ data }: { data: { label: string; total: number; gained: number }[] }) {
+  const count = (value: number) => value.toLocaleString("en-IN");
+  return (
+    <ResponsiveContainer width="100%" height={260}>
+      <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke="var(--line)" />
+        <XAxis dataKey="label" minTickGap={28} {...axis} />
+        <YAxis width={56} domain={["auto", "auto"]} allowDecimals={false} tickFormatter={count} {...axis} />
+        <Tooltip
+          {...tooltip}
+          formatter={(value: number, _name, item) => {
+            const gained = (item.payload as { gained: number }).gained;
+            return [`${count(value)} (${gained >= 0 ? "+" : "−"}${Math.abs(gained)} that day)`, "Followers"];
+          }}
+        />
+        <Line name="Followers" dataKey="total" stroke="var(--s1)" strokeWidth={2} dot={false} isAnimationActive={false} />
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}

@@ -12,6 +12,7 @@ const NAV: { label: string; icon: IconName; href?: string }[] = [
   { label: "Home", icon: "home", href: "/" },
   { label: "Orders", icon: "cart", href: "/orders" },
   { label: "Shipping", icon: "truck", href: "/shipping" },
+  { label: "Instagram", icon: "camera", href: "/instagram" },
   { label: "Products", icon: "box" },
   { label: "Marketing", icon: "megaphone" },
   { label: "Customers", icon: "users" },
@@ -89,7 +90,7 @@ export function StoreShell({
       <main className="print-plain min-w-0 flex-1 px-3 pb-8 lg:py-4 lg:pl-0 lg:pr-5">
         {sample && (
           <p className="no-print well mb-4 px-4 py-2.5 text-sm">
-            <strong>Sample data.</strong> Product names, prices and photos are from your website. Orders, sales and profit are invented until Shopify is connected.
+            <strong>Sample data.</strong> Product names, prices and photos are from your website. All orders, sales and Instagram figures are invented until your accounts are connected.
           </p>
         )}
         {children}
