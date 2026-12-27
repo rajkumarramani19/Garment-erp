@@ -1,0 +1,27 @@
+# Skin care store dashboard
+
+A private dashboard for the skin care Shopify shop: sales, best sellers, profit
+and orders. Built with Next.js, Supabase (login only) and Tailwind CSS. It is
+separate from the garment ERP in the parent folder and shares no code, login or
+data with it.
+
+**Shopify is not connected yet.** Every figure is invented sample data. All data
+comes through `src/lib/store/source.ts`; connecting Shopify means replacing the
+functions there.
+
+## Setup
+
+1. Create a new Supabase project for this app.
+2. In Authentication, turn off new user sign-ups. **Do this before connecting
+   real data**: anyone who can create an account can see the dashboard.
+3. Add a user for each team member under Authentication -> Users.
+4. Copy `.env.example` to `.env.local` and fill in both values.
+5. Run `npm install`, then `npm run dev`, and open http://localhost:3000.
+
+To deploy on Vercel, import the repository as a new project, set **Root
+Directory** to `skincare-store`, and add the two environment variables.
+
+## Credits
+
+State map adapted from [@svg-maps/india](https://github.com/VictorCazanave/svg-maps)
+by Victor Cazanave (CC BY 4.0).

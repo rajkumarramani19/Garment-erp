@@ -53,7 +53,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
       <PageHeader title="Orders" note="From your shop to the customer's door">
         <nav aria-label="Period" className="flex flex-wrap gap-2">
           {(Object.keys(RANGES) as RangeKey[]).map((key) => (
-            <Link key={key} href={link("/store/orders", { range: key })} aria-current={key === range ? "true" : undefined} className={clsx("control", key === range && "control-primary")}>
+            <Link key={key} href={link("/orders", { range: key })} aria-current={key === range ? "true" : undefined} className={clsx("control", key === range && "control-primary")}>
               {RANGES[key].label.replace("Last ", "")}
             </Link>
           ))}
@@ -92,9 +92,9 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
         <Panel
           title="All orders"
           note={`${matches.length.toLocaleString("en-IN")} ${matches.length === 1 ? "order" : "orders"}`}
-          aside={<a href={link("/store/orders/export", {})} download className="control control-primary">Export to Excel (CSV)</a>}
+          aside={<a href={link("/orders/export", {})} download className="control control-primary">Export to Excel (CSV)</a>}
         >
-          <form action="/store/orders#orders" className="mb-4 flex flex-wrap gap-2">
+          <form action="/orders#orders" className="mb-4 flex flex-wrap gap-2">
             <input type="hidden" name="range" value={range} />
             <input key={`q-${query}`} name="q" defaultValue={query} placeholder="Order, customer or city" aria-label="Search orders" className="control w-full min-w-0 !justify-start !text-base sm:w-72" />
             <select key={`s-${status}`} name="status" defaultValue={status} aria-label="Status" className="control">
@@ -108,9 +108,9 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
 
           {pages > 1 && (
             <div className="mt-4 flex items-center justify-between gap-2 text-sm">
-              {page > 1 ? <Link className="control" href={`${link("/store/orders", { page: page - 1 })}#orders`}>Newer</Link> : <span />}
+              {page > 1 ? <Link className="control" href={`${link("/orders", { page: page - 1 })}#orders`}>Newer</Link> : <span />}
               <span className="muted">Page {page} of {pages}</span>
-              {page < pages ? <Link className="control" href={`${link("/store/orders", { page: page + 1 })}#orders`}>Older</Link> : <span />}
+              {page < pages ? <Link className="control" href={`${link("/orders", { page: page + 1 })}#orders`}>Older</Link> : <span />}
             </div>
           )}
         </Panel>

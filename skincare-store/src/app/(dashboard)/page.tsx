@@ -81,7 +81,7 @@ export default async function StoreHomePage() {
               { label: "New orders to pack", count: toPack, status: "New" },
               { label: "Packed, waiting for courier", count: toShip, status: "Packed" },
             ].map((t) => (
-              <Link key={t.status} href={`/store/orders?range=30d&status=${t.status}#orders`} className="well flex items-center justify-between gap-3 px-4 py-3">
+              <Link key={t.status} href={`/orders?range=30d&status=${t.status}#orders`} className="well flex items-center justify-between gap-3 px-4 py-3">
                 <span className="text-sm">{t.label}</span>
                 <span className="text-xl font-semibold">{t.count}</span>
               </Link>
@@ -90,7 +90,7 @@ export default async function StoreHomePage() {
         </Panel>
       </div>
 
-      <Panel title="Latest orders" className="mt-4" aside={<Link href="/store/orders" className="control">All orders</Link>}>
+      <Panel title="Latest orders" className="mt-4" aside={<Link href="/orders" className="control">All orders</Link>}>
         <OrdersTable orders={orders.slice(-8).reverse()} />
       </Panel>
     </>

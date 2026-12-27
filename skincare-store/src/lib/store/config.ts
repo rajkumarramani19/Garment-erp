@@ -1,4 +1,4 @@
-export const STORE_NAME = "Online Store";
+export const STORE_NAME = "The Lush Rituals";
 /** Day boundaries ("today", "this month") follow this timezone. India has no DST, so a fixed offset is safe. */
 export const STORE_TIMEZONE = "Asia/Kolkata";
 export const STORE_UTC_OFFSET_MINUTES = 330;

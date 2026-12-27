@@ -9,8 +9,8 @@ import { STORE_NAME } from "@/lib/store/config";
 import { Icon, type IconName } from "./icons";
 
 const NAV: { label: string; icon: IconName; href?: string }[] = [
-  { label: "Home", icon: "home", href: "/store" },
-  { label: "Orders", icon: "cart", href: "/store/orders" },
+  { label: "Home", icon: "home", href: "/" },
+  { label: "Orders", icon: "cart", href: "/orders" },
   { label: "Shipping", icon: "truck" },
   { label: "Products", icon: "box" },
   { label: "Marketing", icon: "megaphone" },
@@ -33,7 +33,7 @@ export function StoreShell({
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
-    document.cookie = `store-theme=${next}; path=/store; max-age=31536000; samesite=lax`;
+    document.cookie = `store-theme=${next}; path=/; max-age=31536000; samesite=lax`;
   }
 
   return (

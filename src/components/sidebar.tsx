@@ -12,7 +12,6 @@ const NAV_ITEMS = [
   { href: "/approvals", label: "Approvals" },
   { href: "/contractors", label: "Contractors" },
   { href: "/contractors/payments", label: "Weekly Payments" },
-  { href: "/store", label: "Online Store" },
 ];
 
 export function Sidebar() {
