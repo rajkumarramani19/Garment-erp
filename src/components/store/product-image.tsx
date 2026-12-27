@@ -1,11 +1,11 @@
-import type { GarmentKind, StoreProduct } from "@/lib/store/types";
+import type { PackKind, StoreProduct } from "@/lib/store/types";
 
-const SHAPES: Record<GarmentKind, string> = {
-  tee: "M17 12l-9 6 4 9 5-2v23h22V25l5 2 4-9-9-6c-2 4-15 4-22 0z",
-  shirt: "M18 11l-10 7 3 20h6V26v22h22V26v12h6l3-20-10-7-10 7zM28 18v30",
-  hoodie: "M20 13c0-7 16-7 16 0l11 6 2 23h-7V28v20H14V28v14H7l2-23zM20 13c2 8 14 8 16 0M21 36h14v8H21z",
-  dress: "M20 8v7l3 9-9 25h28l-9-25 3-9V8c-3 6-13 6-16 0zM23 24h10",
-  trousers: "M18 8h20l4 41H31l-3-26-3 26H14zM18 13h20",
+const SHAPES: Record<PackKind, string> = {
+  dropper: "M25 6h6v9h-6zM22 15h12v5H22zM18 24c0-3 2-4 4-4h12c2 0 4 1 4 4v22c0 2-1 3-3 3H21c-2 0-3-1-3-3zM18 30h20v11H18z",
+  tube: "M17 7h22l-3 33H20zM21 40h14v9H21zM19 18h18",
+  jar: "M12 17h32v9H12zM14 26h28v17c0 3-2 5-5 5H19c-3 0-5-2-5-5zM14 32h28",
+  pump: "M26 12h4v7h-4zM19 7h13v5H19zM22 19h12v4H22zM18 23h20v23c0 2-1 3-3 3H21c-2 0-3-1-3-3zM18 30h20v11H18z",
+  bar: "M15 18h26c4 0 6 2 6 6v9c0 4-2 6-6 6H15c-4 0-6-2-6-6v-9c0-4 2-6 6-6zM18 24h20v9H18z",
 };
 
 export function ProductImage({ product }: { product: StoreProduct }) {

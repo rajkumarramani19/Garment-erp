@@ -11,14 +11,15 @@ export type StoreOrderStatus = (typeof STORE_ORDER_STATUSES)[number];
 export const PAYMENT_METHODS = ["UPI", "Cash on delivery", "Cards", "Wallets"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-export type GarmentKind = "tee" | "shirt" | "hoodie" | "dress" | "trousers";
+/** Packaging drawn when a product has no photo */
+export type PackKind = "dropper" | "tube" | "jar" | "pump" | "bar";
 
 export interface StoreProduct {
   id: string;
   name: string;
   price: number;
   cost: number;
-  kind: GarmentKind;
+  kind: PackKind;
   color: string;
   imageUrl?: string;
 }

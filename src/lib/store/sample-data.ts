@@ -6,14 +6,14 @@ import type { PaymentMethod, StoreOrder, StoreOrderStatus, StoreProduct } from "
  * Each day is generated from its own seed, so figures stay the same on reload.
  */
 export const SAMPLE_PRODUCTS: StoreProduct[] = [
-  { id: "p1", name: "Classic Cotton Tee", price: 599, cost: 210, kind: "tee", color: "#5b7fb8" },
-  { id: "p2", name: "Oversized Hoodie", price: 1499, cost: 620, kind: "hoodie", color: "#7d8a5c" },
-  { id: "p3", name: "Linen Summer Shirt", price: 1199, cost: 480, kind: "shirt", color: "#c9a27a" },
-  { id: "p4", name: "Printed Midi Dress", price: 1799, cost: 740, kind: "dress", color: "#b8607a" },
-  { id: "p5", name: "Relaxed Chinos", price: 1399, cost: 560, kind: "trousers", color: "#a58a68" },
-  { id: "p6", name: "Striped Polo Tee", price: 799, cost: 300, kind: "tee", color: "#4f9488" },
-  { id: "p7", name: "Denim Overshirt", price: 1699, cost: 710, kind: "shirt", color: "#4a6384" },
-  { id: "p8", name: "Everyday Joggers", price: 999, cost: 390, kind: "trousers", color: "#6b6f7a" },
+  { id: "p1", name: "Vitamin C Face Serum", price: 699, cost: 190, kind: "dropper", color: "#e0913a" },
+  { id: "p2", name: "Gentle Face Wash", price: 349, cost: 95, kind: "tube", color: "#5f9ea8" },
+  { id: "p3", name: "Daily Moisturiser", price: 499, cost: 140, kind: "jar", color: "#8fa87a" },
+  { id: "p4", name: "Sunscreen SPF 50", price: 599, cost: 175, kind: "tube", color: "#e3b34c" },
+  { id: "p5", name: "Night Repair Cream", price: 799, cost: 230, kind: "jar", color: "#7a78b0" },
+  { id: "p6", name: "Rose Water Toner", price: 299, cost: 80, kind: "pump", color: "#d08a9c" },
+  { id: "p7", name: "Niacinamide Serum", price: 649, cost: 180, kind: "dropper", color: "#6d93bf" },
+  { id: "p8", name: "Turmeric Soap Bar", price: 199, cost: 55, kind: "bar", color: "#cf9a3d" },
 ];
 const PRODUCT_WEIGHTS = [26, 17, 14, 12, 9, 11, 6, 10];
 
@@ -138,7 +138,7 @@ export function sampleAdSpend(from: number, to: number): number {
   for (let day = dayIndex(from); day <= dayIndex(to - 1); day++) {
     const start = dayStart(day);
     const share = (Math.min(to, start + DAY_MS) - Math.max(from, start)) / DAY_MS;
-    total += share * (5200 + random(day + 999_983)() * 2600);
+    total += share * (3400 + random(day + 999_983)() * 1700);
   }
   return total;
 }
