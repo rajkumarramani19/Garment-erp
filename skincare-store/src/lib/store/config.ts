@@ -1,4 +1,6 @@
 export const STORE_NAME = "The Lush Rituals";
+/** What the assistant is called on screen and calls itself. The code calls it Jarvis. */
+export const ASSISTANT_NAME = "Raj";
 /** Day boundaries ("today", "this month") follow this timezone. India has no DST, so a fixed offset is safe. */
 export const STORE_TIMEZONE = "Asia/Kolkata";
 export const STORE_UTC_OFFSET_MINUTES = 330;

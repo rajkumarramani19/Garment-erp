@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { STORE_NAME } from "@/lib/store/config";
+import { ASSISTANT_NAME, STORE_NAME } from "@/lib/store/config";
 import type { Palette, Theme } from "@/lib/store/appearance";
 import { AppearanceProvider, useAppearance } from "./appearance";
 import type { LiveData } from "@/lib/store/live";
@@ -72,7 +72,7 @@ function Frame({ sample, children }: ShellProps) {
           </div>
         </nav>
         <div className="dock" role="group" aria-label="Tools">
-          <Link href="/jarvis" className="dock-item jarvis-button" aria-label="Ask Jarvis" aria-current={pathname === "/jarvis" ? "page" : undefined}><Icon name="spark" /></Link>
+          <Link href="/assistant" className="dock-item jarvis-button" aria-label={`Ask ${ASSISTANT_NAME}`} aria-current={pathname === "/assistant" ? "page" : undefined}><Icon name="spark" /></Link>
           <Link href="/settings" className="dock-item" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined}><Icon name="gear" /></Link>
           <Notifications />
           <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="dock-item" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>

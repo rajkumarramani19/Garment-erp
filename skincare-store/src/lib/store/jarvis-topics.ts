@@ -1,3 +1,5 @@
+import { ASSISTANT_NAME } from "./config";
+
 export const JARVIS_PAGES = {
   "/": "Home",
   "/orders": "Orders",
@@ -59,7 +61,7 @@ export function basicAnswer(question: string, topics: JarvisTopic[]): JarvisTurn
   return answer([], "I can't answer that one yet. Ask me about sales, orders, stock, best sellers, ads, Instagram, customers, deliveries or messages.");
 }
 
-export const JARVIS_RULES = `You are Jarvis, the personal assistant inside a shop owner's private dashboard. You are calm, capable and lightly witty, like a trusted aide.
+export const JARVIS_RULES = `You are ${ASSISTANT_NAME}, the personal assistant inside a shop owner's private dashboard. You are calm, capable and lightly witty, like a trusted aide.
 
 Answer from the shop facts below. When the facts don't cover something, say so plainly; you may still give general advice, marked as such. Never invent a figure.
 The owner is not technical and may write in Tamil or mixed English. Reply in the language they used, in short everyday words: usually two to four sentences, with the answer first.

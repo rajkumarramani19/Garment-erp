@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ASSISTANT_NAME } from "@/lib/store/config";
 import { canSpeak, speak, stopSpeaking } from "@/lib/store/jarvis-ask";
 import { JARVIS_PAGES, type JarvisTopic } from "@/lib/store/jarvis-topics";
 import { lastMessage } from "@/lib/store/live";
@@ -92,9 +93,9 @@ export function Jarvis({ topics: fromServer }: { topics: JarvisTopic[] }) {
         <div className="mt-3">{listen(-1, `${greeting} ${briefing.map((t) => t.brief).join(". ")}.`)}</div>
       </section>
 
-      <section className="panel flex min-w-0 flex-col p-4 sm:p-5 lg:min-h-[560px]" aria-label="Chat with Jarvis">
+      <section className="panel flex min-w-0 flex-col p-4 sm:p-5 lg:min-h-[560px]" aria-label={`Chat with ${ASSISTANT_NAME}`}>
         <div className="flex min-h-[44px] items-center justify-between gap-3">
-          <h2 className="font-semibold">Ask Jarvis</h2>
+          <h2 className="font-semibold">Ask {ASSISTANT_NAME}</h2>
           {turns.length > 0 && <button type="button" className="control" onClick={() => { stopSpeaking(); setSpeaking(null); clear(); }}>New chat</button>}
         </div>
         <ol className="flex-1 space-y-3 py-3" aria-live="polite">
@@ -119,10 +120,10 @@ export function Jarvis({ topics: fromServer }: { topics: JarvisTopic[] }) {
           {ASK.map((q) => <button key={q} type="button" className="control shrink-0 whitespace-nowrap disabled:opacity-50" disabled={busy} onClick={() => send(q)}>{q}</button>)}
         </div>
         <div className="flex gap-2">
-          <input className="control min-w-0 flex-1 !text-base" value={text} maxLength={1000} placeholder="Ask about your shop" aria-label="Ask Jarvis" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) send(text); }} />
+          <input className="control min-w-0 flex-1 !text-base" value={text} maxLength={1000} placeholder="Ask about your shop" aria-label={`Ask ${ASSISTANT_NAME}`} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) send(text); }} />
           <button type="button" className="control control-primary disabled:opacity-50" disabled={busy || !text.trim()} onClick={() => send(text)} aria-label="Send question"><Icon name="send" /></button>
         </div>
-        <p className="muted mt-3 text-xs">Jarvis can look and advise. It can&apos;t send messages or change anything yet. AI can make mistakes, so check big decisions on the page itself.</p>
+        <p className="muted mt-3 text-xs">{ASSISTANT_NAME} can look and advise. It can&apos;t send messages or change anything yet. AI can make mistakes, so check big decisions on the page itself.</p>
         <div ref={end} className="scroll-mb-32" />
       </section>
     </div>
