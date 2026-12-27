@@ -17,6 +17,11 @@ functions there.
 `src/lib/store/config.ts`, along with the default courier and its tracking page. Courier names and tracking IDs typed there are kept
 only until the page is reloaded; saving them comes with the Shopify connection.
 
+`/design-preview` shows the Corbel dashboard design by Code and Chill
+(`src/components/ui/corbel-sales-dashboard.tsx`) with its own built-in demo data.
+It is not connected to the store. Check the author's licence terms before using
+it for the live dashboard.
+
 ## Setup
 
 1. Create a new Supabase project for this app.
