@@ -1,4 +1,6 @@
 import "server-only";
+import type { AdCampaign, AdDay } from "./ads";
+import { sampleAdDays, sampleCampaigns } from "./sample-ads";
 import { SAMPLE_PRODUCTS, sampleAdSpend, sampleOrders } from "./sample-data";
 import { buildNotices, isOpen, type LiveData } from "./live";
 import type { FollowerDay, InstagramPost } from "./instagram";
@@ -26,6 +28,16 @@ export async function getStoreProducts(): Promise<StoreProduct[]> {
 
 export async function getAdSpend(from: number, to: number): Promise<number> {
   return sampleAdSpend(from, to);
+}
+
+/** Ad campaigns on Meta and Google. */
+export async function getAdCampaigns(now: number): Promise<AdCampaign[]> {
+  return sampleCampaigns(now);
+}
+
+/** One row per campaign per day in [from, to). Spend adds up to getAdSpend. */
+export async function getAdDays(from: number, to: number, now: number): Promise<AdDay[]> {
+  return sampleAdDays(from, to, now);
 }
 
 /** Posts published in [from, to), oldest first. */

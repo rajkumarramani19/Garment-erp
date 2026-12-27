@@ -19,6 +19,7 @@ export function KpiTile({
   value,
   change,
   unit = "%",
+  lowerIsBetter = false,
   versus,
   trend,
   color = "var(--s1)",
@@ -28,11 +29,14 @@ export function KpiTile({
   /** Signed change against the comparison period; null when there is nothing to compare with. */
   change?: number | null;
   unit?: string;
+  /** For costs: a rise is shown as bad news. */
+  lowerIsBetter?: boolean;
   versus: string;
   trend?: number[];
   color?: string;
 }) {
   const rounded = change == null ? null : Math.round(change * 10) / 10;
+  const bad = rounded !== null && (lowerIsBetter ? rounded > 0 : rounded < 0);
   return (
     <div className="panel flex min-w-0 flex-col p-4 sm:p-5">
       <p className="muted text-sm font-semibold">{label}</p>
@@ -42,7 +46,7 @@ export function KpiTile({
       </div>
       <p className="muted mt-auto pt-2 text-xs leading-6">
         {rounded !== null && (
-          <span className="chip" style={{ color: rounded < 0 ? "var(--bad)" : "var(--good)", background: rounded < 0 ? "var(--chip-bad)" : "var(--chip-good)" }}>
+          <span className="chip" style={{ color: bad ? "var(--bad)" : "var(--good)", background: bad ? "var(--chip-bad)" : "var(--chip-good)" }}>
             {rounded > 0 ? "▲ " : rounded < 0 ? "▼ " : ""}
             {Math.abs(rounded)}
             {unit}

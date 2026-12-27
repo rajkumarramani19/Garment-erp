@@ -32,6 +32,27 @@ export function SalesTrendChart({ data }: { data: { label: string; current: numb
   );
 }
 
+export function AdsChart({ data }: { data: { label: string; spend: number; sales: number }[] }) {
+  return (
+    <>
+      <ul className="muted mb-2 flex flex-wrap gap-4 text-sm">
+        <li className="flex items-center gap-2"><span className="h-0.5 w-4" style={{ background: "var(--s1)" }} /> Sales from ads</li>
+        <li className="flex items-center gap-2"><span className="h-0.5 w-4" style={{ background: "var(--s2)" }} /> Ad spend</li>
+      </ul>
+      <ResponsiveContainer width="100%" height={260}>
+        <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
+          <XAxis dataKey="label" minTickGap={28} {...axis} />
+          <YAxis width={48} tickFormatter={compactRupees} {...axis} />
+          <Tooltip {...tooltip} />
+          <Area name="Sales from ads" dataKey="sales" stroke="var(--s1)" strokeWidth={2} fill="var(--s1)" fillOpacity={0.1} isAnimationActive={false} />
+          <Line name="Ad spend" dataKey="spend" stroke="var(--s2)" strokeWidth={2} dot={false} isAnimationActive={false} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </>
+  );
+}
+
 export function MonthlySalesChart({ data }: { data: { label: string; value: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height={240}>

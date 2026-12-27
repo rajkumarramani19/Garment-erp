@@ -75,7 +75,7 @@ export default async function StoreHomePage() {
         <KpiTile label="Orders this month" value={soldOrders(monthOrders).length.toLocaleString("en-IN")} change={percentChange(soldOrders(monthOrders).length, soldOrders(lastMonthOrders).length)} versus="vs last month by now" trend={spark((o) => soldOrders(o).length)} color="var(--s3)" />
         <KpiTile label="Average order" value={formatRupees(averageOrderValue(monthOrders))} change={percentChange(averageOrderValue(monthOrders), averageOrderValue(lastMonthOrders))} versus="vs last month by now" trend={spark(averageOrderValue)} color="var(--s2)" />
         <KpiTile label="Profit this month" value={formatRupees(profit(monthOrders, adsMonth))} change={percentChange(profit(monthOrders, adsMonth), profit(lastMonthOrders, adsLastMonth))} versus="after product cost and ads" />
-        <KpiTile label="Return on ad spend" value={`${adReturn.toFixed(1)}×`} change={percentChange(adReturn, lastAdReturn)} versus={`on ${formatRupees(adsMonth)} of ads`} />
+        <KpiTile label="Return on ad spend" value={`${adReturn.toFixed(1)}×`} change={percentChange(adReturn, lastAdReturn)} versus={`all sales, on ${formatRupees(adsMonth)} of ads`} />
       </div>
 
       <Panel title="To do now" note="Waiting on your team" className="mt-4">

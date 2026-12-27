@@ -22,6 +22,7 @@ const NAV: NavItem[] = [
 ];
 const MORE: NavItem[] = [
   { label: "Customers", icon: "users", href: "/customers" },
+  { label: "Marketing", icon: "megaphone", href: "/marketing" },
   { label: "Instagram", icon: "camera", href: "/instagram" },
   { label: "Messages", icon: "chat", href: "/messages" },
 ];
@@ -84,11 +85,10 @@ function Frame({ sample, children }: ShellProps) {
       <main className="print-plain px-3 pb-28 pt-2 sm:px-4 lg:pb-10 lg:pl-[104px] lg:pr-7">
         {sample && (
           <p className="no-print well mb-5 px-4 py-2.5 text-sm">
-            <strong>Sample data.</strong> Product names, prices and photos are from your website. All orders, customers, stock, visitors, messages and Instagram figures are invented until your accounts are connected.
+            <strong>Sample data.</strong> Product names, prices and photos are from your website. All orders, customers, stock, ads, visitors, messages and Instagram figures are invented until your accounts are connected.
           </p>
         )}
         {children}
-        <p className="no-print muted mt-8 text-center text-sm">Coming soon: Marketing</p>
       </main>
     </div>
   );
