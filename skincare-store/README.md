@@ -13,8 +13,8 @@ functions there.
 
 ## Shipping labels
 
-`/shipping` prints 4 x 6 inch labels. The sender line and heading are in
-`src/lib/store/config.ts`, along with the default courier and its tracking page. Courier names and tracking IDs typed there are kept
+`/shipping` prints 4 x 6 inch labels. The sender line and heading start as set in
+`src/lib/store/config.ts` and can be changed on `/settings` (saved per device for now), along with the default courier and its tracking page. Courier names and tracking IDs typed there are kept
 only until the page is reloaded; saving them comes with the Shopify connection.
 
 `/design-preview` shows the Corbel dashboard design by Code and Chill

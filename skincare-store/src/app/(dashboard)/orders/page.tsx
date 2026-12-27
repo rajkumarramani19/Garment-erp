@@ -8,11 +8,10 @@ import { PageHeader, Panel } from "@/components/store/panel";
 import { PROMISED_DELIVERY_DAYS } from "@/lib/store/config";
 import { formatRupees } from "@/lib/store/format";
 import {
-  RANGES, averageOrderValue, between, condense, dailySeries, deliveryDayCounts, filterOrders, onTimeShare,
-  ordersByHour, ordersByPayment, ordersByState, ordersByStatus, parseRange, percentChange, rangeWindow, type RangeKey,
+  ORDER_FILTERS, RANGES, averageOrderValue, between, condense, dailySeries, deliveryDayCounts, filterOrders, onTimeShare,
+  ordersByHour, ordersByPayment, ordersByState, ordersByStatus, parseRange, parseOrderFilter, percentChange, rangeWindow, type RangeKey,
 } from "@/lib/store/metrics";
 import { getStoreOrders } from "@/lib/store/source";
-import { STORE_ORDER_STATUSES } from "@/lib/store/types";
 
 const PAGE_SIZE = 20;
 type Params = Record<string, string | string[] | undefined>;
@@ -22,7 +21,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
   const params = await searchParams;
   const range = parseRange(params.range);
   const query = text(params.q);
-  const status = STORE_ORDER_STATUSES.find((s) => s === params.status) ?? "";
+  const status = parseOrderFilter(params.status);
 
   const now = Date.now();
   const { from, to, prevFrom, prevTo } = rangeWindow(range, now);
@@ -90,7 +89,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
 
       <div id="orders" className="mt-4 scroll-mt-4">
         <Panel
-          title="All orders"
+          title={status === "Open" ? "Open orders" : "All orders"}
           note={`${matches.length.toLocaleString("en-IN")} ${matches.length === 1 ? "order" : "orders"}`}
           aside={<a href={link("/orders/export", {})} download className="control control-primary">Export to Excel (CSV)</a>}
         >
@@ -99,7 +98,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
             <input key={`q-${query}`} name="q" defaultValue={query} placeholder="Order, customer or city" aria-label="Search orders" className="control w-full min-w-0 !justify-start !text-base sm:w-72" />
             <select key={`s-${status}`} name="status" defaultValue={status} aria-label="Status" className="control">
               <option value="">Any status</option>
-              {STORE_ORDER_STATUSES.map((s) => <option key={s}>{s}</option>)}
+              {ORDER_FILTERS.map((s) => <option key={s} value={s}>{s === "Open" ? "Open (to pack or send)" : s}</option>)}
             </select>
             <button type="submit" className="control">Search</button>
           </form>

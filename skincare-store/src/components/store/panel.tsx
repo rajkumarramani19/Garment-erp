@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { LivePill } from "./live";
 
 export function Panel({
   title,
@@ -29,12 +30,15 @@ export function Panel({
 
 export function PageHeader({ title, note, children }: { title: string; note: string; children?: React.ReactNode }) {
   return (
-    <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-[28px] font-semibold leading-tight tracking-tight lg:text-4xl">{title}</h1>
-        <p className="muted text-sm">{note}</p>
+    <header className="mb-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight lg:text-4xl">{title}</h1>
+          <p className="muted text-sm">{note}</p>
+        </div>
+        <LivePill />
       </div>
-      {children}
+      {children && <div className="mt-4 flex flex-wrap items-center justify-between gap-3">{children}</div>}
     </header>
   );
 }

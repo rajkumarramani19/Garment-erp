@@ -1,23 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { COURIER, STORE_NAME } from "@/lib/store/config";
+import { STORE_NAME } from "@/lib/store/config";
+import { shippingStore } from "@/lib/store/settings";
 import { PageHeader, Panel } from "./panel";
 import { ShippingLabel, type LabelOrder } from "./shipping-label";
 
 // Kept outside the component so typed values survive moving between pages. Lost on reload.
-const typed: { courier: string; tracking: Record<string, string> } = { courier: COURIER.name, tracking: {} };
+const typed: { courier: string | null; tracking: Record<string, string> } = { courier: null, tracking: {} };
 
 const orderNumber = (text: string) => Number(text.replace(/\D/g, ""));
 
 export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set(orders.slice(0, 1).map((o) => o.id)));
-  const [courier, setCourier] = useState(typed.courier);
+  const settings = shippingStore.use();
+  const [typedCourier, setCourier] = useState(typed.courier);
+  const courier = typedCourier ?? settings.courier;
   const [tracking, setTracking] = useState(typed.tracking);
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [copied, setCopied] = useState("");
-  const knownCourier = courier.trim().toLowerCase() === COURIER.name.toLowerCase();
+  const trackUrl = courier.trim().toLowerCase() === settings.courier.toLowerCase() ? settings.trackUrl : "";
   const chosen = orders.filter((o) => selected.has(o.id));
 
   function toggle(id: string) {
@@ -37,7 +40,7 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
 
   function customerMessage(order: LabelOrder, id: string) {
     const via = courier.trim() ? ` with ${courier.trim()}` : "";
-    const link = knownCourier ? `\nTrack it here: ${COURIER.trackUrl}` : "";
+    const link = trackUrl ? `\nTrack it here: ${trackUrl}` : "";
     return `Hi ${order.customer}, your ${STORE_NAME} order ${order.number} has been shipped${via}.\nTracking ID: ${id}${link}`;
   }
 
@@ -102,8 +105,8 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
                 />
                 {tracking[o.id]?.trim() && (
                   <div className="flex w-full flex-wrap gap-2 sm:justify-end">
-                    {knownCourier && (
-                      <a className="control" href={COURIER.trackUrl} target="_blank" rel="noopener noreferrer" onClick={() => void copy(tracking[o.id].trim(), `Tracking ID for ${o.number} copied. Paste it on the ${COURIER.name} page.`)}>
+                    {trackUrl && (
+                      <a className="control" href={trackUrl} target="_blank" rel="noopener noreferrer" onClick={() => void copy(tracking[o.id].trim(), `Tracking ID for ${o.number} copied. Paste it on the ${settings.courier} page.`)}>
                         Track parcel
                       </a>
                     )}
@@ -125,7 +128,7 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
 
       <div className="label-list flex flex-wrap gap-5 overflow-x-auto pb-4 print:overflow-visible print:pb-0">
         {chosen.map((o) => (
-          <ShippingLabel key={o.id} order={o} courier={courier.trim()} tracking={(tracking[o.id] ?? "").trim()} />
+          <ShippingLabel key={o.id} order={o} courier={courier.trim()} sender={settings.sender} heading={settings.heading} tracking={(tracking[o.id] ?? "").trim()} />
         ))}
       </div>
     </>

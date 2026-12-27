@@ -1,8 +1,11 @@
 import "server-only";
 import { SAMPLE_PRODUCTS, sampleAdSpend, sampleOrders } from "./sample-data";
+import { buildNotices, isOpen, type LiveData } from "./live";
 import type { FollowerDay, InstagramPost } from "./instagram";
+import { sampleConversations, sampleVisitors } from "./sample-live";
 import { sampleFollowers, sampleInstagramPosts, sampleStories } from "./sample-instagram";
 import type { InstagramStory } from "./stories";
+import { DAY_MS } from "./time";
 import type { StoreOrder, StoreProduct } from "./types";
 
 /**
@@ -37,4 +40,16 @@ export async function getFollowers(from: number, to: number): Promise<FollowerDa
 /** Stories published in [from, to), oldest first. */
 export async function getStories(from: number, to: number, now: number): Promise<InstagramStory[]> {
   return sampleStories(from, to, now);
+}
+
+/** Visitors, open orders, messages and notifications shown around every page. */
+export async function getLiveData(now: number, email: string): Promise<LiveData> {
+  const recent = await getStoreOrders(now - 30 * DAY_MS, now + 1, now);
+  const conversations = sampleConversations(now);
+  return {
+    now, email, conversations,
+    visitors: sampleVisitors(now),
+    openOrders: recent.filter(isOpen).length,
+    notices: buildNotices(recent, conversations, now),
+  };
 }

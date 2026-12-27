@@ -1,11 +1,15 @@
 import { cookies } from "next/headers";
 import { StoreShell } from "@/components/store/shell";
-import { USING_SAMPLE_DATA } from "@/lib/store/source";
+import { parsePalette, parseTheme } from "@/lib/store/appearance";
+import { USING_SAMPLE_DATA, getLiveData } from "@/lib/store/source";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const theme = (await cookies()).get("store-theme")?.value === "dark" ? "dark" : "light";
+  const saved = await cookies();
+  const { data } = await (await createClient()).auth.getUser();
+  const live = await getLiveData(Date.now(), data.user?.email ?? "");
   return (
-    <StoreShell initialTheme={theme} sample={USING_SAMPLE_DATA}>
+    <StoreShell initialTheme={parseTheme(saved.get("store-theme")?.value)} initialPalette={parsePalette(saved.get("store-palette")?.value)} live={live} sample={USING_SAMPLE_DATA}>
       {children}
     </StoreShell>
   );

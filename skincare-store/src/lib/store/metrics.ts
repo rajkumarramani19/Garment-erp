@@ -1,3 +1,4 @@
+import { isOpen } from "./live";
 import { PROMISED_DELIVERY_DAYS } from "./config";
 import { DAY_MS, dayIndex, dayStart, formatDay, formatMonth, startOfDay, startOfMonth, storeHour } from "./time";
 import { PAYMENT_METHODS, STORE_ORDER_STATUSES, type StoreOrder, type StoreProduct } from "./types";
@@ -133,11 +134,15 @@ export function deliveryDayCounts(orders: StoreOrder[]) {
   return counts.map((count, i) => ({ days: i + 1, count }));
 }
 
+/** "Open" covers every order still to be packed or sent. */
+export const ORDER_FILTERS = ["Open", ...STORE_ORDER_STATUSES] as const;
+export const parseOrderFilter = (value: unknown) => ORDER_FILTERS.find((s) => s === value) ?? "";
+
 export function filterOrders(orders: StoreOrder[], query: string, status: string): StoreOrder[] {
   const q = query.trim().toLowerCase();
   return orders.filter(
     (o) =>
-      (!status || o.status === status) &&
+      (!status || (status === "Open" ? isOpen(o) : o.status === status)) &&
       (!q || [o.number, o.customer, o.city, o.state].some((field) => field.toLowerCase().includes(q)))
   );
 }

@@ -1,8 +1,7 @@
 import type { NextRequest } from "next/server";
-import { filterOrders, parseRange, rangeWindow } from "@/lib/store/metrics";
+import { filterOrders, parseOrderFilter, parseRange, rangeWindow } from "@/lib/store/metrics";
 import { USING_SAMPLE_DATA, getStoreOrders } from "@/lib/store/source";
 import { formatDateTime } from "@/lib/store/time";
-import { STORE_ORDER_STATUSES } from "@/lib/store/types";
 
 /** Quote a CSV cell, and stop spreadsheet apps from running customer-typed text as a formula. */
 function cell(value: string | number): string {
@@ -14,7 +13,7 @@ function cell(value: string | number): string {
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const range = parseRange(params.get("range"));
-  const status = STORE_ORDER_STATUSES.find((s) => s === params.get("status")) ?? "";
+  const status = parseOrderFilter(params.get("status"));
   const now = Date.now();
   const { from, to } = rangeWindow(range, now);
   const orders = filterOrders(await getStoreOrders(from, to, now), params.get("q") ?? "", status).reverse();

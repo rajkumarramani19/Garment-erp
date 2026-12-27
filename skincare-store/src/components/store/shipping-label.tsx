@@ -1,4 +1,4 @@
-import { LABEL_HEADING, LABEL_SENDER, STORE_NAME } from "@/lib/store/config";
+import { STORE_NAME } from "@/lib/store/config";
 
 export interface LabelOrder {
   id: string;
@@ -15,7 +15,7 @@ export interface LabelOrder {
   payment: string;
 }
 
-export function ShippingLabel({ order, courier, tracking }: { order: LabelOrder; courier: string; tracking: string }) {
+export function ShippingLabel({ order, courier, tracking, sender, heading }: { order: LabelOrder; courier: string; tracking: string; sender: string; heading: string }) {
   const length = (order.customer + order.line1 + order.line2 + order.city + order.state).length;
   const size = length > 180 ? " label-to-longest" : length > 120 ? " label-to-long" : "";
   return (
@@ -23,8 +23,8 @@ export function ShippingLabel({ order, courier, tracking }: { order: LabelOrder;
       <div className="label-top">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt={STORE_NAME} width={600} height={51} />
-        <p className="label-sender">{LABEL_SENDER}</p>
-        <p className="label-heading">{LABEL_HEADING}</p>
+        <p className="label-sender">{sender}</p>
+        <p className="label-heading">{heading}</p>
         <p className="label-order">Order No<br />{order.number}</p>
         {tracking && <p className="label-tracking">{courier ? `${courier} : ` : "Tracking ID : "}{tracking}</p>}
       </div>

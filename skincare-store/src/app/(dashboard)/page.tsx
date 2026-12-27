@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { BestSellers } from "@/components/store/best-sellers";
+import { Icon } from "@/components/store/icons";
 import { KpiTile } from "@/components/store/kpi-tile";
 import { OrdersTable } from "@/components/store/orders-table";
 import { PageHeader, Panel } from "@/components/store/panel";
 import { MonthlySalesChart, SalesTrendChart } from "@/components/store/sales-charts";
+import { SalesGauge } from "@/components/store/sales-gauge";
 import { formatRupees } from "@/lib/store/format";
 import {
   averageOrderValue, bestSellers, between, condense, dailySeries, monthlySales, percentChange,
   productCost, rangeWindow, salesTotal, soldOrders,
 } from "@/lib/store/metrics";
 import { getAdSpend, getStoreOrders, getStoreProducts } from "@/lib/store/source";
+import { STORE_TIMEZONE } from "@/lib/store/config";
 import { DAY_MS, startOfDay, startOfMonth } from "@/lib/store/time";
 
 export default async function StoreHomePage() {
@@ -51,9 +54,18 @@ export default async function StoreHomePage() {
   const toPack = orders.filter((o) => o.status === "New").length;
   const toShip = orders.filter((o) => o.status === "Packed").length;
 
+  const monthName = new Date(now).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: STORE_TIMEZONE });
+  const elapsed = (end - month) / (startOfMonth(now, 1) - month);
+
   return (
     <>
-      <PageHeader title="Home" note="Today and this month, compared with the same point last time" />
+      <PageHeader title="Home" note="Today and this month, compared with the same point last time">
+        <p className="muted flex items-center gap-2 text-sm"><Icon name="clock" />{monthName}, month to date</p>
+        <div className="flex gap-2">
+          <Link href="/orders?status=Open#orders" className="control"><Icon name="cart" />Open orders ({toPack + toShip})</Link>
+          <a href="/orders/export?range=30d" download className="control control-primary"><Icon name="download" />Export</a>
+        </div>
+      </PageHeader>
 
       <div className="tiles grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <KpiTile label="Sales today" value={formatRupees(salesTotal(todayOrders))} change={percentChange(salesTotal(todayOrders), salesTotal(yesterdayOrders))} versus="vs yesterday by now" trend={spark(salesTotal)} />
@@ -64,30 +76,32 @@ export default async function StoreHomePage() {
         <KpiTile label="Return on ad spend" value={`${adReturn.toFixed(1)}×`} change={percentChange(adReturn, lastAdReturn)} versus={`on ${formatRupees(adsMonth)} of ads`} />
       </div>
 
+      <Panel title="To do now" note="Open orders waiting on your team" className="mt-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            { label: "New orders to pack", count: toPack, status: "New" },
+            { label: "Packed, waiting for courier", count: toShip, status: "Packed" },
+          ].map((t) => (
+            <Link key={t.status} href={`/orders?range=30d&status=${t.status}#orders`} className="well flex items-center justify-between gap-3 px-4 py-3">
+              <span className="text-sm">{t.label}</span>
+              <span className="text-xl font-semibold">{t.count}</span>
+            </Link>
+          ))}
+        </div>
+      </Panel>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <SalesGauge sales={monthSales} lastMonth={salesTotal(between(orders, lastMonth, month))} elapsed={elapsed} />
+        <Panel title="Sales by month" note="Last 12 months. This month so far is the solid bar." className="xl:col-span-2">
+          <MonthlySalesChart data={monthlySales(orders, now)} />
+        </Panel>
+      </div>
+
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Panel title="Sales by day" note="Cancelled orders are left out" className="xl:col-span-2">
           <SalesTrendChart data={trend} />
         </Panel>
         <BestSellers today={bestSellers(todayOrders, products)} month={bestSellers(monthOrders, products)} />
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Panel title="Sales by month" note="Last 12 months. This month so far is the solid bar." className="xl:col-span-2">
-          <MonthlySalesChart data={monthlySales(orders, now)} />
-        </Panel>
-        <Panel title="To do now" note="Orders waiting on your team" className="deep">
-          <div className="space-y-3">
-            {[
-              { label: "New orders to pack", count: toPack, status: "New" },
-              { label: "Packed, waiting for courier", count: toShip, status: "Packed" },
-            ].map((t) => (
-              <Link key={t.status} href={`/orders?range=30d&status=${t.status}#orders`} className="well flex items-center justify-between gap-3 px-4 py-3">
-                <span className="text-sm">{t.label}</span>
-                <span className="text-xl font-semibold">{t.count}</span>
-              </Link>
-            ))}
-          </div>
-        </Panel>
       </div>
 
       <Panel title="Latest orders" className="mt-4" aside={<Link href="/orders" className="control">All orders</Link>}>
