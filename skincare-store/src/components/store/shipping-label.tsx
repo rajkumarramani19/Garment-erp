@@ -16,7 +16,8 @@ export interface LabelOrder {
 }
 
 export function ShippingLabel({ order, courier, tracking }: { order: LabelOrder; courier: string; tracking: string }) {
-  const long = (order.customer + order.line1 + order.line2 + order.city + order.state).length > 110;
+  const length = (order.customer + order.line1 + order.line2 + order.city + order.state).length;
+  const size = length > 180 ? " label-to-longest" : length > 120 ? " label-to-long" : "";
   return (
     <article className="label" aria-label={`Label for order ${order.number}`}>
       <div className="label-top">
@@ -27,7 +28,7 @@ export function ShippingLabel({ order, courier, tracking }: { order: LabelOrder;
         <p className="label-order">Order No<br />{order.number}</p>
         {tracking && <p className="label-tracking">{courier ? `${courier} : ` : "Tracking ID : "}{tracking}</p>}
       </div>
-      <div className={long ? "label-to label-to-long" : "label-to"}>
+      <div className={`label-to${size}`}>
         <p>TO :</p>
         <p>{order.customer}</p>
         <p>{order.line1},</p>
