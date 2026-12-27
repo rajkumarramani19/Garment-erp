@@ -31,6 +31,8 @@ it for the live dashboard.
    with a phone number and password.
 4. Add a user for each team member, with their number (such as `+919876543210`),
    a password, and the number marked as confirmed so no SMS is needed.
+   "Forgot password" sends its code by SMS, so it only works once an SMS
+   provider is set up on the same Phone page.
 5. Copy `.env.example` to `.env.local` and fill in both values.
 6. Run `npm install`, then `npm run dev`, and open http://localhost:3000.
 

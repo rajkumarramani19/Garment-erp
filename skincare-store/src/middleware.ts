@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Everything except the login page and logo needs a signed-in team member. */
+/** Everything except the login and forgot-password pages and the logo needs a signed-in team member. */
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -21,7 +21,7 @@ export async function middleware(request: NextRequest) {
   );
   const { data: { user } } = await supabase.auth.getUser();
 
-  const onLogin = request.nextUrl.pathname === "/login";
+  const onLogin = ["/login", "/login/forgot"].includes(request.nextUrl.pathname);
   if (!user && !onLogin) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirectTo", request.nextUrl.pathname);
