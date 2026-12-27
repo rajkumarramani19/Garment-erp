@@ -340,3 +340,21 @@ html[data-opened] .splash { display: none; }
 @keyframes name-in { from { clip-path: inset(0 50%); opacity: 0; } to { clip-path: inset(0); } }
 @keyframes loader-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .petals path, .splash-name { animation: none; } }
+
+/* Scanning a courier's code on the Shipping page */
+.store .scanner {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 18px;
+}
+.store .scanner::backdrop { background: rgb(8 14 18 / 0.6); }
+.scanner-view { position: relative; overflow: hidden; border-radius: 16px; background: #0c1216; aspect-ratio: 4 / 3; }
+.scanner-view video { width: 100%; height: 100%; object-fit: cover; }
+.scanner-frame { position: absolute; inset: 16% 8%; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 0 0 100vmax rgb(8 14 18 / 0.35); }
+.scanner .control:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }

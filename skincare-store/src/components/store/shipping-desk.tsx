@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { STORE_NAME } from "@/lib/store/config";
 import { shippingStore } from "@/lib/store/settings";
+import { CodeScanner } from "./code-scanner";
+import { Icon } from "./icons";
 import { PageHeader, Panel } from "./panel";
 import { ShippingLabel, type LabelOrder } from "./shipping-label";
 
@@ -20,6 +22,7 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [copied, setCopied] = useState("");
+  const [scanning, setScanning] = useState<LabelOrder | null>(null);
   const trackUrl = courier.trim().toLowerCase() === settings.courier.toLowerCase() ? settings.trackUrl : "";
   const chosen = orders.filter((o) => selected.has(o.id));
 
@@ -27,6 +30,20 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
     const next = new Set(selected);
     if (!next.delete(id)) next.add(id);
     setSelected(next);
+  }
+
+  function fillTracking(order: LabelOrder, id: string) {
+    typed.tracking = { ...typed.tracking, [order.id]: id };
+    setTracking(typed.tracking);
+  }
+
+  function applyScan(order: LabelOrder, id: string): string | null {
+    const other = orders.find((o) => o.id !== order.id && tracking[o.id]?.trim().toUpperCase() === id.toUpperCase());
+    if (other) return `${id} is already on order ${other.number}. Scan the parcel for ${order.number}.`;
+    fillTracking(order, id);
+    setCopied(`Tracking ID ${id} added to ${order.number}.`);
+    setScanning(null);
+    return null;
   }
 
   async function copy(text: string, done: string) {
@@ -95,14 +112,17 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
                     <span className="muted block">{o.status} · {o.payment}</span>
                   </span>
                 </label>
-                <input
-                  aria-label={`Tracking ID for ${o.number}`}
-                  placeholder="Tracking ID"
-                  autoCapitalize="characters"
-                  className="control w-full !justify-start !text-base sm:w-52"
-                  value={tracking[o.id] ?? ""}
-                  onChange={(e) => { typed.tracking = { ...typed.tracking, [o.id]: e.target.value }; setTracking(typed.tracking); }}
-                />
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <input
+                    aria-label={`Tracking ID for ${o.number}`}
+                    placeholder="Tracking ID"
+                    autoCapitalize="characters"
+                    className="control min-w-0 flex-1 !justify-start !text-base sm:w-52"
+                    value={tracking[o.id] ?? ""}
+                    onChange={(e) => fillTracking(o, e.target.value)}
+                  />
+                  <button type="button" className="control shrink-0" aria-label={`Scan the code for ${o.number}`} onClick={() => setScanning(o)}><Icon name="scan" />Scan</button>
+                </div>
                 {tracking[o.id]?.trim() && (
                   <div className="flex w-full flex-wrap gap-2 sm:justify-end">
                     {trackUrl && (
@@ -121,6 +141,8 @@ export function ShippingDesk({ orders }: { orders: LabelOrder[] }) {
           <p role="status" className="mt-3 text-sm font-medium empty:hidden">{copied}</p>
           <p className="muted mt-3 text-sm">Tracking IDs are not saved yet. They clear when you reload the page.</p>
         </Panel>
+
+        {scanning && <CodeScanner key={scanning.id} title={`Scan the code for ${scanning.number}, ${scanning.customer}`} onFound={(id) => applyScan(scanning, id)} onClose={() => setScanning(null)} />}
 
         <h2 className="mb-3 mt-6 font-semibold">Label preview</h2>
         {!chosen.length && <p className="muted text-sm">Tick an order to see its label.</p>}
