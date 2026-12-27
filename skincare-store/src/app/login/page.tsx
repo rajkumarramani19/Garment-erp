@@ -19,13 +19,13 @@ export default async function LoginPage({
         </div>
         {error && (
           <p role="alert" className="text-sm font-medium" style={{ color: "var(--bad)" }}>
-            Could not sign you in. Check your email and password.
+            Could not sign you in. Check your phone number and password.
           </p>
         )}
         <input type="hidden" name="redirectTo" value={typeof redirectTo === "string" ? redirectTo : "/"} />
         <label className="block text-sm font-medium">
-          Email
-          <input className="control mt-1 w-full !justify-start !text-base" type="email" name="email" autoComplete="username" required />
+          Phone number
+          <input className="control mt-1 w-full !justify-start !text-base" type="tel" name="phone" autoComplete="username" maxLength={20} placeholder="10-digit mobile number" required />
         </label>
         <label className="block text-sm font-medium">
           Password

@@ -48,7 +48,7 @@ function Field({ label, hint, ...input }: { label: string; hint?: string } & Rea
 }
 
 function ProfilePanel() {
-  const { email } = useLive();
+  const { phone } = useLive();
   const { name } = profileStore.use();
   const [draft, setDraft] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -61,7 +61,7 @@ function ProfilePanel() {
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Full name" name="name" maxLength={60} autoComplete="name" placeholder="Your name" value={draft ?? name} onChange={(e) => setDraft(e.target.value)} />
-        <Field label="Email" readOnly value={email} hint="The email you sign in with" />
+        <Field label="Phone number" readOnly value={phone} hint="The number you sign in with" />
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="control control-primary disabled:opacity-50" disabled={draft === null || draft.trim() === name} onClick={() => { setMessage(savedText(profileStore.save({ name: (draft ?? "").trim() }))); setDraft(null); }}>Save</button>
@@ -203,12 +203,12 @@ function NoticesPanel() {
 }
 
 function TeamPanel() {
-  const { email } = useLive();
+  const { phone } = useLive();
   const { name } = profileStore.use();
   return (
     <Panel title="Team" note="Who can open this app">
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="min-w-0"><span className="block font-medium">{name || "Store owner"} (you)</span><span className="muted block truncate">{email}</span></span>
+        <span className="min-w-0"><span className="block font-medium">{name || "Store owner"} (you)</span><span className="muted block truncate">{phone}</span></span>
         <span className="well shrink-0 px-3 py-1 font-medium">Owner</span>
       </div>
       <p className="muted mt-4 border-t border-[var(--line)] pt-4 text-sm">You will be able to add your team here when the app goes online. Only people you add can sign in.</p>

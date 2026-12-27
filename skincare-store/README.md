@@ -27,9 +27,12 @@ it for the live dashboard.
 1. Create a new Supabase project for this app.
 2. In Authentication, turn off new user sign-ups. **Do this before connecting
    real data**: anyone who can create an account can see the dashboard.
-3. Add a user for each team member under Authentication -> Users.
-4. Copy `.env.example` to `.env.local` and fill in both values.
-5. Run `npm install`, then `npm run dev`, and open http://localhost:3000.
+3. Under Authentication -> Sign In / Providers, turn on **Phone**. People sign in
+   with a phone number and password.
+4. Add a user for each team member, with their number (such as `+919876543210`),
+   a password, and the number marked as confirmed so no SMS is needed.
+5. Copy `.env.example` to `.env.local` and fill in both values.
+6. Run `npm install`, then `npm run dev`, and open http://localhost:3000.
 
 To deploy on Vercel, import the repository as a new project, set **Root
 Directory** to `skincare-store`, and add the two environment variables.

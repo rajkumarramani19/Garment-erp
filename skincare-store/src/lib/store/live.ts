@@ -26,7 +26,8 @@ export interface LiveData {
   openOrders: number;
   conversations: Conversation[];
   notices: Notice[];
-  email: string;
+  /** The number the signed-in person logs in with. */
+  phone: string;
 }
 
 export const isOpen = (o: StoreOrder) => o.status === "New" || o.status === "Packed";
