@@ -79,14 +79,9 @@ export function StoreShell({
             })}
           </nav>
 
-          <div className="mt-3 flex gap-2 lg:mt-auto lg:flex-col">
-            <Link href="/dashboard" className="control flex-1 lg:flex-none">
-              <Icon name="factory" /> Factory ERP
-            </Link>
-            <form action={signOut} className="flex-1 lg:flex-none">
-              <button type="submit" className="control w-full">Sign out</button>
-            </form>
-          </div>
+          <form action={signOut} className="mt-3 lg:mt-auto">
+            <button type="submit" className="control w-full">Sign out</button>
+          </form>
         </div>
       </aside>
 
