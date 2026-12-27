@@ -13,6 +13,7 @@ Next.js (App Router) and Supabase.
 - **TNA calendar** — planned vs actual dates for 8 critical-path milestones per order, flagged late (red) or on track (green).
 - **WhatsApp alerts** — isolated module (`src/lib/whatsapp`) that notifies you when a TNA milestone goes late or a stage entry needs approval. Works with the integration unconfigured (sends are just skipped and logged).
 - **Dashboard** — monthly turnover (shipped orders), YTD turnover, order counts by status, and rejected/rework pieces for the current month.
+- **Online Store** (`/store`) — sales, best sellers and orders for the Shopify shop. Currently shows invented sample data; Shopify is not connected yet. All data comes through `src/lib/store/source.ts`, so connecting Shopify means replacing the functions there. State map adapted from [@svg-maps/india](https://github.com/VictorCazanave/svg-maps) (CC BY 4.0).
 
 ## Tech stack
 

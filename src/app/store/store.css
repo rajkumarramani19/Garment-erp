@@ -1,0 +1,91 @@
+.store {
+  color-scheme: light;
+  --bg: #e6e9ee;
+  --panel: #eceef2;
+  --well: #e1e4ea;
+  --edge: #f8f9fb;
+  --shade: #c3c9d4;
+  --ink: #171b22;
+  --ink-2: #545c6a;
+  --line: #d3d8e0;
+  --good: #006c10;
+  --bad: #b32425;
+  --accent: #1b64be;
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --s4: #f2a600;
+  --s6: #008a17;
+  --s7: #6a4ce2;
+  --s8: #ec4647;
+  --map-0: #d3d8e0;
+  --map-1: #b6d5f8;
+  --map-2: #6aabf1;
+  --map-3: #2370cd;
+  --map-4: #0e3d7e;
+  background: var(--bg);
+  color: var(--ink);
+}
+.store[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171b22;
+  --panel: #1b2028;
+  --well: #141820;
+  --edge: #262d38;
+  --shade: #0c0f14;
+  --ink: #eef0f4;
+  --ink-2: #a0a8b6;
+  --line: #2d3440;
+  --good: #4fca62;
+  --bad: #f58788;
+  --accent: #2370cd;
+  --s1: #338ced;
+  --s2: #e76624;
+  --s3: #00a888;
+  --s4: #d28e05;
+  --s6: #0aac23;
+  --s7: #9887ef;
+  --s8: #eb6263;
+  --map-0: #2d3440;
+  --map-1: #0f4a96;
+  --map-2: #2370cd;
+  --map-3: #6aabf1;
+  --map-4: #cce3fd;
+}
+.store .panel {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: 5px 5px 12px var(--shade), -4px -4px 10px var(--edge);
+}
+.store[data-theme="dark"] .panel {
+  box-shadow: 5px 5px 14px var(--shade), -2px -2px 6px #1f252f;
+}
+.store .well {
+  background: var(--well);
+  border-radius: 12px;
+  box-shadow: inset 2px 2px 5px var(--shade), inset -2px -2px 5px var(--edge);
+}
+.store[data-theme="dark"] .well {
+  box-shadow: inset 2px 2px 6px var(--shade), inset -1px -1px 3px var(--edge);
+}
+.store .muted { color: var(--ink-2); }
+.store .control {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.store .control:hover { border-color: var(--ink-2); }
+.store .control-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.store :is(a, button, input, select):focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.store .tick { fill: var(--ink-2); font-size: 11px; }
+.store .state { stroke: var(--panel); stroke-width: 1; }
+.store .state:hover { stroke: var(--ink); }
