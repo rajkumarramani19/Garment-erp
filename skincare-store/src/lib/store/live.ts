@@ -1,4 +1,6 @@
 import { formatRupees } from "./format";
+import type { ProductResult } from "./products";
+import { startOfDay } from "./time";
 import type { StoreOrder } from "./types";
 
 export interface Conversation {
@@ -11,7 +13,7 @@ export interface Conversation {
 
 export interface Notice {
   id: string;
-  kind: "orders" | "waiting" | "messages";
+  kind: "orders" | "waiting" | "messages" | "stock";
   text: string;
   at: number;
   href: string;
@@ -33,7 +35,7 @@ export const lastMessage = (c: Conversation) => c.messages[c.messages.length - 1
 const WAIT_HOURS = 12;
 
 /** Newest first. `orders` are recent orders, oldest first. */
-export function buildNotices(orders: StoreOrder[], conversations: Conversation[], now: number): Notice[] {
+export function buildNotices(orders: StoreOrder[], conversations: Conversation[], products: ProductResult[], now: number): Notice[] {
   const notices: Notice[] = orders.filter((o) => o.status === "New").slice(-4).map((o) => ({
     id: o.id, kind: "orders", text: `New order ${o.number} from ${o.customer}, ${formatRupees(o.total)}`, at: o.createdAt, href: "/orders?status=Open#orders",
   }));
@@ -47,6 +49,11 @@ export function buildNotices(orders: StoreOrder[], conversations: Conversation[]
   }
   for (const c of conversations.filter((x) => x.unread)) {
     notices.push({ id: c.id, kind: "messages", text: `${c.name} sent you a message`, at: lastMessage(c).at, href: "/messages" });
+  }
+  // a daily reminder for as long as it stays that way
+  for (const { product, state, daysLeft } of products.filter((p) => p.state === "low" || p.state === "out")) {
+    const text = state === "out" ? `${product.name} is out of stock` : `${product.name} is running low, about ${daysLeft} days left`;
+    notices.push({ id: product.id, kind: "stock", text, at: startOfDay(now), href: `/products?show=${state}` });
   }
   return notices.sort((a, b) => b.at - a.at);
 }

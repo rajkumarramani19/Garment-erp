@@ -9,3 +9,5 @@ export const LABEL_SENDER = "TIRUPUR-01 PH: 9952519115";
 export const LABEL_HEADING = "PRIORITY CUSTOMER";
 /** Default courier. Its tracking page takes the ID by hand, so the app copies the ID before opening it. */
 export const COURIER = { name: "ST Courier", trackUrl: "https://stcourier.com/track/shipment" };
+/** A product is "running low" when its stock lasts this many days or less at the recent pace. */
+export const LOW_STOCK_DAYS = 14;

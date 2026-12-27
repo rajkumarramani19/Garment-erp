@@ -16,6 +16,7 @@
   --bad: #a83a25;
   --chip-good: #d5eee4;
   --chip-bad: #f8e1da;
+  --chip-warn: #f1e08f;
   --accent: #14202a;
   --on-accent: #f3f7f8;
   --deep: #1f4d6a;
@@ -58,6 +59,7 @@
   --bad: #f2937c;
   --chip-good: rgb(111 211 176 / 0.14);
   --chip-bad: rgb(242 147 124 / 0.14);
+  --chip-warn: rgb(241 224 143 / 0.22);
   --accent: #e8eef1;
   --on-accent: #0f171c;
   --deep: #24597a;
@@ -176,7 +178,7 @@
 }
 .store .choice[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .store tbody tr:hover { background: var(--well); }
-.store :is(a, button, input, select):focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.store :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 .store .tick { fill: var(--ink-2); font-size: 11px; }
 .store .state { stroke: var(--panel); stroke-width: 1; }
 .store .state:hover { stroke: var(--ink); }
@@ -198,7 +200,7 @@
   box-shadow: 0 20px 40px -18px rgb(10 20 30 / 0.6);
 }
 .store[data-theme="dark"] .menu { background: #24313a; }
-.store .menu a {
+.store .menu-item {
   display: flex;
   min-width: min(68px, 18vw);
   min-height: 50px;
@@ -210,10 +212,20 @@
   font-size: 11.5px;
   font-weight: 600;
 }
-.store .menu a[aria-current] { background: rgb(255 255 255 / 0.17); }
-.store .menu a { position: relative; }
-.store .menu a:focus-visible { outline-color: #fff; }
+.store .menu-item[aria-current] { background: rgb(255 255 255 / 0.17); }
+.store .menu-item { position: relative; }
+.store .menu-item:focus-visible { outline-color: #fff; }
 .store .badge { position: absolute; top: 0; right: 2px; min-width: 20px; border-radius: 999px; padding: 1px 6px; background: var(--tile-1); color: #14202a; font-size: 11px; font-weight: 700; line-height: 15px; text-align: center; }
+
+.store .more-list { position: absolute; right: 0; bottom: calc(100% + 14px); width: 210px; border-radius: 22px; padding: 6px; box-shadow: 0 20px 40px -14px rgb(10 20 30 / 0.6); }
+.store .menu .more-list { background: #14202a; }
+.store[data-theme="dark"] .menu .more-list { background: #24313a; }
+.store .more-list .menu-item { width: 100%; min-height: 48px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 14px; font-size: 15px; }
+.store .more-list .badge { position: static; margin-left: auto; }
+.store .customer { display: flex; min-height: 64px; cursor: pointer; align-items: center; gap: 12px; padding: 10px 4px; list-style: none; }
+.store .customer::-webkit-details-marker { display: none; }
+.store .customer::after { content: "›"; width: 14px; color: var(--ink-2); font-size: 20px; text-align: center; }
+.store details[open] > .customer::after { transform: rotate(90deg); }
 
 /* Settings, notifications and theme: buttons beside the logo on a phone, a dark dock at the left on a computer */
 .store .dock { display: flex; gap: 6px; }
@@ -244,10 +256,11 @@
   .store .dock-item:focus-visible { outline-color: #fff; }
   .store .notices { position: absolute; top: 50%; left: 76px; right: auto; width: 380px; max-height: 70vh; transform: translateY(-50%); }
   .store .badge { position: static; }
-  .store .menu a { min-height: 42px; flex-direction: row; gap: 8px; border-radius: 999px; padding: 0 clamp(11px, 1.2vw, 18px); font-size: 14px; }
-  .store .menu a:hover { background: var(--well); }
-  .store .menu a[aria-current] { background: var(--accent); color: var(--on-accent); }
-  .store .menu a:focus-visible { outline-color: var(--s1); }
+  .store .menu .more-list, .store[data-theme="dark"] .menu .more-list { top: calc(100% + 12px); bottom: auto; border: 1px solid var(--line); background: var(--panel); }
+  .store .menu-item { min-height: 42px; flex-direction: row; gap: 8px; border-radius: 999px; padding: 0 clamp(11px, 1.2vw, 18px); font-size: 14px; }
+  .store .menu-item:hover { background: var(--well); }
+  .store .menu-item[aria-current] { background: var(--accent); color: var(--on-accent); }
+  .store .menu-item:focus-visible { outline-color: var(--s1); }
 }
 
 @font-face { font-family: Caladea; font-weight: 400; src: url("/fonts/caladea-400.woff2") format("woff2"); }

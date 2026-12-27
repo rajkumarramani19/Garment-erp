@@ -11,11 +11,17 @@ import { Icon, type IconName } from "./icons";
 import { LiveProvider, useConversations, useLive } from "./live";
 import { Notifications } from "./notifications";
 import { initialsOf } from "./settings-panels";
+import { useDismiss } from "./use-dismiss";
 
-const NAV: { label: string; icon: IconName; href: string }[] = [
+type NavItem = { label: string; icon: IconName; href: string };
+const NAV: NavItem[] = [
   { label: "Home", icon: "home", href: "/" },
   { label: "Orders", icon: "cart", href: "/orders" },
   { label: "Shipping", icon: "truck", href: "/shipping" },
+  { label: "Products", icon: "box", href: "/products" },
+];
+const MORE: NavItem[] = [
+  { label: "Customers", icon: "users", href: "/customers" },
   { label: "Instagram", icon: "camera", href: "/instagram" },
   { label: "Messages", icon: "chat", href: "/messages" },
 ];
@@ -36,10 +42,16 @@ function Frame({ sample, children }: ShellProps) {
   const { openOrders } = useLive();
   const unread = useConversations().filter((c) => c.unread && !c.done).length;
   const { name } = profileStore.use();
-  const badges: Record<string, { count: number; meaning: string }> = {
-    "/orders": { count: openOrders, meaning: "open" },
-    "/messages": { count: unread, meaning: "unread" },
-  };
+  const more = useDismiss<HTMLDivElement>();
+
+  const item = ({ href, icon, label }: NavItem, badge?: string, meaning?: string) => (
+    <Link key={href} href={href} className="menu-item" aria-current={pathname === href ? "page" : undefined} onClick={() => more.setOpen(false)}>
+      <Icon name={icon} />
+      {label}
+      {badge && <span className="badge" title={`${badge} ${meaning}`}>{badge}</span>}
+    </Link>
+  );
+  const count = (n: number) => (n ? String(n) : undefined);
 
   return (
     <div className="mx-auto max-w-[1500px]">
@@ -47,16 +59,15 @@ function Frame({ sample, children }: ShellProps) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt={STORE_NAME} width={600} height={51} className="logo h-auto w-36 sm:w-40 xl:w-48" />
         <nav aria-label="Store" className="menu">
-          {NAV.map((item) => {
-            const badge = badges[item.href];
-            return (
-              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
-                <Icon name={item.icon} />
-                {item.label}
-                {!!badge?.count && <span className="badge" title={`${badge.count} ${badge.meaning}`}>{badge.count}</span>}
-              </Link>
-            );
-          })}
+          {NAV.map((n) => item(n, n.href === "/orders" ? count(openOrders) : undefined, "open"))}
+          <div ref={more.box} className="relative">
+            <button type="button" className="menu-item" aria-expanded={more.open} aria-current={MORE.some((m) => m.href === pathname) ? "true" : undefined} onClick={() => more.setOpen(!more.open)}>
+              <Icon name="more" />
+              More
+              {unread > 0 && <span className="badge" title={`${unread} unread`}>{unread}</span>}
+            </button>
+            {more.open && <div className="more-list">{MORE.map((m) => item(m, m.href === "/messages" ? count(unread) : undefined, "unread"))}</div>}
+          </div>
         </nav>
         <div className="dock" role="group" aria-label="Tools">
           <Link href="/settings" className="dock-item" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined}><Icon name="gear" /></Link>
@@ -73,11 +84,11 @@ function Frame({ sample, children }: ShellProps) {
       <main className="print-plain px-3 pb-28 pt-2 sm:px-4 lg:pb-10 lg:pl-[104px] lg:pr-7">
         {sample && (
           <p className="no-print well mb-5 px-4 py-2.5 text-sm">
-            <strong>Sample data.</strong> Product names, prices and photos are from your website. All orders, sales, visitors, messages and Instagram figures are invented until your accounts are connected.
+            <strong>Sample data.</strong> Product names, prices and photos are from your website. All orders, customers, stock, visitors, messages and Instagram figures are invented until your accounts are connected.
           </p>
         )}
         {children}
-        <p className="no-print muted mt-8 text-center text-sm">Coming soon: Products, Marketing and Customers</p>
+        <p className="no-print muted mt-8 text-center text-sm">Coming soon: Marketing</p>
       </main>
     </div>
   );

@@ -184,6 +184,7 @@ function ConnectionsPanel() {
 const NOTICES = [
   { key: "orders", label: "New orders", hint: "When a customer places an order" },
   { key: "waiting", label: "Orders waiting", hint: "When an open order has waited over 12 hours" },
+  { key: "stock", label: "Stock", hint: "When a product is running low or out of stock" },
   { key: "messages", label: "Customer messages", hint: "When someone writes on WhatsApp or Instagram" },
 ] as const;
 

@@ -32,7 +32,7 @@ export const shippingStore = createDeviceStore("store-shipping", DEFAULT_SHIPPIN
 export const profileStore = createDeviceStore("store-profile", { name: "" });
 export const goalStore = createDeviceStore("store-goal", { goal: 0 }, (s) => s.goal >= 0);
 
-export const noticeStore = createDeviceStore("store-notices", { orders: true, waiting: true, messages: true, readAt: 0 });
+export const noticeStore = createDeviceStore("store-notices", { orders: true, waiting: true, messages: true, stock: true, readAt: 0 });
 
 export interface Reply { text: string; at: number }
 type Marks = Record<string, { done?: boolean; read?: boolean; starred?: boolean; replies?: Reply[] }>;

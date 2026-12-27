@@ -4,18 +4,18 @@ import type { PaymentMethod, StoreOrder, StoreOrderStatus, StoreProduct } from "
 /**
  * Invented orders so the pages can be reviewed before Shopify is connected.
  * Product names, prices and photos come from thelushrituals.in (27 Dec 2026);
- * product costs, orders, customers and ad spend are made up.
+ * product costs, stock, orders, customers and ad spend are made up.
  * Each day is generated from its own seed, so figures stay the same on reload.
  */
 export const SAMPLE_PRODUCTS: StoreProduct[] = [
-  { id: "p1", name: "Brightening Vitamin C Face Wash", price: 299, cost: 85, kind: "tube", color: "#d8a6a0", imageUrl: "/products/facewash.webp" },
-  { id: "p2", name: "Sunscreen Gel", price: 449, cost: 130, kind: "jar", color: "#e3b34c", imageUrl: "/products/sunscreen.webp" },
-  { id: "p3", name: "Hair Growth Serum", price: 499, cost: 140, kind: "pump", color: "#c79a3c", imageUrl: "/products/hairserum.webp" },
-  { id: "p4", name: "Kumkumadi Face Moisturiser", price: 449, cost: 135, kind: "jar", color: "#cf9a3d", imageUrl: "/products/kumkumadi.webp" },
-  { id: "p5", name: "Rice Brightening Serum", price: 699, cost: 190, kind: "dropper", color: "#c98a78", imageUrl: "/products/riceserum.webp" },
-  { id: "p6", name: "Brightening Serum 5-in-1", price: 499, cost: 145, kind: "pump", color: "#a8604c", imageUrl: "/products/serum5.webp" },
-  { id: "p7", name: "Keratin Shampoo", price: 499, cost: 140, kind: "pump", color: "#b5654f", imageUrl: "/products/shampoo.webp" },
-  { id: "p8", name: "Nourishing Hair Oil", price: 699, cost: 185, kind: "dropper", color: "#8f3b2c", imageUrl: "/products/hairoil.webp" },
+  { id: "p1", name: "Brightening Vitamin C Face Wash", price: 299, cost: 85, stock: 120, kind: "tube", color: "#d8a6a0", imageUrl: "/products/facewash.webp" },
+  { id: "p2", name: "Sunscreen Gel", price: 449, cost: 130, stock: 640, kind: "jar", color: "#e3b34c", imageUrl: "/products/sunscreen.webp" },
+  { id: "p3", name: "Hair Growth Serum", price: 499, cost: 140, stock: 410, kind: "pump", color: "#c79a3c", imageUrl: "/products/hairserum.webp" },
+  { id: "p4", name: "Kumkumadi Face Moisturiser", price: 449, cost: 135, stock: 0, kind: "jar", color: "#cf9a3d", imageUrl: "/products/kumkumadi.webp" },
+  { id: "p5", name: "Rice Brightening Serum", price: 699, cost: 190, stock: 75, kind: "dropper", color: "#c98a78", imageUrl: "/products/riceserum.webp" },
+  { id: "p6", name: "Brightening Serum 5-in-1", price: 499, cost: 145, stock: 520, kind: "pump", color: "#a8604c", imageUrl: "/products/serum5.webp" },
+  { id: "p7", name: "Keratin Shampoo", price: 499, cost: 140, stock: 230, kind: "pump", color: "#b5654f", imageUrl: "/products/shampoo.webp" },
+  { id: "p8", name: "Nourishing Hair Oil", price: 699, cost: 185, stock: 330, kind: "dropper", color: "#8f3b2c", imageUrl: "/products/hairoil.webp" },
 ];
 const PRODUCT_WEIGHTS = [26, 17, 14, 12, 9, 11, 6, 10];
 
@@ -99,6 +99,7 @@ function draftsForDay(day: number): Draft[] {
       id: `${day}-${i}`,
       number: "",
       createdAt: dayStart(day) + hour * 3_600_000 + Math.floor(rnd() * 3_600_000),
+      customerId: "", // filled below, once the name is known
       customer: `${NAMES[Math.floor(rnd() * NAMES.length)]} ${"ABDGKMNPRSTV"[Math.floor(rnd() * 12)]}.`,
       address: {
         line1: `${1 + ((i * 7 + day) % 90)}/${1 + ((i * 13) % 40)}, ${STREETS[(i + day) % STREETS.length]}`,
@@ -118,7 +119,10 @@ function draftsForDay(day: number): Draft[] {
     });
   }
   drafts.sort((a, b) => a.createdAt - b.createdAt);
-  drafts.forEach((d, i) => (d.number = `#${1000 + (day - FIRST_DAY) * 60 + i}`));
+  drafts.forEach((d, i) => {
+    d.number = `#${1000 + (day - FIRST_DAY) * 60 + i}`;
+    d.customerId = `${d.customer}${d.city}${(i * 7 + day * 3) % 8}`; // some people come back
+  });
   cache.set(day, drafts);
   return drafts;
 }

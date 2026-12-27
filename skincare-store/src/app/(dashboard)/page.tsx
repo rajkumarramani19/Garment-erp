@@ -11,6 +11,7 @@ import {
   averageOrderValue, bestSellers, between, condense, dailySeries, monthlySales, percentChange,
   productCost, rangeWindow, salesTotal, soldOrders,
 } from "@/lib/store/metrics";
+import { productResults } from "@/lib/store/products";
 import { getAdSpend, getStoreOrders, getStoreProducts } from "@/lib/store/source";
 import { STORE_TIMEZONE } from "@/lib/store/config";
 import { DAY_MS, startOfDay, startOfMonth } from "@/lib/store/time";
@@ -52,6 +53,7 @@ export default async function StoreHomePage() {
     condense(dailySeries(last30, window30.from, window30.to, measure).map((d) => d.value));
 
   const toPack = orders.filter((o) => o.status === "New").length;
+  const toRestock = productResults(products, last30, [], 30).filter((p) => p.state === "low" || p.state === "out").length;
   const toShip = orders.filter((o) => o.status === "Packed").length;
 
   const monthName = new Date(now).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: STORE_TIMEZONE });
@@ -76,13 +78,14 @@ export default async function StoreHomePage() {
         <KpiTile label="Return on ad spend" value={`${adReturn.toFixed(1)}×`} change={percentChange(adReturn, lastAdReturn)} versus={`on ${formatRupees(adsMonth)} of ads`} />
       </div>
 
-      <Panel title="To do now" note="Open orders waiting on your team" className="mt-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+      <Panel title="To do now" note="Waiting on your team" className="mt-4">
+        <div className="grid gap-3 md:grid-cols-3">
           {[
-            { label: "New orders to pack", count: toPack, status: "New" },
-            { label: "Packed, waiting for courier", count: toShip, status: "Packed" },
+            { label: "New orders to pack", count: toPack, href: "/orders?range=30d&status=New#orders" },
+            { label: "Packed, waiting for courier", count: toShip, href: "/orders?range=30d&status=Packed#orders" },
+            { label: "Products to restock", count: toRestock, href: "/products" },
           ].map((t) => (
-            <Link key={t.status} href={`/orders?range=30d&status=${t.status}#orders`} className="well flex items-center justify-between gap-3 px-4 py-3">
+            <Link key={t.href} href={t.href} className="well flex items-center justify-between gap-3 px-4 py-3">
               <span className="text-sm">{t.label}</span>
               <span className="text-xl font-semibold">{t.count}</span>
             </Link>

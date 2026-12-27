@@ -19,6 +19,8 @@ export interface StoreProduct {
   name: string;
   price: number;
   cost: number;
+  /** Units on hand; null when Shopify does not count stock for it. */
+  stock: number | null;
   kind: PackKind;
   color: string;
   imageUrl?: string;
@@ -42,6 +44,7 @@ export interface StoreOrder {
   number: string;
   /** Epoch milliseconds */
   createdAt: number;
+  customerId: string;
   customer: string;
   address: ShippingAddress;
   city: string;
