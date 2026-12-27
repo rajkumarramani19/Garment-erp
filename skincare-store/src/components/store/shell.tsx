@@ -8,6 +8,7 @@ import { AppearanceProvider, useAppearance } from "./appearance";
 import type { LiveData } from "@/lib/store/live";
 import { profileStore } from "@/lib/store/settings";
 import { Icon, type IconName } from "./icons";
+import { JarvisProvider } from "./jarvis-chat";
 import { LiveProvider, useConversations, useLive } from "./live";
 import { Notifications } from "./notifications";
 import { initialsOf } from "./settings-panels";
@@ -32,7 +33,7 @@ type ShellProps = { sample: boolean; children: React.ReactNode };
 export function StoreShell({ initialTheme, initialPalette, live, ...rest }: ShellProps & { live: LiveData; initialTheme: Theme; initialPalette: Palette }) {
   return (
     <AppearanceProvider initialTheme={initialTheme} initialPalette={initialPalette}>
-      <LiveProvider live={live}><Frame {...rest} /></LiveProvider>
+      <LiveProvider live={live}><JarvisProvider><Frame {...rest} /></JarvisProvider></LiveProvider>
     </AppearanceProvider>
   );
 }
@@ -71,6 +72,7 @@ function Frame({ sample, children }: ShellProps) {
           </div>
         </nav>
         <div className="dock" role="group" aria-label="Tools">
+          <Link href="/jarvis" className="dock-item jarvis-button" aria-label="Ask Jarvis" aria-current={pathname === "/jarvis" ? "page" : undefined}><Icon name="spark" /></Link>
           <Link href="/settings" className="dock-item" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined}><Icon name="gear" /></Link>
           <Notifications />
           <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="dock-item" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
@@ -82,7 +84,7 @@ function Frame({ sample, children }: ShellProps) {
         </div>
       </header>
 
-      <main className="print-plain px-3 pb-28 pt-2 sm:px-4 lg:pb-10 lg:pl-[104px] lg:pr-7">
+      <main className="print-plain px-3 pb-44 pt-2 sm:px-4 lg:pb-10 lg:pl-[104px] lg:pr-7">
         {sample && (
           <p className="no-print well mb-5 px-4 py-2.5 text-sm">
             <strong>Sample data.</strong> Product names, prices and photos are from your website. All orders, customers, stock, ads, visitors, messages and Instagram figures are invented until your accounts are connected.

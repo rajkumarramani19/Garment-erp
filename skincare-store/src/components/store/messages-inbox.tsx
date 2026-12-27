@@ -8,12 +8,14 @@ import { Icon } from "./icons";
 import { useConversations, useLive } from "./live";
 
 const TABS = ["Open", "Unread", "Done"] as const;
+const CHANNELS = ["All", "WhatsApp", "Instagram"] as const;
 const QUICK = ["Thanks! I'm on it.", "Your order ships today.", "I've updated the address."];
 const initials = (name: string) => name.split(" ").map((w) => w[0]).join("").slice(0, 2);
 
 export function MessagesInbox() {
   const { now } = useLive();
-  const all = useConversations();
+  const [channel, setChannel] = useState<(typeof CHANNELS)[number]>("All");
+  const all = useConversations().filter((c) => channel === "All" || c.channel === channel);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Open");
   const [chosen, setChosen] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -42,6 +44,11 @@ export function MessagesInbox() {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[320px_1fr]">
       <section className={clsx("panel min-w-0 p-3 lg:block lg:min-h-[560px]", onPhoneThread && "hidden")} aria-label="Conversations">
+        <div className="seg mb-2" role="group" aria-label="Channel">
+          {CHANNELS.map((c) => (
+            <button key={c} type="button" className="flex-1" aria-pressed={channel === c} onClick={() => { setChannel(c); setChosen(null); setText(""); }}>{c}</button>
+          ))}
+        </div>
         <div className="seg mb-3" role="group" aria-label="Show">
           {TABS.map((t) => (
             <button key={t} type="button" className="flex-1" aria-pressed={tab === t} onClick={() => { setTab(t); setChosen(null); }}>{t}</button>
