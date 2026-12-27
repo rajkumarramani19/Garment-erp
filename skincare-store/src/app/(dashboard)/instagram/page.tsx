@@ -1,12 +1,14 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { InstagramPosts } from "@/components/store/instagram-posts";
+import { InstagramStories } from "@/components/store/instagram-stories";
 import { KpiTile } from "@/components/store/kpi-tile";
 import { PageHeader, Panel } from "@/components/store/panel";
 import { FollowersChart } from "@/components/store/sales-charts";
 import { interactions, judgePosts, reachByType, type InstagramPost } from "@/lib/store/instagram";
 import { RANGES, condense, parseRange, percentChange, rangeWindow } from "@/lib/store/metrics";
-import { getFollowers, getInstagramPosts } from "@/lib/store/source";
+import { getFollowers, getInstagramPosts, getStories } from "@/lib/store/source";
+import { judgeStories } from "@/lib/store/stories";
 import { formatDay } from "@/lib/store/time";
 
 const PERIODS = ["7d", "30d", "90d"] as const;
@@ -21,13 +23,15 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
   const usualFrom = rangeWindow("90d", now).from;
   const earliest = Math.min(usualFrom, prevFrom);
 
-  const [allPosts, followers, earlierFollowers] = await Promise.all([
+  const [allPosts, followers, earlierFollowers, allStories] = await Promise.all([
     getInstagramPosts(earliest, to, now),
     getFollowers(from, to),
     getFollowers(prevFrom, prevTo),
+    getStories(usualFrom, to, now),
   ]);
   const judged = judgePosts(allPosts.filter((p) => p.postedAt >= usualFrom), now);
   const posts = judged.filter((p) => p.postedAt >= from);
+  const stories = judgeStories(allStories, now).filter((s) => s.postedAt >= from).reverse();
   const previous = allPosts.filter((p) => p.postedAt >= prevFrom && p.postedAt < prevTo);
 
   const gained = followers.reduce((total, d) => total + d.gained, 0);
@@ -42,7 +46,7 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Instagram" note="How your followers and posts are doing">
+      <PageHeader title="Instagram" note="How your followers, stories and posts are doing">
         <nav aria-label="Period" className="flex flex-wrap gap-2">
           {PERIODS.map((key) => (
             <Link key={key} href={`/instagram?range=${key}`} aria-current={key === range ? "true" : undefined} className={clsx("control", key === range && "control-primary")}>
@@ -87,6 +91,7 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
         </Panel>
       </div>
 
+      <div className="mt-4"><InstagramStories stories={stories} /></div>
       <div className="mt-4"><InstagramPosts posts={posts.reverse()} /></div>
     </>
   );

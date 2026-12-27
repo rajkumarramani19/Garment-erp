@@ -15,7 +15,7 @@ const MARKS: Record<Verdict, { icon: string; color: string }> = {
 const PAGE = 10;
 const FILTERS = ["All", "Working well", "Not working"] as const;
 
-function compared(times: number, what: string): string {
+export function compared(times: number, what: string): string {
   const percent = Math.round((times - 1) * 100);
   if (Math.abs(percent) < 10) return `Usual ${what}`;
   return `${Math.abs(percent)}% ${percent > 0 ? "more" : "less"} ${what} than usual`;

@@ -1,7 +1,8 @@
 import "server-only";
 import { SAMPLE_PRODUCTS, sampleAdSpend, sampleOrders } from "./sample-data";
 import type { FollowerDay, InstagramPost } from "./instagram";
-import { sampleFollowers, sampleInstagramPosts } from "./sample-instagram";
+import { sampleFollowers, sampleInstagramPosts, sampleStories } from "./sample-instagram";
+import type { InstagramStory } from "./stories";
 import type { StoreOrder, StoreProduct } from "./types";
 
 /**
@@ -31,4 +32,9 @@ export async function getInstagramPosts(from: number, to: number, now: number): 
 /** One entry per day, oldest first. */
 export async function getFollowers(from: number, to: number): Promise<FollowerDay[]> {
   return sampleFollowers(from, to);
+}
+
+/** Stories published in [from, to), oldest first. */
+export async function getStories(from: number, to: number, now: number): Promise<InstagramStory[]> {
+  return sampleStories(from, to, now);
 }
