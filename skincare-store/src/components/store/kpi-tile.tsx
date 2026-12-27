@@ -34,20 +34,20 @@ export function KpiTile({
 }) {
   const rounded = change == null ? null : Math.round(change * 10) / 10;
   return (
-    <div className="panel flex min-w-0 flex-col p-4">
-      <p className="muted text-sm">{label}</p>
+    <div className="panel flex min-w-0 flex-col p-4 sm:p-5">
+      <p className="muted text-sm font-semibold">{label}</p>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-x-2">
-        <p className="text-2xl font-semibold">{value}</p>
+        <p className="text-2xl font-semibold tracking-tight sm:text-[28px]">{value}</p>
         {trend && <Sparkline values={trend} color={color} />}
       </div>
-      <p className="muted mt-1 text-xs">
+      <p className="muted mt-auto pt-2 text-xs leading-6">
         {rounded !== null && (
-          <span className="font-semibold" style={{ color: rounded < 0 ? "var(--bad)" : rounded > 0 ? "var(--good)" : undefined }}>
+          <span className="chip" style={{ color: rounded < 0 ? "var(--bad)" : "var(--good)", background: rounded < 0 ? "var(--chip-bad)" : "var(--chip-good)" }}>
             {rounded > 0 ? "▲ " : rounded < 0 ? "▼ " : ""}
             {Math.abs(rounded)}
-            {unit}{" "}
+            {unit}
           </span>
-        )}
+        )}{" "}
         {versus}
       </p>
     </div>

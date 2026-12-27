@@ -1,11 +1,11 @@
 "use client";
 
-import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { compactRupees, formatRupees } from "@/lib/store/format";
 
 const axis = { tick: { fontSize: 11, fill: "var(--ink-2)" }, tickLine: false, axisLine: false } as const;
 const tooltip = {
-  contentStyle: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 10, fontSize: 13 },
+  contentStyle: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 14, fontSize: 13 },
   labelStyle: { color: "var(--ink-2)" },
   itemStyle: { color: "var(--ink)" },
   formatter: (value: number) => formatRupees(value),
@@ -20,7 +20,7 @@ export function SalesTrendChart({ data }: { data: { label: string; current: numb
       </ul>
       <ResponsiveContainer width="100%" height={260}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="var(--line)" />
+          <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
           <XAxis dataKey="label" minTickGap={28} {...axis} />
           <YAxis width={48} tickFormatter={compactRupees} {...axis} />
           <Tooltip {...tooltip} />
@@ -36,11 +36,19 @@ export function MonthlySalesChart({ data }: { data: { label: string; value: numb
   return (
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--line)" />
+        <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
         <XAxis dataKey="label" minTickGap={8} {...axis} />
         <YAxis width={48} tickFormatter={compactRupees} {...axis} />
-        <Tooltip cursor={{ fill: "var(--line)", opacity: 0.5 }} {...tooltip} />
-        <Bar name="Sales" dataKey="value" fill="var(--s1)" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <defs>
+          <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="7" height="7" fill="var(--hatch)" opacity="0.35" />
+            <rect width="2.5" height="7" fill="var(--hatch)" />
+          </pattern>
+        </defs>
+        <Tooltip cursor={{ fill: "var(--well)", radius: 12 }} {...tooltip} />
+        <Bar name="Sales" dataKey="value" maxBarSize={28} radius={14} activeBar={{ fill: "var(--s1)" }} isAnimationActive={false}>
+          {data.map((d, i) => <Cell key={d.label} fill={i === data.length - 1 ? "var(--s1)" : "url(#hatch)"} />)}
+        </Bar>
       </BarChart>
     </ResponsiveContainer>
   );
@@ -51,7 +59,7 @@ export function FollowersChart({ data }: { data: { label: string; total: number;
   return (
     <ResponsiveContainer width="100%" height={260}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--line)" />
+        <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
         <XAxis dataKey="label" minTickGap={28} {...axis} />
         <YAxis width={56} domain={["auto", "auto"]} allowDecimals={false} tickFormatter={count} {...axis} />
         <Tooltip

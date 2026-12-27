@@ -56,7 +56,7 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
         </nav>
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="tiles grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiTile label="Followers" value={(followers.at(-1)?.total ?? 0).toLocaleString("en-IN")} versus="total today" trend={condense(followers.map((d) => d.total))} />
         <KpiTile label="New followers" value={`${gained >= 0 ? "+" : "−"}${Math.abs(gained).toLocaleString("en-IN")}`} change={percentChange(gained, gainedBefore)} versus="vs period before" trend={condense(followers.map((d) => d.gained))} color="var(--s3)" />
         <KpiTile label="Total post reach" value={reach.toLocaleString("en-IN")} change={percentChange(reach, reachBefore)} versus={`from ${posts.length} posts`} />

@@ -55,7 +55,7 @@ export default async function StoreHomePage() {
     <>
       <PageHeader title="Home" note="Today and this month, compared with the same point last time" />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+      <div className="tiles grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <KpiTile label="Sales today" value={formatRupees(salesTotal(todayOrders))} change={percentChange(salesTotal(todayOrders), salesTotal(yesterdayOrders))} versus="vs yesterday by now" trend={spark(salesTotal)} />
         <KpiTile label="Sales this month" value={formatRupees(monthSales)} change={percentChange(monthSales, salesTotal(lastMonthOrders))} versus="vs last month by now" trend={spark(salesTotal)} />
         <KpiTile label="Orders this month" value={soldOrders(monthOrders).length.toLocaleString("en-IN")} change={percentChange(soldOrders(monthOrders).length, soldOrders(lastMonthOrders).length)} versus="vs last month by now" trend={spark((o) => soldOrders(o).length)} color="var(--s3)" />
@@ -72,10 +72,10 @@ export default async function StoreHomePage() {
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Panel title="Sales by month" note="Last 12 months" className="xl:col-span-2">
+        <Panel title="Sales by month" note="Last 12 months. This month so far is the solid bar." className="xl:col-span-2">
           <MonthlySalesChart data={monthlySales(orders, now)} />
         </Panel>
-        <Panel title="To do now" note="Orders waiting on your team">
+        <Panel title="To do now" note="Orders waiting on your team" className="deep">
           <div className="space-y-3">
             {[
               { label: "New orders to pack", count: toPack, status: "New" },

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import clsx from "clsx";
 import type { BestSeller } from "@/lib/store/metrics";
 import { formatRupees } from "@/lib/store/format";
 import { ProductImage } from "./product-image";
@@ -16,14 +15,13 @@ export function BestSellers({ today, month }: { today: BestSeller[]; month: Best
       title="Best sellers"
       note="By units sold"
       aside={
-        <div className="well flex p-1">
+        <div className="seg">
           {(["today", "month"] as const).map((p) => (
             <button
               key={p}
               type="button"
               aria-pressed={period === p}
               onClick={() => setPeriod(p)}
-              className={clsx("min-h-[36px] rounded-[9px] px-3 text-sm", period === p ? "panel font-semibold" : "muted")}
             >
               {p === "today" ? "Today" : "This month"}
             </button>

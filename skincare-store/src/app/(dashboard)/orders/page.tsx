@@ -60,7 +60,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
         </nav>
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="tiles grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiTile label="Orders" value={orders.length.toLocaleString("en-IN")} change={percentChange(orders.length, previous.length)} versus="vs period before" trend={spark((o) => o.length)} />
         <KpiTile label="Average order" value={formatRupees(averageOrderValue(orders))} change={percentChange(averageOrderValue(orders), averageOrderValue(previous))} versus="vs period before" trend={spark(averageOrderValue)} color="var(--s2)" />
         <KpiTile label="Delivered on time" value={onTime === null ? "–" : `${(onTime * 100).toFixed(1)}%`} change={onTime !== null && previousOnTime !== null ? (onTime - previousOnTime) * 100 : null} unit=" pts" versus={`within ${PROMISED_DELIVERY_DAYS} days`} />

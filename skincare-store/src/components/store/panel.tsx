@@ -31,7 +31,7 @@ export function PageHeader({ title, note, children }: { title: string; note: str
   return (
     <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight lg:text-4xl">{title}</h1>
         <p className="muted text-sm">{note}</p>
       </div>
       {children}
