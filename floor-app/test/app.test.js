@@ -5,7 +5,7 @@ import {spawn,execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {RO,TM,convert,seed,cutT,exq} from '../public/rules.js';
+import {RO,TM,convert,seed,cutT,exq,workName} from '../public/rules.js';
 
 const dir=mkdtempSync(join(tmpdir(),'floor-')),root=new URL('..',import.meta.url).pathname,port=8799,U=`http://localhost:${port}`;
 const wrangler=join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -301,3 +301,20 @@ test('the open http address is refused, so no PIN travels over it',async()=>{
   const {request}=await import('node:http');
   const ask=Host=>new Promise((ok,no)=>request({port,path:'/api/me',headers:{Host}},r=>{r.resume();ok(r.statusCode)}).on('error',no).end());
   assert.equal(await ask('floor.test'),403);assert.equal(await ask('localhost:'+port),200)});
+
+test('each order, and each garment in a set, keeps its own printing and embroidery',async()=>{
+  const q=[5,0,0,0,0,0,0],base={style:'W',po:'P',g:'Baby girls',qty:5,q},mk=async(ocn,x)=>{const r=await put(own,'new','',{...base,ocn,...x});return r.status===200?get(own,ocn):r};
+  assert.equal(workName(['fp','bp']),'Front and back printing');assert.equal(workName(['em','rp','lp']),'Left panel and right panel printing, and embroidery');assert.equal(workName(['em']),'Embroidery');assert.equal(workName(null),'');
+  const a=await mk('W1',{work:['em','fp','bp']});assert.deepEqual(a.work,['fp','bp','em']);assert.equal(a.print,true);
+  assert.equal((await mk('W2',{work:'no'})).print,false);
+  const c=await mk('W3',{});assert.ok(!('work' in c));assert.equal(c.print,true);
+  assert.equal((await mk('W4',{work:['x']})).status,400);assert.equal((await mk('W4',{work:[['fp']]})).status,400);
+  const s=await mk('W5',{parts:[{name:'Top',each:1,work:['fp']},{name:'Pant',each:1,work:['lp','rp']},{name:'Cap',each:1,work:'no'}]});
+  assert.deepEqual(s.parts.map(p=>[p.print,p.work]),[[true,['fp']],[true,['lp','rp']],[false,undefined]]);
+  const set=(who,p)=>put(who,'needp','W1',p);
+  assert.equal((await set(await login('9000000077','5938'),{v:true,w:['pr']})).status,403);
+  assert.equal((await set(cu,{v:false})).status,200);assert.ok(!('work' in await get(own,'W1')));
+  await set(cu,{v:true,w:['pr']});await put(cu,'cut','W1',{n:q});const z=[0,0,0,0,0,0,0];await put(cu,'panel','W1',{g:q,d:z,r:z,n:z});await put(cu,'psend','W1',{n:q});
+  assert.equal((await set(cu,{v:true,w:['lp','em']})).status,200);assert.deepEqual((await get(own,'W1')).work,['lp','em']);   // the name of the work can still be corrected
+  assert.match((await set(cu,{v:false})).error,/already moved on/);
+  const h=(await call(own,'history?ocn=W1')).list,cut=h.find(r=>r.type==='cut');assert.equal((await put(own,'fix','W1',{seq:cut.seq,p:{n:q}})).status,200);assert.deepEqual((await get(own,'W1')).work,['lp','em'])});

@@ -32,9 +32,13 @@ const run=(p,out,irn)=>{p.print=false;p.cut=[{d:ago(2),q:[...p.q]}];p.pOk=[...p.
 run(m.parts[0],[40,50,60,60,50,40,0],[40,50,40,0,0,0,0]);run(m.parts[1],[40,50,40,0,0,0,0],[40,40,10,0,0,0,0]);run(w.parts[0],[60,90,120,120,0,0,0],[60,90,100,0,0,0,0]);
 const pack=(o,n)=>{o.pk=n;o.parts.forEach(p=>p.pk=n.map(x=>x*p.each))};pack(m,[30,30,0,0,0,0,0]);pack(w,[10,20,0,0,0,0,0]);
 return{v:1,why:[...WH],sizes:S,orders:[a,b,k,e,h,m,w]}}
+// The work done on the cut panels. An order, or a garment in a set, can have several.
+const WK={pr:'Printing',fp:'Front printing',bp:'Back printing',lp:'Left panel printing',rp:'Right panel printing',em:'Embroidery'};
+const workName=w=>{const L=Object.keys(WK).filter(k=>w&&w.includes(k)),P=L.filter(k=>!['pr','em'].includes(k)).map(k=>WK[k].slice(0,-9).toLowerCase()),n=P.length;
+  const s=n?(n>1?P.slice(0,-1).join(', ')+' and '+P[n-1]:P[0])+' printing':L.includes('pr')?'printing':'',t=s+(L.includes('em')?(s?', and ':'')+'embroidery':'');return t&&t[0].toUpperCase()+t.slice(1)};
 const STEP=['New','Cutting','Printing','Lines','Packing','Packed'];
 // A set is only as far as the garment that is furthest behind.
-function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return['Printing or embroidery','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
+function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return[workName(o.work)||'Printing or embroidery','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
 export const settings=()=>({why:[...WH],sizes:seed().sizes});
 // The day an entry counts for. It is today, except when old entries are gone through again.
 let clock=null;const now=()=>clock||today();
@@ -84,6 +88,11 @@ const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
 
+// w: what was chosen, 'no' for none, or nothing at all when it is decided later on Panel check.
+function setWork(o,w){if(w==null)return o;
+  if(w==='no'){o.print=false;delete o.work;return o}
+  if(!Array.isArray(w)||!w.every(k=>typeof k==='string'&&Object.hasOwn(WK,k)))throw new Bad('Choose the printing or embroidery from the list.');
+  const L=Object.keys(WK).filter(k=>w.includes(k));if(L.length)o.work=L;else delete o.work;return o}
 export function newOrder(p,set){
   const style=text(p.style,'style number'),ocn=text(p.ocn,'OCN number'),po=text(p.po,'PO number');
   if(!GN.includes(p.g))throw new Bad('Choose a group.');
@@ -91,14 +100,14 @@ export function newOrder(p,set){
   if(!Array.isArray(p.q)||p.q.length!==s.length||!p.q.every(int))throw new Bad('The sizes have changed. Open the order again.');
   if(!int(p.qty)||!p.qty||sum(p.q)!==p.qty)throw new Bad('The sizes must add up to the order quantity.');
   const o=Object.assign(mk(po,ocn,p.g,s,p.q,today()),{style,img:'',rej:[],log:{},n:Date.now()});
-  if(p.parts==null)return o;
+  if(p.parts==null)return setWork(o,p.work);
   if(!Array.isArray(p.parts)||!p.parts.length||p.parts.length>6)throw new Bad('A set pack has 1 to 6 garments.');
-  const parts=p.parts.map(x=>({name:text(x&&x.name,'garment name',30),each:x.each}));
+  const parts=p.parts.map(x=>({name:text(x&&x.name,'garment name',30),each:x.each,work:x.work}));
   if(!parts.every(x=>int(x.each)&&x.each>=1&&x.each<=20))throw new Bad('Pieces in one set must be from 1 to 20.');
   if(new Set(parts.map(x=>x.name.toLowerCase())).size<parts.length)throw new Bad('Two garments have the same name.');
   if(sum(parts.map(x=>x.each))<2)throw new Bad('A set pack needs at least 2 pieces in one set.');
   if(!parts.every(x=>x.each*p.qty<=MAX))throw new Bad('The order quantity is too large.');
-  return{...setOrder(o,parts),n:o.n}}
+  const pack={...setOrder(o,parts),n:o.n};pack.parts.forEach((g,i)=>setWork(g,parts[i].work));return pack}
 
 export function applySettings(set,type,p){
   if(type==='why'){const s=text(p.s,'reason');if(set.why.includes(s))throw new Bad('That reason is already there.');set.why.push(s)}
@@ -131,7 +140,7 @@ function enter(o,type,p,set){
     bun(){if(!int(p.v)||p.v<1||p.v>1000)throw new Bad('Type a number from 1 to 1,000.');o.bun=p.v},
     panel(){const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,cutT(o,i)-o.pOk[i]-o.pD[i]-o.pN[i],'to check.')||most(v.r+v.n,o.pD[i]+v.d,'damaged to close.'));
       lg(o,'pan',sv(V,'g')+sv(V,'r'));lg(o,'nr',sv(V,'n'));V.forEach((v,i)=>{o.pOk[i]+=v.g+v.r;o.pD[i]+=v.d-v.r-v.n;o.pN[i]+=v.n})},
-    needp(){if(sum(o.sent)||o.feed.length)throw new Bad('This order has already moved on, so the next step cannot change.');o.print=p.v===true},
+    needp(){const v=p.v===true;if(v!==o.print&&(sum(o.sent)||o.feed.length))throw new Bad('This order has already moved on, so the next step cannot change.');o.print=v;setWork(o,v?p.w:'no')},
     psend(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.pOk[i]-o.sent[i],'ready for printing or embroidery.'));add(o.sent,V,'n');lg(o,'sent',sv(V,'n'))},
     rec(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.sent[i]-o.rec[i],'at printing or embroidery.'));add(o.rec,V,'n');lg(o,'rec',sv(V,'n'))},
     after(){noPrint();const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,good(o,i)-o.aOk[i]-o.aD[i],'to check.')||most(v.r+v.n,dmg(o,i)+v.d,'damaged to close.'));
@@ -191,4 +200,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
