@@ -49,3 +49,17 @@ To take it offline: `npx wrangler delete`.
 ## Not done yet
 
 The morning email, the weekly backup copy, printing on the sticker printer.
+
+## Planning pages (from Jira)
+
+Plan summary, Order details, Timeline and Board show the orders and steps kept in
+Jira. View only: `src/jira.js` only reads, and nothing in the app can change Jira.
+Seen by owners, ERP, the quality manager and merchandising. Not on the live trial yet.
+
+- Settings on the server: `JIRA_URL`, `JIRA_USER`, `JIRA_TOKEN` (secret, view-only key),
+  `JIRA_PROJECT`. Without them the pages say that Jira is not connected.
+- Jira is asked at most about once a minute. If it does not answer, the last copy is shown and marked.
+- An order in Jira is an epic named `<order number> / <buyer>`; its tasks are the steps. A task
+  not linked to its epic is matched when its name ends with the epic's name.
+- An order is linked to the floor when its OCN is the same as the Jira order number.
+- `preview/jira-sample.js` has made-up orders. Never put real buyers in the preview: its link is public.

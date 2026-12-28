@@ -252,3 +252,33 @@ test('the quality manager views every order at every stage, but enters nothing',
 
 test('the cutting limit is unchanged from the mock-up',()=>{
   const o=convert(seed()).orders[4];assert.equal(exq(o,0),5);assert.equal(o.q[0]+exq(o,0)-cutT(o,0),55)});
+
+test('planning pages read Jira, only for the logins that may see them, and never write',async()=>{
+  const {createServer}=await import('node:http'),{jiraSample}=await import('../preview/jira-sample.js'),{shape}=await import('../src/jira.js');
+  const all=jiraSample(),asked=[];let mode='ok';
+  const jira=createServer((q,s)=>{asked.push({m:q.method,u:q.url,a:q.headers.authorization});
+    if(mode!=='ok'){s.writeHead(mode);return s.end('{}')}
+    const two=new URL(q.url,'http://x').searchParams.get('nextPageToken')==='p2';
+    s.setHeader('Content-Type','application/json');s.end(JSON.stringify(two?{issues:all.slice(20),isLast:true}:{issues:all.slice(0,20),nextPageToken:'p2'}))});
+  await new Promise(r=>jira.listen(8797,r));
+  try{
+    const {plan}=await import('../src/jira.js?own'),env={JIRA_URL:'http://localhost:8797/',JIRA_USER:'viewer',JIRA_TOKEN:'k',JIRA_PROJECT:'DEMO'};
+    assert.deepEqual(await plan({}),{connected:false});
+    mode=401;await assert.rejects(plan(env),/did not accept the key/);
+    mode=500;await assert.rejects(plan(env),/not answering/);
+    mode='ok';asked.length=0;const d=await plan(env);
+    assert.equal(d.orders.length,3);assert.deepEqual(d.cols,['Idea','To Do','In Progress','Done']);assert.equal(d.loose.length,0);
+    const o=d.orders.find(o=>o.no==='2105');
+    assert.equal(o.steps.length,17);assert.equal(o.buyer,'Sample Buyer A');assert.equal(o.qty,'5,000');
+    assert.ok(o.steps.some(s=>s.name==='PPM'),'a step not linked to its order is matched by name');
+    assert.equal(o.steps.find(s=>s.name==='SIZE SET').subs.length,1);
+    assert.equal(asked.length,2);assert.ok(asked.every(a=>a.m==='GET'&&a.a==='Basic '+btoa('viewer:k')));
+    await plan(env);assert.equal(asked.length,2,'kept for a minute');
+    assert.ok(!JSON.stringify(d).includes('viewer'));
+    assert.deepEqual(shape([]),{orders:[],loose:[],cols:[]});
+  }finally{jira.close()}
+  for(const [id,,see,enter] of RO){const may=['own','own2','erp','qm','me'].includes(id);for(const s of TM.plan.s){assert.equal(see.includes(s),may,id+' '+s);if(!['own','own2'].includes(id))assert.ok(!enter.includes(s))}}
+  assert.equal((await call(null,'plan')).status,401);
+  assert.equal((await call(cu,'plan')).status,403);
+  const r=await call(own,'plan');assert.equal(r.status,200);assert.equal(r.connected,false);
+  assert.equal((await call(own,'plan',{x:1})).status,404)});

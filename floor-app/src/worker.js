@@ -1,4 +1,5 @@
 import {Bad,RO,apply,applySettings,convert,correct,history,may,newOrder,seed,settings} from '../public/rules.js';
+import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
 class Fail extends Error{constructor(status,msg){super(msg);this.status=status}}
@@ -198,6 +199,7 @@ async function route(req,env){
   const role=RO.find(r=>r[0]===me.role),owner=()=>{if(!role?.[3].includes('users'))throw new Fail(403,'Only an owner can do this.')};
   if(!post&&path==='state')return json(await sync(env,Math.max(0,parseInt(url.searchParams.get('since'))||0)));
   if(!post&&path==='history'){if(!role?.[2].includes('fix'))throw new Fail(403,'Your login cannot see this.');return json(await past(env,url.searchParams.get('ocn')||''))}
+  if(!post&&path==='plan'){if(!role?.[2].includes('psum'))throw new Fail(403,'Your login cannot see this.');return json(await plan(env))}
   if(post&&path==='entry')return entry(env,me,b);
   // A login that can only view gets the list without the phone numbers.
   if(!post&&path==='users'&&role?.[2].includes('users')&&!role[3].includes('users'))return json({users:(await listUsers(env)).map(({phone,...u})=>u)});
@@ -212,5 +214,6 @@ export default{async fetch(req,env){
   try{return await route(req,env)}
   catch(e){
     if(e instanceof Fail)return json({error:e.message},e.status);
+    if(e instanceof JiraError)return json({error:e.message},502);
     if(e instanceof Bad)return json({error:e.message},400);
     console.error(e);return json({error:'Something went wrong on the server. Nothing was saved.'},500)}}};

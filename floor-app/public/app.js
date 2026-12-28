@@ -1,6 +1,7 @@
 // Screens of the floor app. Taken from mock-up/floor-app.html; entries now go to
 // the server (send) and what other people enter comes back (refresh).
 import {A,ALL,B,C,EN,FIX,GC,GN,QS,RO,ST,TM,NM,ago,all,av,chd,cutT,dmg,exq,fam,fed,good,outT,sent,settings,full,ready,stage,sum,today,units,waiting} from './rules.js';
+import {planPages} from './plan.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),f=n=>(+n||0).toLocaleString('en-IN'),dm=s=>s.split('-').reverse().join('-');
 const dayo=(k,o)=>{const t=today();return k==='cut'?sum(o.cut.filter(c=>c.d===t).map(c=>sum(c.q))):k==='out'?sum(o.out.filter(x=>x.d===t).map(x=>sum(x.q))):((o.log||{})[t]||{})[k]||0},day=k=>sum(units(S.orders).map(o=>dayo(k,o)));
 const sv=(V,k)=>sum(V.map(v=>v[k]));
@@ -108,7 +109,7 @@ const dark=()=>(document.documentElement.dataset.theme||(matchMedia('(prefers-co
 if(theme)document.documentElement.dataset.theme=theme;
 const wide=matchMedia('(min-width:1024px)');
 // The pages of one menu; Production is split into its three teams.
-const MENU=()=>[['rep','Reports',TM.own.s],['ord','Order entry',['orders']],['prod','Production',[]],['mas','Masters',['sizes','reasons','fix','users']]].map(([id,n,s])=>({id,n,s:id==='prod'?[...A,...B,...C].filter(see):s.filter(see)})).filter(m=>m.s.length);
+const MENU=()=>[['rep','Reports',TM.own.s],['ord','Order entry',['orders']],['plan','Planning',TM.plan.s],['prod','Production',[]],['mas','Masters',['sizes','reasons','fix','users']]].map(([id,n,s])=>({id,n,s:id==='prod'?[...A,...B,...C].filter(see):s.filter(see)})).filter(m=>m.s.length);
 function head(){
   const it=s=>bt('go',NM[s],'lk'+(s===scr?' here':''),`data-v="${s}"`),M=MENU(),teams=['cut','inw','pack'].map(k=>[k,TM[k].n,TM[k].s.filter(see)]).filter(x=>x[2].length);
   const inside=m=>m.id==='prod'?teams.map(([k,n,s])=>bt('sub',n,'lk has'+(sub===k?' open':''),`data-v="${k}" aria-expanded="${sub===k}"`)+(sub===k?`<div class="sub">${s.map(it).join('')}</div>`:'')).join(''):m.s.map(it).join('');
@@ -132,7 +133,7 @@ function cover(name,sec=LOAD_SECONDS){const l=$('#load');l.querySelector('b').te
 function render(){cfg=null;$('#pop').hidden=true;const a=$('#app');if(!role){if(drawn!=='login')cover('Login');drawn='login';a.innerHTML=loginBox();return}
 if(!see(scr))scr='orders';if(drawn!==scr)cover(NM[scr],drawn==='login'?LOAD_SECONDS:PAGE_SECONDS);if(S.orders.length)cur=O().ocn;const t=Object.keys(TM).find(k=>TM[k].s.includes(scr)),x=TM[t],body=S.orders.length||NOORD.includes(scr)?V[scr]():'<p class="note">There are no orders yet. Orders are added on the Order entry screen.</p>';a.style.setProperty('--t',`var(${x?x.c:'--own'})`);a.innerHTML=head()+(scr==='orders'?'':title(x))+`<main class="g${drawn===scr?'':' in'}">${body}</main>`;drawn=scr;const tb=$('.tabs'),tn=tb&&tb.querySelector('.p');if(tn)tb.scrollLeft=tn.offsetLeft-60;calc();if(scr==='neworder')ncalc();if(scr==='dash')dashDraw()}
 function ncalc(){const n=D.new,t=sum(n.q),q=+n.qty||0,ok=t>0&&t===q;$('#ntot').textContent='Total of sizes: '+f(t)+(n.set?' sets':'');const pc=$('#npcs');if(pc)pc.textContent='Pieces to make: '+n.parts.map((p,i)=>`${f(t*p.each)} ${p.name.trim()||'garment '+(i+1)}`).join(', ')+'.';$('#nmsg').textContent=ok?'Matches the order quantity':!q?'Type the order quantity':t<q?f(q-t)+(n.set?' sets':' pieces')+' short':f(t-q)+(n.set?' sets':' pieces')+' too many';return ok}
-const go=s=>{scr=s;open=sub='';sel.day=sel.stk=null;mend=det=hist=null;sel.can=0;if(s==='neworder')D.new=null;render();scrollTo(0,0)};
+const go=s=>{scr=s;open=sub='';sel.day=sel.stk=null;mend=det=hist=null;sel.can=0;if(s==='neworder')D.new=null;if(PL.includes(s))loadPlan();render();scrollTo(0,0)};
 const act={theme(){theme=dark()?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('floor-theme',theme)}catch(e){}render()},pic(v){const o=S.orders.find(o=>o.ocn===v),d=$('#big');d.innerHTML=`<div style="display:grid;gap:12px"><h2>${nm(o)}</h2><div class="pic">${art(o)}</div>${can('neworder')?`<label>${o.img?'Change the picture':'Add a picture'}<input type="file" accept="image/*" id="o-img" data-img="${esc(v)}"></label>`:''}${bt('pclose','Close','p')}</div>`;if(!d.open)d.showModal()},pclose(){$('#big').close()},go:v=>{$('#toast').hidden=true;go(v)},menu:v=>{open=open===v?'':v;sub='';render()},sub:v=>{sub=sub===v?'':v;render()},flt(){flt=!flt;render()},clr(){F={};render()},async out(){$('#toast').hidden=true;try{await api('logout',{})}catch(e){return toast(e.message)}loggedOut()},save,undo(){if(undo){const u=undo;undo=null;send('undo',{seq:u},'The last entry is undone.')}},
 reset(){if(!sel.rs){sel.rs=1;render();return}sel={};loadSample()},euser(v){edit=v==='new'?{role:'cu',active:1}:{...people.find(u=>String(u.id)===v)};render();$('#u-name').focus()},cuser(){edit=null;render()},
 fill(){const o=O();o.sizes.forEach((_,i)=>{const r=cfg.fill(i,vals(i));for(const k in r){cfg.d[k][i]=r[k]||'';$(`#in-${k}-${i}`).value=r[k]||''}});calc()},
@@ -151,7 +152,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.img){co
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#pop').hidden=true;if(open){open='';render()}}if(e.key==='Enter'&&e.target.dataset.k){e.preventDefault();const a=[...document.querySelectorAll('td input')],n=a[a.indexOf(e.target)+1];if(n)n.focus()}});
 addEventListener('scroll',()=>$('#pop').hidden=true,{passive:true});
 
-const NOORD=['orders','neworder','sizes','reasons','fix','users'];
+const PL=TM.plan.s,NOORD=[...PL,'orders','neworder','sizes','reasons','fix','users'];
 // ---------- log in
 function loginBox(){return firstOwner?`<div class="g"><form class="box login" id="lg"><h1>Floor app</h1><p class="note">First time: make the first owner login. The setup code is needed only this once.</p><label>Setup code<input id="l-code" type="password" autocomplete="off"></label><label>Your name<input id="l-name" autocomplete="name"></label><label>Phone number<input id="l-phone" inputmode="tel" autocomplete="username"></label><label>Choose a PIN, 4 to 6 digits<input id="l-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label><button class="p">Make the owner login</button></form></div>`
 :`<div class="g"><form class="box login" id="lg"><h1>Floor app</h1><p class="note">Log in with your own phone number and PIN. An owner can give you a new PIN if you forget it.</p><label>Phone number<input id="l-phone" inputmode="tel" autocomplete="username"></label><label>PIN<input id="l-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label><button class="p">Log in</button></form></div>`}
@@ -160,6 +161,7 @@ async function logIn(){if(busy)return;busy=true;const v=k=>($('#l-'+k)||{}).valu
   catch(e){toast(e.message);if($('#l-pin'))$('#l-pin').value=''}finally{busy=false}}
 async function enter(u){
   if(me&&me.id!==u.id){D={};F={}}
+  plan=null;planErr='';
   S={orders:[],...settings()};since=0;merge(await api('state?since=0'));
   me=u;role=u.role;firstOwner=false;people=edit=undo=hist=mend=det=null;open=sub='';sel={};
   const r=R();drawn='';scr=['cu','io','pk'].includes(role)?r[3][0]:['own','own2','erp'].includes(role)?'dash':'orders';$('#toast').hidden=true;render()}
@@ -203,6 +205,15 @@ async function refresh(){if(!role||busy||checking||document.hidden)return;checki
     const n=id&&document.getElementById(id);if(n){n.focus({preventScroll:true});if(at!=null)n.setSelectionRange(at,at)}scrollTo(0,y)}
   catch(e){if(e.status===401&&role)loggedOut(e.message)}finally{checking=false}}
 setInterval(refresh,20000);document.addEventListener('visibilitychange',refresh);
+// ---------- planning, read from Jira
+let plan=null,planErr='',planAt=0;
+async function loadPlan(now){if(!now&&plan&&Date.now()-planAt<6e4)return;const u=me.id;
+  try{const d=await api('plan');if(!me||me.id!==u)return;plan=d;planErr='';planAt=Date.now()}
+  catch(e){if(e.status===401)return loggedOut(e.message);planErr=e.message;if(plan)toast(e.message)}
+  if(PL.includes(scr)&&role&&!open)render()}
+Object.assign(V,planPages({esc,bt,st,f,dm},()=>({data:plan,error:planErr,S,sel})));
+Object.assign(act,{async replan(){planErr='';await loadPlan(true)},porder(v){sel.po=v;go('pord')},ptl(v){sel.po=v;render()},pfloor(v){cur=v;sel.part=0;go('dash')}});
+setInterval(()=>{const el=document.activeElement;if(role&&PL.includes(scr)&&!document.hidden&&!(el&&el.tagName==='SELECT'))loadPlan()},6e4);
 // ---------- users and logins
 async function loadPeople(){try{people=(await api('users')).users;if(scr==='users')render()}catch(e){if(e.status===401)loggedOut(e.message);else toast(e.message)}}
 function userBox(){const ed=can('users'),e=ed&&edit,ty=r=>(RO.find(x=>x[0]===r)||[])[1]||'';

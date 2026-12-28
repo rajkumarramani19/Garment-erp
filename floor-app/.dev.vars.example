@@ -3,3 +3,8 @@
 PEPPER="any long random text"
 SETUP_CODE="a code only the owner knows"
 TEST_MODE="1"
+# Planning pages, view only. Leave out to keep them off. JIRA_TOKEN is a secret.
+# JIRA_URL="https://your-site.atlassian.net"
+# JIRA_USER="the login the key belongs to"
+# JIRA_TOKEN="the view-only key"
+# JIRA_PROJECT="KAN"
