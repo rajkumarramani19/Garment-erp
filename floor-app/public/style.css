@@ -149,8 +149,7 @@ body button.warn,body button.warn:not(:disabled):hover{background:var(--err);col
 .bd{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,1fr);gap:16px;overflow-x:auto;align-items:start;padding:2px}.bd ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.bd li{display:grid;gap:3px;background:var(--float);border-radius:14px;box-shadow:var(--in);padding:12px 14px}.bd li b{font-size:16px;font-weight:600}.bd li span{font-size:14px;color:var(--mute)}.bd li .bad{color:var(--err)}.bd .no{color:var(--mute);background:none}
 @media(max-width:600px){.tr{grid-template-columns:140px minmax(0,1fr)}.ti{min-width:640px}.stack td[data-l=""]:empty{display:none}.pt .note{flex:1 1 100%}}
 /* bundle sticker: 7 cm wide, 5 cm high (the owner's size) */
-.stk{box-sizing:border-box;width:70mm;height:50mm;padding:2.5mm 3mm;overflow:hidden;display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 23mm;gap:1mm 2mm;border-radius:2mm;background:#fff;color:#1f2a30;box-shadow:var(--up);font-size:14px;line-height:17px}
-.stk .sh,.stk p{grid-column:1/-1;margin:0}.stk .sh{display:flex;gap:2mm;align-items:center;justify-content:space-between}.stk .sh b{font-size:18px;line-height:22px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stk .tag{flex:none}
-.stk p{color:inherit;font-size:14px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.stk .sb{display:grid;align-content:end}.stk .sz{font-size:26px;line-height:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stk .pc7{font-size:18px;line-height:22px}
-.stk .qr{align-self:end}.stk svg{display:block;width:23mm;height:23mm}
+.stk{box-sizing:border-box;width:70mm;height:50mm;padding:2.5mm 3mm;overflow:hidden;display:grid;grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr) 21mm;gap:.5mm 2mm;border-radius:2mm;background:#fff;color:#1f2a30;box-shadow:var(--up);font-size:14px;line-height:17px}
+.stk .sn,.stk p,.stk .sz{grid-column:1/-1;margin:0;overflow-wrap:anywhere}.stk .sn{font-size:18px;line-height:22px}.stk p{color:inherit;font-size:14px}.stk .sz{font-size:24px;line-height:27px}
+.stk .sb{display:grid;align-content:end;justify-items:start}.stk .sb b{font-size:18px;line-height:22px}.stk .tag{padding:1px 7px;line-height:17px}
+.stk .qr{align-self:end}.stk svg{display:block;width:21mm;height:21mm}
