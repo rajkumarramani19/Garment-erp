@@ -48,7 +48,9 @@ To take it offline: `npx wrangler delete`.
 
 ## Not done yet
 
-The morning email, the weekly backup copy, printing on the sticker printer.
+The morning email, the weekly backup copy.
+
+Stickers print through the browser's own print window, one 70 x 50 mm label each. Not yet tried on the real sticker printer.
 
 ## Planning pages (from Jira)
 
