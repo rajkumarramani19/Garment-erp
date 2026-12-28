@@ -54,7 +54,7 @@ The morning email, the weekly backup copy, printing on the sticker printer.
 
 Plan summary, Order details, Timeline and Board show the orders and steps kept in
 Jira. View only: `src/jira.js` only reads, and nothing in the app can change Jira.
-Seen by owners, ERP, the quality manager and merchandising. On the live trial since 28 December 2026; the orders show once the owner saves the Jira key.
+Seen by owners, ERP, the production manager, the fabric manager, the quality manager and merchandising. On the live trial since 28 December 2026. The owner saved the Jira key the same day.
 
 - Settings on the server: `JIRA_URL`, `JIRA_USER`, `JIRA_TOKEN` (secret, view-only key),
   `JIRA_PROJECT`. Without them the pages say that Jira is not connected.

@@ -278,8 +278,16 @@ test('planning pages read Jira, only for the logins that may see them, and never
     assert.ok(!JSON.stringify(d).includes('viewer'));
     assert.deepEqual(shape([]),{orders:[],loose:[],cols:[]});
   }finally{jira.close()}
-  for(const [id,,see,enter] of RO){const may=['own','own2','erp','qm','me'].includes(id);for(const s of TM.plan.s){assert.equal(see.includes(s),may,id+' '+s);if(!['own','own2'].includes(id))assert.ok(!enter.includes(s))}}
+  for(const [id,,see,enter] of RO){const may=['own','own2','erp','qm','me','pm','fab'].includes(id);for(const s of TM.plan.s){assert.equal(see.includes(s),may,id+' '+s);if(!['own','own2'].includes(id))assert.ok(!enter.includes(s))}}
   assert.equal((await call(null,'plan')).status,401);
   assert.equal((await call(cu,'plan')).status,403);
   const r=await call(own,'plan');assert.equal(r.status,200);assert.equal(r.connected,false);
   assert.equal((await call(own,'plan',{x:1})).status,404)});
+
+test('the fabric manager views the orders, the dashboard and the planning pages, and nothing else',async()=>{
+  assert.equal((await call(own,'users',{name:'Fabric',phone:'9000000077',role:'fab',pin:'5938'})).status,200);
+  const u=await login('9000000077','5938'),[,,see,enter]=RO.find(r=>r[0]==='fab');assert.equal(u.user.role,'fab');
+  assert.deepEqual(see,['orders','dash',...TM.plan.s]);assert.deepEqual(enter,[]);
+  assert.equal((await call(u,'state')).status,200);assert.equal((await call(u,'plan')).status,200);
+  assert.equal((await call(u,'users')).status,403);assert.equal((await call(u,'history?ocn=K1')).status,403);assert.equal((await call(u,'sample',{})).status,403);
+  for(const type of ['new','cut','pok','feed','out','chk','fin','pk','fix','edit','cancel','restore','size','why','pic'])assert.equal((await put(u,type,'K1',{})).status,403,type)});

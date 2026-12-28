@@ -9,16 +9,16 @@ Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a p
 - In the mock-up, entries are saved only in each person's browser, in localStorage under the key `floor1`. Keep that format, or convert it, so test entries still load.
 - Stages: order entry, cutting, stickers, panel check, printing, after printing, feed to line, line output, checking, final checking, ironing, packing. Orders without printing skip the printing stages.
 - Set packs: an order can be a set of different garments, or several of the same garment. The order counts sets; each garment (`o.parts`, with `each` = pieces in one set) is followed in pieces like an order of its own, with the same cutting limit. Packing accepts only full sets. All garments in a set share the same sizes.
-- 11 login types with different rights are listed in `RO`. The ERP login (`erp`) sees every screen but changes nothing: changes go through an owner. It does not get staff phone numbers. The quality manager (`qm`) views all orders, production screens and reports, and enters nothing. Owners and ERP start on the dashboard. Menu order: Reports, Order entry, Planning, Production, Masters.
+- 12 login types with different rights are listed in `RO`. The ERP login (`erp`) sees every screen but changes nothing: changes go through an owner. It does not get staff phone numbers. The quality manager (`qm`) views all orders, production screens and reports, and enters nothing. The fabric manager (`fab`) views only the order list, the dashboard and Planning. Owners and ERP start on the dashboard. Menu order: Reports, Order entry, Planning, Production, Masters.
 - The look follows the Corbel dashboard the owner chose (black and white): rounded menu on top, dark button strip at the side (bottom on phones), glass cards, light and dark. It is plain CSS in `floor-app/public/style.css`; no React.
 - The dashboard shows the morning email details plus the floor reports. The owner had "Where every cut piece is" taken off it.
 - Text sizes: title 32, section heading 18, big number 34, body 16, labels 14. Keep these on every screen.
 - A loading picture (a shirt being stitched) covers the screen for 3 seconds when the app opens, at login and log out, and for 1 second on each page change (the owner's choice). The lengths are `LOAD_SECONDS` and `PAGE_SECONDS` in `floor-app/public/app.js`.
-- Planning (Plan summary, Order details, Timeline, Board) shows the orders and steps from the owner's Jira, view only, for owners, ERP, quality manager and merchandising. Live on the trial since 28 December 2026, waiting for the owner's Jira key. The app must never write to Jira unless the owner agrees first. See `floor-app/README.md`.
+- Planning (Plan summary, Order details, Timeline, Board) shows the orders and steps from the owner's Jira, view only, for owners, ERP, production manager, fabric manager, quality manager and merchandising. Live on the trial since 28 December 2026. The app must never write to Jira unless the owner agrees first. See `floor-app/README.md`.
 - Corrections (Masters, owners only): fix or remove an old entry, change order details, cancel an order or bring it back. `correct()` in `rules.js` works the order out again from its first entry under the same rules, so later entries and the cutting limit must still fit. Nothing is deleted from `entries`.
 
 ## Direction discussed, not yet done
-- Jira on the live app: the owner still has to save the view-only key (`JIRA_USER`, `JIRA_TOKEN`) in Cloudflare. Later, perhaps, floor entries marking Jira steps Done. Ask first.
+- Later, perhaps, floor entries marking Jira steps Done. Ask first.
 - Real start after the trial week: clear the trial orders and turn off `TEST_MODE`. Ask first.
 - A weekly backup copy, kept outside Cloudflare. Place not decided.
 - Morning email at 9:30 through Resend. Recipients are not decided.
