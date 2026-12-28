@@ -5,7 +5,7 @@ import {spawn,execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {RO,TM,convert,seed,cutT,exq,workName} from '../public/rules.js';
+import {RO,TM,convert,seed,cutT,exq,workName,av,okay,sum} from '../public/rules.js';
 
 const dir=mkdtempSync(join(tmpdir(),'floor-')),root=new URL('..',import.meta.url).pathname,port=8799,U=`http://localhost:${port}`;
 const wrangler=join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -318,3 +318,34 @@ test('each order, and each garment in a set, keeps its own printing and embroide
   assert.equal((await set(cu,{v:true,w:['lp','em']})).status,200);assert.deepEqual((await get(own,'W1')).work,['lp','em']);   // the name of the work can still be corrected
   assert.match((await set(cu,{v:false})).error,/already moved on/);
   const h=(await call(own,'history?ocn=W1')).list,cut=h.find(r=>r.type==='cut');assert.equal((await put(own,'fix','W1',{seq:cut.seq,p:{n:q}})).status,200);assert.deepEqual((await get(own,'W1')).work,['lp','em'])});
+
+test('left and right panels are counted on their own, and a replaced panel is printed again',async()=>{
+  const at=n=>[n,0,0,0,0,0,0],z=at(0),L='LR',on=()=>get(own,L),ready=async()=>av(await on(),0);
+  const ok=async(t,p)=>{const r=await put(t==='feed'?own:cu,t,L,p);assert.equal(r.status,200,t+': '+r.error)},no=async(t,p,re)=>{const r=await put(cu,t,L,p);assert.equal(r.status,400);assert.match(r.error,re)};
+  assert.equal((await put(own,'new','',{style:'LR',ocn:L,po:'P',g:'Baby girls',qty:100,q:at(100),work:['lp','rp']})).status,200);
+  await ok('cut',{n:at(100)});await ok('panel',{g:at(100),d:z,r:z,n:z});
+  await no('psend',{n:at(100)},/Choose the panel/);await no('psend',{lane:'fp',n:at(1)},/Choose the panel/);await no('psend',{lane:'constructor',n:at(1)},/Choose the panel/);
+  await ok('psend',{lane:'lp',n:at(100)});await ok('rec',{lane:'lp',n:at(100)});await no('rec',{lane:'rp',n:at(1)},/only 0 at printing/);
+  await ok('after',{lane:'lp',re:true,g:at(96),d:at(4),r:at(3),n:at(1)});assert.equal(await ready(),0);     // no right panels yet
+  await no('needp',{v:true,w:['fp']},/panels cannot change/);await ok('needp',{v:true,w:['lp','rp','em']});
+  await ok('psend',{lane:'rp',n:at(100)});await ok('rec',{lane:'rp',n:at(100)});await ok('after',{lane:'rp',re:true,g:at(98),d:at(2),r:at(2),n:z});
+  assert.equal(await ready(),96);await no('psend',{lane:'lp',n:at(4)},/only 3 ready/);
+  assert.equal((await put(own,'feed',L,{line:1,n:at(97)})).status,400);await ok('feed',{line:1,n:at(96)});
+  await ok('psend',{lane:'lp',n:at(3)});await ok('rec',{lane:'lp',n:at(3)});await ok('psend',{lane:'rp',n:at(2)});await ok('rec',{lane:'rp',n:at(2)});
+  await ok('after',{lane:'rp',re:true,g:at(2),d:z,r:z,n:z});assert.equal(await ready(),96);
+  await ok('after',{lane:'lp',re:true,g:at(3),d:z,r:z,n:z});assert.equal(await ready(),99);
+  const o=await on();assert.equal(okay(o.lane.rp,0),100);assert.equal(sum(Object.values(o.log).map(x=>x.nr||0)),1);
+  // a correction works the order out again, and the later feeding must still fit
+  const h=(await call(own,'history?ocn='+L)).list,a=h.filter(r=>r.type==='after').sort((x,y)=>x.seq-y.seq)[0];
+  assert.equal(a.p.lane,'lp');assert.equal((await put(own,'fix',L,{seq:a.seq,p:{g:at(97),d:at(3),r:at(3),n:z}})).status,200);assert.equal(await ready(),100);
+  assert.equal((await put(own,'fix',L,{seq:a.seq,p:{g:at(90),d:at(10),r:at(3),n:at(7)}})).status,400)});
+
+test('without separate panels a replaced piece is printed again too, and older entries keep their count',async()=>{
+  const at=n=>[n,0,0,0,0,0,0],z=at(0);
+  for(const [ocn,re,first] of [['RP1',true,8],['RP2',undefined,9]]){const ok=async(t,p)=>{const r=await put(cu,t,ocn,p);assert.equal(r.status,200,t+': '+r.error)},ready=async()=>av(await get(own,ocn),0);
+    await put(own,'new','',{style:'R',ocn,po:'P',g:'Baby girls',qty:10,q:at(10)});
+    await ok('cut',{n:at(10)});await ok('panel',{g:at(10),d:z,r:z,n:z});await ok('psend',{n:at(10)});await ok('rec',{n:at(10)});
+    await ok('after',{...(re?{re}:{}),g:at(8),d:at(2),r:at(1),n:at(1)});assert.equal(await ready(),first);
+    if(re){await ok('psend',{n:at(1)});await ok('rec',{n:at(1)});await ok('after',{re,g:at(1),d:z,r:z,n:z});assert.equal(await ready(),9)}
+    else assert.equal((await put(cu,'psend',ocn,{n:at(1)})).status,400);
+    const c=(await call(own,'history?ocn='+ocn)).list.find(r=>r.type==='cut');assert.equal((await put(own,'fix',ocn,{seq:c.seq,p:{n:at(10)}})).status,200)}});

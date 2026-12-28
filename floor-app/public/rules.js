@@ -12,7 +12,15 @@ const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
 const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash',...TM.plan.s],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders',...A,...B,...C,'dash','mail',...TM.plan.s],[]],['ac','Accounts team',['orders','dash'],[]],['me','Merchandising team',['orders','neworder','dash',...TM.plan.s],['orders','neworder']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C],['erp','ERP login',ALL.filter(x=>x!=='neworder'),[]],['fab','Fabric manager',['orders','dash',...TM.plan.s],[]]];
 const z=n=>Array(n).fill(0);
 function mk(po,ocn,group,sizes,q,d){const n=sizes.length;return{po,ocn,style:'',group,sizes:[...sizes],q,date:d,ex:5,cut:[],bun:20,pOk:z(n),pD:z(n),pN:z(n),print:true,sent:z(n),rec:z(n),aOk:z(n),aD:z(n),aR:z(n),aN:z(n),feed:[],out:[],chk:[z(n),z(n),z(n),z(n)],fin:[z(n),z(n),z(n),z(n)],iRec:z(n),irn:z(n),pk:z(n)}}
-const exq=(o,i)=>Math.ceil(o.q[i]*o.ex/100-1e-9),cutT=(o,i)=>sum(o.cut.map(c=>c.q[i])),sent=(o,i)=>o.sent[i],good=(o,i)=>o.rec[i],av=(o,i)=>o.print?o.aOk[i]+o.aR[i]:o.pOk[i],dmg=(o,i)=>o.aD[i]-o.aR[i]-o.aN[i],fed=(o,i,l)=>sum(o.feed.filter(x=>x.i===i&&(!l||x.line===l)).map(x=>x.q)),outT=(o,i,l)=>sum(o.out.filter(x=>!l||x.line===l).map(x=>x.q[i])),all=(o,fn)=>sum(o.sizes.map((_,i)=>fn(o,i))),chd=(a,i)=>a[0][i]+a[1][i]+a[2][i]+a[3][i];
+const exq=(o,i)=>Math.ceil(o.q[i]*o.ex/100-1e-9),cutT=(o,i)=>sum(o.cut.map(c=>c.q[i])),sent=(o,i)=>o.sent[i],good=(o,i)=>o.rec[i],
+  // Two or more printed panels (left and right, front and back) are counted one by one in o.lane.
+  // Otherwise the order itself holds the counts. rp: replaced pieces that go to printing again.
+  lanes=o=>o.lane?Object.keys(o.lane):[''],lane=(o,k)=>k?o.lane[k]:o,redo=(l,i)=>l.rp?l.rp[i]:0,
+  toSend=(o,l,i)=>o.pOk[i]+redo(l,i)-l.sent[i],toCheck=(l,i)=>l.rec[i]-l.aOk[i]-l.aD[i],okay=(l,i)=>l.aOk[i]+l.aR[i]-redo(l,i),
+  // A garment needs every panel, so the lowest good count is what can go to the line.
+  av=(o,i)=>o.print?Math.min(...lanes(o).map(k=>okay(lane(o,k),i))):o.pOk[i],lost=(o,i)=>Math.max(...lanes(o).map(k=>lane(o,k).aN[i])),
+  moved=o=>lanes(o).some(k=>sum(lane(o,k).sent))||o.feed.length>0,
+  dmg=(o,i)=>o.aD[i]-o.aR[i]-o.aN[i],fed=(o,i,l)=>sum(o.feed.filter(x=>x.i===i&&(!l||x.line===l)).map(x=>x.q)),outT=(o,i,l)=>sum(o.out.filter(x=>!l||x.line===l).map(x=>x.q[i])),all=(o,fn)=>sum(o.sizes.map((_,i)=>fn(o,i))),chd=(a,i)=>a[0][i]+a[1][i]+a[2][i]+a[3][i];
 const WH=['Hole','Wrong stitching','Stain','Print problem','Size problem','Other'],rj=(k,r,n)=>({k,r,n}),SR={2101:[rj('chk','Hole',4),rj('chk','Wrong stitching',3),rj('chk','Stain',2),rj('chk','Print problem',1),rj('fin','Wrong stitching',3),rj('fin','Stain',2)],2102:[rj('chk','Hole',1),rj('chk','Wrong stitching',1)]};
 const ST=[['cut','Cut',o=>all(o,cutT)],['out','Line output',o=>sum(o.out.map(x=>sum(x.q)))],['fin','Final okay',o=>sum(o.fin[0])],['pk','Packed',o=>sum(o.pk)]];
 const QS=[['rw','Rework',o=>sum(o.chk[1])+sum(o.fin[1])],['oil','Oil',o=>sum(o.chk[2])+sum(o.fin[2])],['rej','Rejection',o=>sum(o.chk[3])+sum(o.fin[3])],['nr','Not replaced',o=>sum(o.pN)+sum(o.aN)]];
@@ -33,12 +41,12 @@ run(m.parts[0],[40,50,60,60,50,40,0],[40,50,40,0,0,0,0]);run(m.parts[1],[40,50,4
 const pack=(o,n)=>{o.pk=n;o.parts.forEach(p=>p.pk=n.map(x=>x*p.each))};pack(m,[30,30,0,0,0,0,0]);pack(w,[10,20,0,0,0,0,0]);
 return{v:1,why:[...WH],sizes:S,orders:[a,b,k,e,h,m,w]}}
 // The work done on the cut panels. An order, or a garment in a set, can have several.
-const WK={pr:'Printing',fp:'Front printing',bp:'Back printing',lp:'Left panel printing',rp:'Right panel printing',em:'Embroidery'};
+const WK={pr:'Printing',fp:'Front printing',bp:'Back printing',lp:'Left panel printing',rp:'Right panel printing',em:'Embroidery'},PN={fp:'Front panel',bp:'Back panel',lp:'Left panel',rp:'Right panel'};
 const workName=w=>{const L=Object.keys(WK).filter(k=>w&&w.includes(k)),P=L.filter(k=>!['pr','em'].includes(k)).map(k=>WK[k].slice(0,-9).toLowerCase()),n=P.length;
   const s=n?(n>1?P.slice(0,-1).join(', ')+' and '+P[n-1]:P[0])+' printing':L.includes('pr')?'printing':'',t=s+(L.includes('em')?(s?', and ':'')+'embroidery':'');return t&&t[0].toUpperCase()+t.slice(1)};
 const STEP=['New','Cutting','Printing','Lines','Packing','Packed'];
 // A set is only as far as the garment that is furthest behind.
-function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return[workName(o.work)||'Printing or embroidery','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
+function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(moved(o))return[workName(o.work)||'Printing or embroidery','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
 export const settings=()=>({why:[...WH],sizes:seed().sizes});
 // The day an entry counts for. It is today, except when old entries are gone through again.
 let clock=null;const now=()=>clock||today();
@@ -90,9 +98,12 @@ export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3
 
 // w: what was chosen, 'no' for none, or nothing at all when it is decided later on Panel check.
 function setWork(o,w){if(w==null)return o;
-  if(w==='no'){o.print=false;delete o.work;return o}
+  if(w==='no'){o.print=false;delete o.work;delete o.lane;return o}
   if(!Array.isArray(w)||!w.every(k=>typeof k==='string'&&Object.hasOwn(WK,k)))throw new Bad('Choose the printing or embroidery from the list.');
-  const L=Object.keys(WK).filter(k=>w.includes(k));if(L.length)o.work=L;else delete o.work;return o}
+  const L=Object.keys(WK).filter(k=>w.includes(k));const P=L.filter(k=>PN[k]),two=P.length>1?P:[''];
+  if(two.join()!==lanes(o).join()){if(moved(o))throw new Bad('Pieces were already sent, so the panels cannot change now.');
+    delete o.lane;if(P.length>1)o.lane=Object.fromEntries(P.map(k=>[k,Object.fromEntries(['sent','rec','aOk','aD','aR','aN','rp'].map(x=>[x,z(o.sizes.length)]))]))}
+  if(L.length)o.work=L;else delete o.work;return o}
 export function newOrder(p,set){
   const style=text(p.style,'style number'),ocn=text(p.ocn,'OCN number'),po=text(p.po,'PO number');
   if(!GN.includes(p.g))throw new Bad('Choose a group.');
@@ -124,6 +135,7 @@ function enter(o,type,p,set){
     add(o.pk,V,'n');lg(o,'pk',sv(V,'n'));
     o.parts.forEach(g=>{V.forEach((v,i)=>g.pk[i]+=v.n*g.each);lg(g,'pk',sv(V,'n')*g.each)});return o}
   const noPrint=()=>{if(!o.print)throw new Bad('This order has no printing or embroidery.')};
+  const panel=()=>{if(!o.lane)return o;if(typeof p.lane!=='string'||!Object.hasOwn(o.lane,p.lane))throw new Bad('Choose the panel first.');return o.lane[p.lane]};
   const qc=(k,fr)=>{const a=o[k],V=rows(o,p,['a','b','c','d'],(i,v)=>most(v.a+v.b+v.c+v.d,fr(i)-chd(a,i),'to check.'));
     const w=p.why||{},W=Object.keys(w).filter(r=>w[r]);
     if(!W.every(r=>set.why.includes(r)&&int(w[r])))throw new Bad('A rejection reason is not in the list.');
@@ -140,11 +152,13 @@ function enter(o,type,p,set){
     bun(){if(!int(p.v)||p.v<1||p.v>1000)throw new Bad('Type a number from 1 to 1,000.');o.bun=p.v},
     panel(){const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,cutT(o,i)-o.pOk[i]-o.pD[i]-o.pN[i],'to check.')||most(v.r+v.n,o.pD[i]+v.d,'damaged to close.'));
       lg(o,'pan',sv(V,'g')+sv(V,'r'));lg(o,'nr',sv(V,'n'));V.forEach((v,i)=>{o.pOk[i]+=v.g+v.r;o.pD[i]+=v.d-v.r-v.n;o.pN[i]+=v.n})},
-    needp(){const v=p.v===true;if(v!==o.print&&(sum(o.sent)||o.feed.length))throw new Bad('This order has already moved on, so the next step cannot change.');o.print=v;setWork(o,v?p.w:'no')},
-    psend(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.pOk[i]-o.sent[i],'ready for printing or embroidery.'));add(o.sent,V,'n');lg(o,'sent',sv(V,'n'))},
-    rec(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.sent[i]-o.rec[i],'at printing or embroidery.'));add(o.rec,V,'n');lg(o,'rec',sv(V,'n'))},
-    after(){noPrint();const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,good(o,i)-o.aOk[i]-o.aD[i],'to check.')||most(v.r+v.n,dmg(o,i)+v.d,'damaged to close.'));
-      add(o.aOk,V,'g');add(o.aD,V,'d');add(o.aR,V,'r');add(o.aN,V,'n');lg(o,'nr',sv(V,'n'))},
+    needp(){const v=p.v===true;if(v!==o.print&&moved(o))throw new Bad('This order has already moved on, so the next step cannot change.');o.print=v;setWork(o,v?p.w:'no')},
+    psend(){noPrint();const l=panel(),V=rows(o,p,['n'],(i,v)=>most(v.n,toSend(o,l,i),'ready for printing or embroidery.'));add(l.sent,V,'n');lg(o,'sent',sv(V,'n'))},
+    rec(){noPrint();const l=panel(),V=rows(o,p,['n'],(i,v)=>most(v.n,l.sent[i]-l.rec[i],'at printing or embroidery.'));add(l.rec,V,'n');lg(o,'rec',sv(V,'n'))},
+    after(){noPrint();const l=panel(),V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,toCheck(l,i),'to check.')||most(v.r+v.n,dmg(l,i)+v.d,'damaged to close.')),was=all(o,lost);
+      add(l.aOk,V,'g');add(l.aD,V,'d');add(l.aR,V,'r');add(l.aN,V,'n');
+      // Replaced pieces go to printing again. Entries from before 28 December 2026 have no p.re: there they went straight to the line.
+      if((o.lane||p.re===true)&&sv(V,'r')){l.rp=l.rp||z(o.sizes.length);add(l.rp,V,'r')}lg(o,'nr',all(o,lost)-was)},
     feed(){const l=line(p.line);rows(o,p,['n'],(i,v)=>most(v.n,av(o,i)-fed(o,i),'waiting to be fed.')).forEach((v,i)=>{if(v.n)o.feed.push({line:l,i,q:v.n,d:now()})})},
     // Marks a size in a line as running or backup. No quantity changes.
     run(){const l=line(p.line);if(!int(p.i)||p.i>=o.sizes.length)throw new Bad('Choose a size.');(o.run=o.run||{})[l+'|'+p.i]=p.v===true},
@@ -200,4 +214,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
