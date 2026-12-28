@@ -15,7 +15,7 @@ Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a p
 - Text sizes: title 32, section heading 18, big number 34, body 16, labels 14. Keep these on every screen.
 - A loading picture (a shirt being stitched) covers the screen for 3 seconds when the app opens, at login and log out, and for 1 second on each page change (the owner's choice). The lengths are `LOAD_SECONDS` and `PAGE_SECONDS` in `floor-app/public/app.js`.
 - Planning (Plan summary, Order details, Timeline, Board) shows the orders and steps from the owner's Jira, view only, for owners, ERP, production manager, fabric manager, quality manager and merchandising. Live on the trial since 28 December 2026. The app must never write to Jira unless the owner agrees first. See `floor-app/README.md`.
-- Feed to line: several sizes and styles can go to the same line. The chart there shows, for each line, sizes Running (some output entered) and Backup (fed, no output yet). It is worked out in `lineChart()` in `app.js`; nothing extra is stored.
+- Feed to line: several sizes and styles can go to the same line. The chart there shows, for each line, sizes Running or Backup. A person taps a size to change it (entry type `run`, stored in `o.run`, no quantity changes); without a tap a size runs once output is entered. See `lineChart()` in `app.js`.
 - Corrections (Masters, owners only): fix or remove an old entry, change order details, cancel an order or bring it back. `correct()` in `rules.js` works the order out again from its first entry under the same rules, so later entries and the cutting limit must still fit. Nothing is deleted from `entries`.
 
 ## Direction discussed, not yet done

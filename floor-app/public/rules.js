@@ -81,7 +81,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
 
 export function newOrder(p,set){
@@ -137,6 +137,8 @@ function enter(o,type,p,set){
     after(){noPrint();const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,good(o,i)-o.aOk[i]-o.aD[i],'to check.')||most(v.r+v.n,dmg(o,i)+v.d,'damaged to close.'));
       add(o.aOk,V,'g');add(o.aD,V,'d');add(o.aR,V,'r');add(o.aN,V,'n');lg(o,'nr',sv(V,'n'))},
     feed(){const l=line(p.line);rows(o,p,['n'],(i,v)=>most(v.n,av(o,i)-fed(o,i),'waiting to be fed.')).forEach((v,i)=>{if(v.n)o.feed.push({line:l,i,q:v.n,d:now()})})},
+    // Marks a size in a line as running or backup. No quantity changes.
+    run(){const l=line(p.line);if(!int(p.i)||p.i>=o.sizes.length)throw new Bad('Choose a size.');(o.run=o.run||{})[l+'|'+p.i]=p.v===true},
     out(){const l=line(p.line),V=rows(o,p,['n'],(i,v)=>most(v.n,fed(o,i,l)-outT(o,i,l),'in the line.'));o.out.push({line:l,d:now(),q:V.map(v=>v.n)})},
     chk(){qc('chk',i=>outT(o,i))},
     fin(){qc('fin',i=>o.chk[0][i])},
@@ -164,7 +166,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',psend:'Sent to printing',rec:'Received from printing',after:'After printing',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details'};
+const EN={cut:'Cutting',panel:'Panel check',psend:'Sent to printing',rec:'Received from printing',after:'After printing',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with

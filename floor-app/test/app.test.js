@@ -98,6 +98,11 @@ test('pieces move through every stage and never appear from nowhere',async()=>{
   await ok(cu,'after',{g:one(8),d:one(1),r:one(1),n:z});               // 9 ready to feed
   await no(io,'feed',{line:5,n:one(1)},/Choose a line/);
   await ok(io,'feed',{line:2,n:one(9)});
+  const wasRun=await get(own,'T2');await ok(io,'run',{line:2,i:0,v:true});
+  assert.deepEqual(await get(own,'T2'),{...wasRun,run:{'2|0':true}});   // no quantity changes
+  await ok(io,'run',{line:2,i:0,v:false});await ok(io,'run',{line:2,i:0,v:true});
+  await no(io,'run',{line:2,i:7,v:true},/Choose a size/);await no(io,'run',{line:9,i:0,v:true},/Choose a line/);
+  assert.equal((await put(cu,'run','T2',{line:2,i:0,v:true})).status,403);
   await no(io,'out',{line:1,n:one(1)},/only 0 in the line/);
   await ok(io,'out',{line:2,n:one(9)});
   await no(io,'chk',{a:one(8),b:z,c:z,d:one(1)},/Give the reason for 1/);
@@ -237,7 +242,7 @@ test('the ERP login sees everything and changes nothing',async()=>{
   const e=await login('9000000031','5937'),was=await get(own,'K1');assert.equal(e.user.role,'erp');
   assert.deepEqual(await get(e,'K1'),was);assert.ok((await call(e,'history?ocn=K1')).list.length);
   const u=await call(e,'users');assert.equal(u.status,200);assert.ok(u.users.length>5);assert.ok(!/phone|salt|90000000/.test(JSON.stringify(u.users)));
-  for(const t of ['new','pic','cut','ex','bun','panel','needp','psend','rec','after','feed','out','chk','fin','fixd','irec','irn','pk','size','why','fix','edit','cancel','restore'])
+  for(const t of ['new','pic','cut','ex','bun','panel','needp','psend','rec','after','feed','run','out','chk','fin','fixd','irec','irn','pk','size','why','fix','edit','cancel','restore'])
     assert.equal((await put(e,t,'K1',{part:0,n:[1,0,0,0,0,0,0]})).status,403,t);
   assert.equal((await call(e,'users',{name:'x',phone:'9000000032',role:'own',pin:'5937'})).status,403);assert.equal((await call(e,'sample',{})).status,403);
   assert.deepEqual(await get(own,'K1'),was)});
