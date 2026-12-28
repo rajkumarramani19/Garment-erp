@@ -1,0 +1,153 @@
+// Runs the real server on this machine with an empty database and tries it out.
+import test,{after,before} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn,execFileSync} from 'node:child_process';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {convert,seed,cutT,exq} from '../public/rules.js';
+
+const dir=mkdtempSync(join(tmpdir(),'floor-')),root=new URL('..',import.meta.url).pathname,port=8799,U=`http://localhost:${port}`;
+const wrangler=join(root,'node_modules/wrangler/bin/wrangler.js');
+let server;
+before(async()=>{
+  execFileSync('node',[wrangler,'d1','migrations','apply','DB','--local','--persist-to',dir],{cwd:root,stdio:'ignore'});
+  server=spawn('node',[wrangler,'dev','--port',port,'--persist-to',dir,'--var','PEPPER:test-pepper','--var','SETUP_CODE:first','--var','TEST_MODE:1'],{cwd:root,stdio:'ignore',detached:true});
+  for(let i=0;i<60;i++){try{if((await fetch(U+'/api/me')).ok)return}catch{}await new Promise(r=>setTimeout(r,500))}
+  throw new Error('server did not start')});
+after(()=>{try{process.kill(-server.pid)}catch{}rmSync(dir,{recursive:true,force:true})});
+
+let n=0;const nid=()=>'test-entry-'+String(++n).padStart(8,'0');
+async function call(who,path,b,h={}){
+  const r=await fetch(U+'/api/'+path,{method:b?'POST':'GET',headers:{...(b?{'Content-Type':'application/json',Origin:U}:{}),...(who?.cookie?{Cookie:who.cookie}:{}),...h},body:b&&JSON.stringify(b)});
+  const c=r.headers.get('set-cookie');return{status:r.status,cookie:c?.split(';')[0],raw:c,...(r.headers.get('content-type')?.includes('json')?await r.json():{type:r.headers.get('content-type')})}}
+const put=(who,type,ocn,p,id=nid())=>call(who,'entry',{id,type,ocn,p,since:0});
+const get=async(who,ocn)=>(await call(who,'state')).docs.find(d=>d.key==='o:'+ocn)?.data;
+const login=(phone,pin)=>call(null,'login',{phone,pin});
+let own,cu,cu2,pk,io,ids={};
+
+test('first owner needs the setup code, and only once',async()=>{
+  const b={name:'Owner',phone:'9000000001',pin:'4826'};
+  assert.equal((await call(null,'setup',{...b,code:'wrong'})).status,401);
+  assert.equal((await call(null,'setup',{...b,code:'first',pin:'1234'})).status,400);
+  own=await call(null,'setup',{...b,code:'first'});assert.equal(own.status,200);
+  assert.match(own.raw,/HttpOnly; SameSite=Strict/);
+  assert.equal((await call(null,'setup',{...b,code:'first',phone:'9000000009'})).status,409)});
+
+test('owner adds logins; nobody else can',async()=>{
+  for(const [name,phone,role] of [['Cut A','9000000002','cu'],['Cut B','9000000003','cu'],['Pack','9000000004','pk'],['Inward','9000000005','io']]){
+    const r=await call(own,'users',{name,phone,role,pin:'5937'});assert.equal(r.status,200);assert.ok(!JSON.stringify(r.users).includes('salt'));ids[phone]=r.users.at(-1).id}
+  assert.equal((await call(own,'users',{name:'x',phone:'+91 90000 00002',role:'cu',pin:'5937'})).status,409);
+  [cu,cu2,pk,io]=await Promise.all(['9000000002','9000000003','9000000004','9000000005'].map(p=>login(p,'5937')));
+  assert.equal(cu.status,200);
+  assert.equal((await call(cu,'users')).status,403);
+  assert.equal((await call(cu,'users',{name:'x',phone:'9000000010',role:'own',pin:'5937'})).status,403);
+  assert.equal((await call(cu,'sample',{})).status,403);
+  assert.equal((await call(own,'users',{id:own.user.id,name:'Owner',phone:'9000000001',role:'own',active:false})).status,400)});
+
+test('nothing is readable or writable without a login, or from another site',async()=>{
+  for(const p of ['state','users','pic/'+'0'.repeat(32)])assert.equal((await call(null,p)).status,401);
+  assert.equal((await put(null,'cut','T1',{n:[1]})).status,401);
+  assert.equal((await call(cu,'entry',{id:nid(),type:'cut',p:{}},{Origin:'https://evil.example'})).status,403)});
+
+const Q=[10,20,30,0,0,0,40];
+test('an order can be entered once, by those allowed, with sizes that add up',async()=>{
+  const p={style:'S1',ocn:'T1',po:'P1',g:'Baby boys',qty:100,q:Q};
+  assert.equal((await put(cu,'new','',p)).status,403);
+  assert.match((await put(own,'new','',{...p,qty:99})).error,/add up/);
+  assert.equal((await put(own,'new','',{...p,g:'<b>'})).status,400);
+  assert.equal((await put(own,'new','',p)).status,200);
+  assert.equal((await put(own,'new','',{...p,ocn:'t1'})).status,409)});
+
+test('cutting stops at the order quantity plus the excess',async()=>{
+  assert.match((await put(cu,'cut','T1',{n:[12,0,0,0,0,0,0]})).error,/only 11 left to cut/);
+  for(const bad of [[-1,0,0,0,0,0,0],[1.5,0,0,0,0,0,0],['5',0,0,0,0,0,0],[1]])assert.equal((await put(cu,'cut','T1',{n:bad})).status,400);
+  assert.equal((await put(pk,'cut','T1',{n:[1,0,0,0,0,0,0]})).status,403)});
+
+test('two people cutting at the same moment cannot pass the limit',async()=>{
+  const R=await Promise.all(Array.from({length:8},(_,i)=>put(i%2?cu:cu2,'cut','T1',{n:[0,5,0,0,0,0,0]})));
+  const ok=R.filter(r=>r.status===200).length,o=await get(cu,'T1');
+  assert.equal(o.cut[0].q[1],ok*5);assert.ok(ok<=4&&ok>=1);assert.ok(R.every(r=>[200,400,503].includes(r.status)))});
+
+test('the same entry sent twice counts once',async()=>{
+  const id=nid(),a=await put(cu,'cut','T1',{n:[0,0,0,0,0,0,7]},id),b=await put(cu,'cut','T1',{n:[0,0,0,0,0,0,7]},id);
+  assert.equal(a.status,200);assert.equal(b.status,200);assert.equal(a.entry,b.entry);
+  assert.equal((await get(cu,'T1')).cut[0].q[6],7)});
+
+test('undo: only your own last entry, and not after someone else has entered',async()=>{
+  const was=await get(cu,'T1');
+  const a=await put(cu,'cut','T1',{n:[3,0,0,0,0,0,0]});
+  assert.equal((await put(cu2,'undo','T1',{seq:a.entry})).status,409);
+  assert.equal((await put(cu,'undo','T1',{seq:a.entry})).status,200);
+  assert.deepEqual(await get(cu,'T1'),was);
+  const b=await put(cu,'cut','T1',{n:[1,0,0,0,0,0,0]});await put(cu2,'cut','T1',{n:[1,0,0,0,0,0,0]});
+  assert.match((await put(cu,'undo','T1',{seq:b.entry})).error,/Someone has made another entry/)});
+
+test('pieces move through every stage and never appear from nowhere',async()=>{
+  const z=[0,0,0,0,0,0,0],one=k=>{const a=[...z];a[0]=k;return a};
+  const ok=async(who,t,p,ocn='T2')=>{const r=await put(who,t,ocn,p);assert.equal(r.status,200,t+': '+r.error)};
+  const no=async(who,t,p,re)=>{const r=await put(who,t,'T2',p);assert.equal(r.status,400,t);assert.match(r.error,re)};
+  await ok(own,'new',{style:'S2',ocn:'T2',po:'P',g:'Baby girls',qty:10,q:one(10)},'');
+  await ok(cu,'cut',{n:one(10)});
+  await no(cu,'panel',{g:one(11),d:z,r:z,n:z},/only 10 to check/);
+  await ok(cu,'panel',{g:one(8),d:one(2),r:one(1),n:one(1)});          // 9 ready
+  await no(cu,'rec',{n:one(1)},/only 0 at the printer/);
+  await no(io,'feed',{line:1,n:one(1)},/only 0 waiting/);
+  await ok(cu,'psend',{n:one(9)});await ok(cu,'rec',{n:one(9)});
+  await no(cu,'needp',{v:false},/already moved on/);
+  await ok(cu,'after',{g:one(8),d:one(1),r:one(1),n:z});               // 9 ready to feed
+  await no(io,'feed',{line:5,n:one(1)},/Choose a line/);
+  await ok(io,'feed',{line:2,n:one(9)});
+  await no(io,'out',{line:1,n:one(1)},/only 0 in the line/);
+  await ok(io,'out',{line:2,n:one(9)});
+  await no(io,'chk',{a:one(8),b:z,c:z,d:one(1)},/Give the reason for 1/);
+  await no(io,'chk',{a:one(8),b:z,c:z,d:one(1),why:{Nonsense:1}},/not in the list/);
+  await ok(io,'chk',{a:one(7),b:one(1),c:z,d:one(1),why:{Hole:1}});
+  await ok(io,'fixd',{k:'chk',b:one(1),c:z});await ok(io,'chk',{a:one(1),b:z,c:z,d:z});
+  await no(pk,'fin',{a:one(9),b:z,c:z,d:z},/only 8 to check/);
+  await ok(pk,'fin',{a:one(8),b:z,c:z,d:z});
+  await no(pk,'irn',{n:one(1)},/only 0 waiting/);
+  await ok(pk,'irec',{n:one(8)});await ok(pk,'irn',{n:one(8)});
+  await no(pk,'pk',{n:one(9)},/only 8 ironed/);await ok(pk,'pk',{n:one(8)});
+  assert.equal((await get(own,'T2')).pk[0],8)});
+
+test('a style picture is saved apart and needs a login to open',async()=>{
+  const pic='data:image/jpeg;base64,'+Buffer.from([0xff,0xd8,0xff,0xe0,1,2,3]).toString('base64');
+  assert.equal((await put(own,'pic','T1',{pic:'data:text/html;base64,PGI+'})).status,400);
+  assert.equal((await put(own,'pic','T1',{pic})).status,200);
+  const img=(await get(own,'T1')).img;
+  assert.equal((await fetch(U+img)).status,401);
+  const r=await fetch(U+img,{headers:{Cookie:cu.cookie}});assert.equal(r.headers.get('content-type'),'image/jpeg');assert.equal((await r.arrayBuffer()).byteLength,7)});
+
+test('new sizes and reasons are shared, and unknown entry types are refused',async()=>{
+  assert.equal((await put(own,'size','',{f:'Baby',s:'36 to 48 months'})).status,200);
+  assert.equal((await put(own,'size','',{f:'__proto__',s:'x'})).status,400);
+  assert.equal((await put(cu,'why','',{s:'Hole 2'})).status,403);
+  assert.equal((await put(own,'constructor','T1',{})).status,403);
+  assert.equal((await call(cu,'state')).docs.find(d=>d.key==='settings').data.sizes.Baby.at(-1),'36 to 48 months')});
+
+test('guessing a PIN is blocked, even with many tries at once; a new PIN opens it',async()=>{
+  const R=await Promise.all(Array.from({length:12},()=>login('9000000004','9999')));
+  assert.equal(R.filter(r=>r.status===401).length,5);assert.equal(R.filter(r=>r.status===429).length,7);
+  assert.equal((await login('9000000004','5937')).status,429);
+  assert.equal((await call(own,'users',{id:ids['9000000004'],name:'Pack',phone:'9000000004',role:'pk',pin:'7314'})).status,200);
+  assert.equal((await call(pk,'state')).status,401,'old session ends with the old PIN');
+  assert.equal((await login('9000000004','5937')).status,401);
+  assert.equal((await login('9000000004','7314')).status,200)});
+
+test('a switched-off login stops working at once',async()=>{
+  await call(own,'users',{id:ids['9000000003'],name:'Cut B',phone:'9000000003',role:'cu',active:false});
+  assert.equal((await call(cu2,'state')).status,401);assert.equal((await login('9000000003','5937')).status,401)});
+
+test('log out ends the session on the server',async()=>{
+  await call(io,'logout',{});assert.equal((await call(io,'state')).status,401)});
+
+test('entries saved by the mock-up (floor1) still load',async()=>{
+  const old=JSON.parse(JSON.stringify(seed()));old.orders[0].pk[0]=61;old.orders.forEach(o=>{delete o.aR;delete o.rej});
+  old.lv=2;old.log={'2026-01-02':{2101:{pk:61}}};
+  const r=await call(own,'sample',{floor1:old});assert.equal(r.status,200);assert.equal(r.docs.length,6);
+  const o=r.docs.find(d=>d.key==='o:2101').data;assert.equal(o.pk[0],61);assert.equal(o.log['2026-01-02'].pk,61);assert.equal(o.rej.length,6);
+  assert.equal(await get(own,'T1'),undefined)});
+
+test('the cutting limit is unchanged from the mock-up',()=>{
+  const o=convert(seed()).orders[4];assert.equal(exq(o,0),5);assert.equal(o.q[0]+exq(o,0)-cutT(o,0),55)});

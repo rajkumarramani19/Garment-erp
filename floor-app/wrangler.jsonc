@@ -1,0 +1,11 @@
+{
+  // Local test set-up only. Nothing here is online yet: a real database_id is
+  // added when the owner agrees to publish.
+  "name": "sunsai-floor-app",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-09-01",
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "floor-app", "database_id": "not-created-yet", "migrations_dir": "migrations" }
+  ]
+}

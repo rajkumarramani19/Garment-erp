@@ -1,0 +1,20 @@
+# Floor app: notes for Claude Code
+
+Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a programmer: explain in plain words, and ask before anything goes live, costs money or changes a domain.
+
+## What exists
+- `floor-app/` is the shared test version (Cloudflare Worker and D1, real logins). It runs only on a computer for testing and is not online. See `floor-app/README.md`. Run `npm test` there after any change.
+- The rest of this repository is an older, separate app (Next.js, Supabase). Leave it alone unless asked.
+- `floor-app/mock-up/floor-app.html` is the original working mock-up in one file (HTML, CSS and JavaScript). There is no server or real login.
+- In the mock-up, entries are saved only in each person's browser, in localStorage under the key `floor1`. Keep that format, or convert it, so test entries still load.
+- Stages: order entry, cutting, stickers, panel check, printing, after printing, feed to line, line output, checking, final checking, ironing, packing. Orders without printing skip the printing stages.
+- 10 logins with different rights are listed in `RO`. Owners start on the dashboard. Menu order: Reports, Order entry, Production, Masters.
+- Soft raised look in light and dark. Text sizes: title 32, section heading 18, big number 34, body 16, labels 14. Keep these on every screen.
+
+## Direction discussed, not yet done
+- Put the test version online on the free workers.dev address. Ask first.
+- Morning email at 9:30 through Resend. Recipients are not decided.
+- floor.sun-sai.com comes later. Do not move or change DNS for sun-sai.com: the company's Microsoft 365 email depends on it.
+
+## Not to change without asking
+- The cutting limit and what happens after the full order quantity is cut. The owner started to ask for a change here, then stopped it.

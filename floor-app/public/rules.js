@@ -1,0 +1,114 @@
+// Rules of the floor, used by both the screens and the server.
+// The server runs apply() on every entry, so a phone can never save a quantity
+// that the balances do not allow.
+export const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+// The factory day is always India time, whatever the phone or server clock zone is.
+export const ago=n=>new Date(Date.now()+5.5*3600e3-n*864e5).toISOString().slice(0,10),today=()=>ago(0);
+const GC={'Baby boys':'#bfe3f5','Baby girls':'#f9cfe0','Younger boys':'#cbe9be','Younger girls':'#fbe3a0','Older boys':'#cbcff6','Older girls':'#f7c6a0'},GN=Object.keys(GC),fam=g=>g.split(' ')[0];
+const yr=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i+' to '+(i+1)+' years');return r};
+const TM={cut:{n:'Cutting',c:'--cut',s:['cut','days','stick','panel','print','after']},inw:{n:'Inward and outward',c:'--inw',s:['feed','out','check']},pack:{n:'Packing',c:'--pack',s:['final','iron','pack']},own:{n:'Reports',c:'--own',s:['dash','mail']}};
+const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing',print:'Printing',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',dash:'Dashboard',mail:'Morning email',sizes:'Sizes',reasons:'Rejection reasons',users:'Users and logins'};
+const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
+const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash'],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders','panel','after','check','final','dash'],[]],['ac','Accounts team',['orders','dash'],[]],['me','Merchandising team',['orders','neworder','dash'],['orders','neworder']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C]];
+const z=n=>Array(n).fill(0);
+function mk(po,ocn,group,sizes,q,d){const n=sizes.length;return{po,ocn,style:'',group,sizes:[...sizes],q,date:d,ex:5,cut:[],bun:20,pOk:z(n),pD:z(n),pN:z(n),print:true,sent:z(n),rec:z(n),aOk:z(n),aD:z(n),aR:z(n),aN:z(n),feed:[],out:[],chk:[z(n),z(n),z(n),z(n)],fin:[z(n),z(n),z(n),z(n)],iRec:z(n),irn:z(n),pk:z(n)}}
+const exq=(o,i)=>Math.ceil(o.q[i]*o.ex/100-1e-9),cutT=(o,i)=>sum(o.cut.map(c=>c.q[i])),sent=(o,i)=>o.sent[i],good=(o,i)=>o.rec[i],av=(o,i)=>o.print?o.aOk[i]+o.aR[i]:o.pOk[i],dmg=(o,i)=>o.aD[i]-o.aR[i]-o.aN[i],fed=(o,i,l)=>sum(o.feed.filter(x=>x.i===i&&(!l||x.line===l)).map(x=>x.q)),outT=(o,i,l)=>sum(o.out.filter(x=>!l||x.line===l).map(x=>x.q[i])),all=(o,fn)=>sum(o.sizes.map((_,i)=>fn(o,i))),chd=(a,i)=>a[0][i]+a[1][i]+a[2][i]+a[3][i];
+const WH=['Hole','Wrong stitching','Stain','Print problem','Size problem','Other'],rj=(k,r,n)=>({k,r,n}),SR={2101:[rj('chk','Hole',4),rj('chk','Wrong stitching',3),rj('chk','Stain',2),rj('chk','Print problem',1),rj('fin','Wrong stitching',3),rj('fin','Stain',2)],2102:[rj('chk','Hole',1),rj('chk','Wrong stitching',1)]};
+const ST=[['cut','Cut',o=>all(o,cutT)],['out','Line output',o=>sum(o.out.map(x=>sum(x.q)))],['fin','Final okay',o=>sum(o.fin[0])],['pk','Packed',o=>sum(o.pk)]];
+const QS=[['rw','Rework',o=>sum(o.chk[1])+sum(o.fin[1])],['oil','Oil',o=>sum(o.chk[2])+sum(o.fin[2])],['rej','Rejection',o=>sum(o.chk[3])+sum(o.fin[3])],['nr','Not replaced',o=>sum(o.pN)+sum(o.aN)]];
+function conv(o){(o.lots||[]).forEach(l=>l.q.forEach((q,i)=>{o.sent[i]+=q;if(l.good){o.rec[i]+=q;o.aD[i]+=q-l.good[i]}}));delete o.lots}
+function seed(){const S={Baby:['0 to 3 months','3 to 6 months','6 to 9 months','9 to 12 months','12 to 18 months','18 to 24 months','24 to 36 months'],Younger:yr(1,7),Older:yr(6,15)};
+const a=mk('4501','2101','Baby boys',S.Baby,[95,133,152,190,190,95,95],ago(6));const g=[99,139,158,198,198,99,99],c=[100,140,160,200,200,100,100];
+a.cut=[{d:ago(5),q:[40,50,60,70,70,30,30]},{d:ago(4),q:[40,50,50,70,70,40,40]},{d:ago(3),q:[20,40,50,60,60,30,30]}];a.pOk=c;a.lots=[{d:ago(3),q:[...c],good:g}];a.aOk=[...g];a.aN=[1,1,2,2,2,1,1];a.feed=g.map((q,i)=>({line:1,i,q,d:ago(1)}));a.out=[{line:1,d:today(),q:[96,135,153,192,192,96,96]}];
+a.chk=[[91,127,143,180,179,90,90],[3,5,6,7,8,3,3],[1,2,2,3,3,2,2],[1,1,2,2,2,1,1]];a.fin=[[89,123,137,174,173,88,86],[1,2,3,3,3,1,2],[1,1,2,2,2,1,1],[0,1,1,1,1,0,1]];a.iRec=[...a.fin[0]];a.irn=[62,90,101,128,127,65,67];a.pk=[60,85,95,120,120,60,60];
+const b=mk('4502','2102','Older girls',S.Older,[40,50,60,70,80,80,70,60,50,40],ago(5)),bc=[42,53,63,74,84,84,74,63,53,42];b.cut=[{d:ago(3),q:bc}];b.pOk=[...bc];b.print=false;b.feed=bc.slice(0,6).map((q,i)=>({line:2,i,q,d:ago(1)}));b.out=[{line:2,d:today(),q:[36,43,50,57,62,62,0,0,0,0]}];b.chk=[[30,36,42,48,52,50,0,0,0,0],[1,1,1,2,1,2,0,0,0,0],[0,1,1,1,0,1,0,0,0,0],[0,0,1,0,1,0,0,0,0,0]];
+const k=mk('4503','2103','Younger boys',S.Younger,[45,60,75,90,90,45,45],ago(4)),kc=[48,63,79,95,95,48,48];k.cut=[{d:ago(2),q:kc}];k.pOk=[...kc];k.print=false;k.feed=[48,63,79,95,65].map((q,i)=>({line:3,i,q,d:today()}));k.out=[{line:3,d:today(),q:[48,62,77,90,58,0,0]}];
+const e=mk('4504','2104','Younger girls',S.Younger,[80,110,130,160,160,80,80],ago(3)),ec=[84,116,137,168,168,84,84];e.cut=[{d:ago(2),q:[40,56,67,88,88,44,44]},{d:ago(1),q:[44,60,70,80,80,40,40]}];e.pOk=ec;e.lots=[{d:ago(1),q:[20,28,32,40,40,20,20],good:[20,28,31,40,39,20,20]},{d:today(),q:[20,28,32,40,40,20,20],good:null}];
+const h=mk('4505','2105','Older boys',S.Older,[90,110,120,130,150,150,130,120,110,90],ago(2));h.cut=[{d:today(),q:[40,50,60,60,70,70,60,60,50,40]}];
+[a,b,k,e,h].forEach((o,i)=>o.style='SC-10'+(i+1));[a,e].forEach(conv);[a,b,k,e,h].forEach(o=>o.rej=SR[o.ocn]||[]);return{v:1,why:[...WH],sizes:S,orders:[a,b,k,e,h]}}
+function stage(o){if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return['Printing','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
+export const settings=()=>({why:[...WH],sizes:seed().sizes});
+const lg=(o,k,n)=>{const t=today(),d=(o.log=o.log||{})[t]=o.log[t]||{};d[k]=(d[k]||0)+n};
+
+// Turns data saved by the mock-up (localStorage "floor1") into today's shape.
+export function convert(S){
+  if(!S||S.v!==1||!Array.isArray(S.orders))throw new Bad('This is not data from the floor app mock-up.');
+  S.why=S.why||[...WH];
+  S.orders.forEach((o,k)=>{const n=o.sizes.length;
+    if(!o.rej){const a=SR[o.ocn]||[];o.rej=sum(a.map(x=>x.n))===sum(o.chk[3])+sum(o.fin[3])?a:[]}
+    if(o.style==null)o.style=/^210[1-5]$/.test(o.ocn)?'SC-10'+o.ocn[3]:'';
+    for(const x of ['aR','pN','aN','sent','rec'])o[x]=o[x]||z(n);
+    conv(o);o.log={};
+    if(S.lv===2){for(const d in S.log||{})if(S.log[d][o.ocn])o.log[d]=S.log[d][o.ocn]}
+    else[...ST.slice(2),...QS].forEach(x=>{const n=x[2](o);if(n)lg(o,x[0],n)});
+    o.n=Date.now()-k});
+  return S}
+
+export class Bad extends Error{}
+const MAX=999999,int=v=>Number.isInteger(v)&&v>=0&&v<=MAX;
+const text=(v,what,len=40)=>{v=typeof v==='string'?v.trim():'';if(!v)throw new Bad(`Type the ${what}.`);if(v.length>len)throw new Bad(`The ${what} is too long.`);return v};
+const line=l=>{if(![1,2,3,4].includes(l))throw new Bad('Choose a line.');return l};
+// Reads the typed columns, checks them size by size, and returns one row per size.
+function rows(o,p,keys,check){
+  for(const k of keys)if(!Array.isArray(p[k])||p[k].length!==o.sizes.length||!p[k].every(int))throw new Bad('A quantity is not a whole number.');
+  const V=o.sizes.map((_,i)=>Object.fromEntries(keys.map(k=>[k,p[k][i]])));
+  V.forEach((v,i)=>{const e=check(i,v);if(e)throw new Bad(o.sizes[i]+': '+e)});
+  if(!V.some(v=>Object.values(v).some(Boolean)))throw new Bad('Type a quantity first.');
+  return V}
+const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
+const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
+
+// The screen a login must be allowed to enter on, for each kind of entry.
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons'})[type];
+export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
+
+export function newOrder(p,set){
+  const style=text(p.style,'style number'),ocn=text(p.ocn,'OCN number'),po=text(p.po,'PO number');
+  if(!GN.includes(p.g))throw new Bad('Choose a group.');
+  const s=set.sizes[fam(p.g)];
+  if(!Array.isArray(p.q)||p.q.length!==s.length||!p.q.every(int))throw new Bad('The sizes have changed. Open the order again.');
+  if(!int(p.qty)||!p.qty||sum(p.q)!==p.qty)throw new Bad('The sizes must add up to the order quantity.');
+  return Object.assign(mk(po,ocn,p.g,s,p.q,today()),{style,img:'',rej:[],log:{},n:Date.now()})}
+
+export function applySettings(set,type,p){
+  if(type==='why'){const s=text(p.s,'reason');if(set.why.includes(s))throw new Bad('That reason is already there.');set.why.push(s)}
+  else{const s=text(p.s,'size'),L=Object.hasOwn(set.sizes,p.f)?set.sizes[p.f]:null;if(!L)throw new Bad('Choose a group.');if(L.includes(s))throw new Bad('That size is already there.');L.push(s)}
+  return set}
+
+// Changes order o by one entry, or throws Bad with the reason it is refused.
+export function apply(o,type,p,set){
+  const noPrint=()=>{if(!o.print)throw new Bad('This order has no printing.')};
+  const qc=(k,fr)=>{const a=o[k],V=rows(o,p,['a','b','c','d'],(i,v)=>most(v.a+v.b+v.c+v.d,fr(i)-chd(a,i),'to check.'));
+    const w=p.why||{},W=Object.keys(w).filter(r=>w[r]);
+    if(!W.every(r=>set.why.includes(r)&&int(w[r])))throw new Bad('A rejection reason is not in the list.');
+    const n=sv(V,'d')-sum(W.map(r=>w[r]));
+    if(n>0)throw new Bad(`Give the reason for ${n} rejected ${n===1?'piece':'pieces'}.`);
+    if(n<0)throw new Bad(`The reasons are ${-n} more than the rejected pieces.`);
+    lg(o,k,sv(V,'a'));lg(o,'rw',sv(V,'b'));lg(o,'oil',sv(V,'c'));lg(o,'rej',sv(V,'d'));
+    ['a','b','c','d'].forEach((q,j)=>add(a[j],V,q));
+    W.forEach(r=>o.rej.push({k,r,n:w[r],d:today()}))};
+  const T={
+    // The cutting limit is the order quantity plus the allowed excess. Do not change without asking the owner.
+    cut(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.q[i]+exq(o,i)-cutT(o,i),'left to cut. Raise the excess if you cut more.')),t=today(),c=o.cut.find(x=>x.d===t);if(c)add(c.q,V,'n');else o.cut.push({d:t,q:V.map(v=>v.n)})},
+    ex(){if(!(typeof p.v==='number'&&p.v>=0&&p.v<=50))throw new Bad('Type an excess from 0 to 50 percent.');o.ex=p.v},
+    bun(){if(!int(p.v)||p.v<1||p.v>1000)throw new Bad('Type a number from 1 to 1,000.');o.bun=p.v},
+    panel(){const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,cutT(o,i)-o.pOk[i]-o.pD[i]-o.pN[i],'to check.')||most(v.r+v.n,o.pD[i]+v.d,'damaged to close.'));
+      lg(o,'pan',sv(V,'g')+sv(V,'r'));lg(o,'nr',sv(V,'n'));V.forEach((v,i)=>{o.pOk[i]+=v.g+v.r;o.pD[i]+=v.d-v.r-v.n;o.pN[i]+=v.n})},
+    needp(){if(sum(o.sent)||o.feed.length)throw new Bad('This order has already moved on, so the next step cannot change.');o.print=p.v===true},
+    psend(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.pOk[i]-o.sent[i],'ready for printing.'));add(o.sent,V,'n');lg(o,'sent',sv(V,'n'))},
+    rec(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.sent[i]-o.rec[i],'at the printer.'));add(o.rec,V,'n');lg(o,'rec',sv(V,'n'))},
+    after(){noPrint();const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,good(o,i)-o.aOk[i]-o.aD[i],'to check.')||most(v.r+v.n,dmg(o,i)+v.d,'damaged to close.'));
+      add(o.aOk,V,'g');add(o.aD,V,'d');add(o.aR,V,'r');add(o.aN,V,'n');lg(o,'nr',sv(V,'n'))},
+    feed(){const l=line(p.line);rows(o,p,['n'],(i,v)=>most(v.n,av(o,i)-fed(o,i),'waiting to be fed.')).forEach((v,i)=>{if(v.n)o.feed.push({line:l,i,q:v.n,d:today()})})},
+    out(){const l=line(p.line),V=rows(o,p,['n'],(i,v)=>most(v.n,fed(o,i,l)-outT(o,i,l),'in the line.'));o.out.push({line:l,d:today(),q:V.map(v=>v.n)})},
+    chk(){qc('chk',i=>outT(o,i))},
+    fin(){qc('fin',i=>o.chk[0][i])},
+    // Only what the person saw on the screen goes back, not pieces added since.
+    fixd(){const a=o[p.k==='fin'?'fin':'chk'],V=rows(o,p,['b','c'],(i,v)=>most(v.b,a[1][i],'in rework.')||most(v.c,a[2][i],'in oil.'));V.forEach((v,i)=>{a[1][i]-=v.b;a[2][i]-=v.c})},
+    irec(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.fin[0][i]-o.iRec[i],'came from final checking.'));add(o.iRec,V,'n')},
+    irn(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.iRec[i]-o.irn[i],'waiting.'));add(o.irn,V,'n');lg(o,'irn',sv(V,'n'))},
+    pk(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.irn[i]-o.pk[i],'ironed and ready.'));add(o.pk,V,'n');lg(o,'pk',sv(V,'n'))}};
+  if(!Object.hasOwn(T,type))throw new Bad('The app does not know this entry.');
+  T[type]();return o}
+
+export {GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage};

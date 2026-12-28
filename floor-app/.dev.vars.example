@@ -1,0 +1,5 @@
+# Copy to .dev.vars for the local test. When online, PEPPER and SETUP_CODE are
+# stored as Cloudflare secrets, and TEST_MODE is left out.
+PEPPER="any long random text"
+SETUP_CODE="a code only the owner knows"
+TEST_MODE="1"
