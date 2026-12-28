@@ -9,7 +9,9 @@ Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a p
 - In the mock-up, entries are saved only in each person's browser, in localStorage under the key `floor1`. Keep that format, or convert it, so test entries still load.
 - Stages: order entry, cutting, stickers, panel check, printing, after printing, feed to line, line output, checking, final checking, ironing, packing. Orders without printing skip the printing stages.
 - 10 logins with different rights are listed in `RO`. Owners start on the dashboard. Menu order: Reports, Order entry, Production, Masters.
-- Soft raised look in light and dark. Text sizes: title 32, section heading 18, big number 34, body 16, labels 14. Keep these on every screen.
+- The look follows the Corbel dashboard the owner chose (black and white): rounded menu on top, dark button strip at the side (bottom on phones), glass cards, light and dark. It is plain CSS in `floor-app/public/style.css`; no React.
+- The dashboard shows the morning email details plus the floor reports. The owner had "Where every cut piece is" taken off it.
+- Text sizes: title 32, section heading 18, big number 34, body 16, labels 14. Keep these on every screen.
 
 ## Direction discussed, not yet done
 - Put the test version online on the free workers.dev address. Ask first.
