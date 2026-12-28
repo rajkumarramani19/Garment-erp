@@ -58,6 +58,9 @@ Seen by owners, ERP, the quality manager and merchandising. Not on the live tria
 
 - Settings on the server: `JIRA_URL`, `JIRA_USER`, `JIRA_TOKEN` (secret, view-only key),
   `JIRA_PROJECT`. Without them the pages say that Jira is not connected.
+- The key is an Atlassian API token *with scopes*, scope `read:jira-work` only. Such a key works only through
+  `https://api.atlassian.com/ex/jira/<cloud id>`, and runs out after at most a year: then make a new one and
+  replace `JIRA_TOKEN` in Cloudflare. The owner types `JIRA_USER` and `JIRA_TOKEN` in as secrets there.
 - Jira is asked at most about once a minute. If it does not answer, the last copy is shown and marked.
 - An order in Jira is an epic named `<order number> / <buyer>`; its tasks are the steps. A task
   not linked to its epic is matched when its name ends with the epic's name.

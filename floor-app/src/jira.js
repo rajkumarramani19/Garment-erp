@@ -34,10 +34,12 @@ export function shape(issues){
 
 export class JiraError extends Error{}
 async function read(env){
-  const issues=[],key=btoa(env.JIRA_USER+':'+env.JIRA_TOKEN);let next='';
+  const issues=[],keys=['Basic '+btoa(env.JIRA_USER+':'+env.JIRA_TOKEN),'Bearer '+env.JIRA_TOKEN];let next='';
   for(let i=0;i<PAGES;i++){
     const q=new URLSearchParams({jql:`project = "${env.JIRA_PROJECT.replace(/[^\w-]/g,'')}" ORDER BY key ASC`,fields:FIELDS.join(','),maxResults:'100',...(next?{nextPageToken:next}:{})});
-    let r;try{r=await fetch(`${env.JIRA_URL.replace(/\/+$/,'')}/rest/api/3/search/jql?${q}`,{headers:{Authorization:'Basic '+key,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)})}
+    // Some kinds of key are sent with the login, others alone. The first that works is used.
+    let r;const ask=key=>fetch(`${env.JIRA_URL.replace(/\/+$/,'')}/rest/api/3/search/jql?${q}`,{headers:{Authorization:key,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
+    try{r=await ask(keys[0]);if(r.status===401&&keys[1]){keys.shift();r=await ask(keys[0])}}
     catch{throw new JiraError('Jira is not answering now. Try again in a few minutes.')}
     if(r.status===401||r.status===403)throw new JiraError('Jira did not accept the key. It may have run out and need renewing.');
     if(!r.ok)throw new JiraError('Jira is not answering now. Try again in a few minutes.');

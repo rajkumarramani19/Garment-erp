@@ -257,7 +257,7 @@ test('planning pages read Jira, only for the logins that may see them, and never
   const {createServer}=await import('node:http'),{jiraSample}=await import('../preview/jira-sample.js'),{shape}=await import('../src/jira.js');
   const all=jiraSample(),asked=[];let mode='ok';
   const jira=createServer((q,s)=>{asked.push({m:q.method,u:q.url,a:q.headers.authorization});
-    if(mode!=='ok'){s.writeHead(mode);return s.end('{}')}
+    if(mode==='bearer'?!q.headers.authorization.startsWith('Bearer '):mode!=='ok'){s.writeHead(mode==='bearer'?401:mode);return s.end('{}')}
     const two=new URL(q.url,'http://x').searchParams.get('nextPageToken')==='p2';
     s.setHeader('Content-Type','application/json');s.end(JSON.stringify(two?{issues:all.slice(20),isLast:true}:{issues:all.slice(0,20),nextPageToken:'p2'}))});
   await new Promise(r=>jira.listen(8797,r));
@@ -266,6 +266,7 @@ test('planning pages read Jira, only for the logins that may see them, and never
     assert.deepEqual(await plan({}),{connected:false});
     mode=401;await assert.rejects(plan(env),/did not accept the key/);
     mode=500;await assert.rejects(plan(env),/not answering/);
+    mode='bearer';asked.length=0;const other=await (await import('../src/jira.js?bearer')).plan(env);assert.equal(other.orders.length,3);assert.deepEqual(asked.map(a=>a.a.split(' ')[0]),['Basic','Bearer','Bearer']);
     mode='ok';asked.length=0;const d=await plan(env);
     assert.equal(d.orders.length,3);assert.deepEqual(d.cols,['Idea','To Do','In Progress','Done']);assert.equal(d.loose.length,0);
     const o=d.orders.find(o=>o.no==='2105');
