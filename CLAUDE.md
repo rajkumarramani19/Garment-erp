@@ -12,6 +12,7 @@ Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a p
 - The look follows the Corbel dashboard the owner chose (black and white): rounded menu on top, dark button strip at the side (bottom on phones), glass cards, light and dark. It is plain CSS in `floor-app/public/style.css`; no React.
 - The dashboard shows the morning email details plus the floor reports. The owner had "Where every cut piece is" taken off it.
 - Text sizes: title 32, section heading 18, big number 34, body 16, labels 14. Keep these on every screen.
+- A loading picture (a shirt being stitched) covers the screen for 3 seconds when the app opens, at login and log out, and on each page change. The length is `LOAD_SECONDS` in `floor-app/public/app.js`.
 
 ## Direction discussed, not yet done
 - Put the test version online on the free workers.dev address. Ask first.

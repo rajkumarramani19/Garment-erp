@@ -110,8 +110,14 @@ ${open==='bell'?`<div class="drop bellp"><h2>Needs your attention</h2><ul class=
 // Title, the pages beside it, and how many pieces are in the lines now.
 function title(x){const mas=['sizes','reasons','users'],s=x?x.s.filter(see):mas.includes(scr)?mas.filter(see):[],n=see('dash')&&S.orders.length?sum(lines().map(l=>l.a-l.b)):null;
   return`<div class="bar g"><h1>${NM[scr]}</h1>${s.length>1?`<nav class="tabs" aria-label="${x?x.n:'Masters'}">${s.map(p=>bt('go',NM[p],p===scr?'p':'',`data-v="${p}" ${p===scr?'aria-current="page"':''}`)).join('')}</nav>`:''}${n===null?'':`<span class="live"><i></i>${f(n)} pieces in the lines now</span>`}</div>`}
-function render(){cfg=null;$('#pop').hidden=true;const a=$('#app');if(!role){a.innerHTML=loginBox();return}
-if(!see(scr))scr='orders';if(S.orders.length)cur=O().ocn;const t=Object.keys(TM).find(k=>TM[k].s.includes(scr)),x=TM[t],body=S.orders.length||NOORD.includes(scr)?V[scr]():'<p class="note">There are no orders yet. Orders are added on the Order entry screen.</p>';a.style.setProperty('--t',`var(${x?x.c:'--own'})`);a.innerHTML=head()+(scr==='orders'?'':title(x))+`<main class="g${drawn===scr?'':' in'}">${body}</main>`;drawn=scr;const tb=$('.tabs'),tn=tb&&tb.querySelector('.p');if(tn)tb.scrollLeft=tn.offsetLeft-60;calc();if(scr==='neworder')ncalc();if(scr==='dash')dashDraw()}
+// The loading picture: shown when the app opens and each time the page changes.
+const LOAD_SECONDS=3;let loading=0,starting=true;
+function cover(name){const l=$('#load');l.querySelector('b').textContent=name;if(loading)return;
+  l.style.setProperty('--sec',LOAD_SECONDS+'s');l.hidden=false;document.documentElement.classList.add('loading');$('#app').inert=true;
+  const done=()=>{if(starting){loading=setTimeout(done,150);return}loading=0;l.hidden=true;document.documentElement.classList.remove('loading');$('#app').inert=false};
+  loading=setTimeout(done,LOAD_SECONDS*1000)}
+function render(){cfg=null;$('#pop').hidden=true;const a=$('#app');if(!role){if(drawn!=='login')cover('Login');drawn='login';a.innerHTML=loginBox();return}
+if(!see(scr))scr='orders';if(drawn!==scr)cover(NM[scr]);if(S.orders.length)cur=O().ocn;const t=Object.keys(TM).find(k=>TM[k].s.includes(scr)),x=TM[t],body=S.orders.length||NOORD.includes(scr)?V[scr]():'<p class="note">There are no orders yet. Orders are added on the Order entry screen.</p>';a.style.setProperty('--t',`var(${x?x.c:'--own'})`);a.innerHTML=head()+(scr==='orders'?'':title(x))+`<main class="g${drawn===scr?'':' in'}">${body}</main>`;drawn=scr;const tb=$('.tabs'),tn=tb&&tb.querySelector('.p');if(tn)tb.scrollLeft=tn.offsetLeft-60;calc();if(scr==='neworder')ncalc();if(scr==='dash')dashDraw()}
 function ncalc(){const n=D.new,t=sum(n.q),q=+n.qty||0,ok=t>0&&t===q;$('#ntot').textContent='Total of sizes: '+f(t);$('#nmsg').textContent=ok?'Matches the order quantity':!q?'Type the order quantity':t<q?f(q-t)+' pieces short':f(t-q)+' pieces too many';return ok}
 const go=s=>{scr=s;open=sub='';sel.day=sel.stk=null;if(s==='neworder')D.new=null;render();scrollTo(0,0)};
 const act={theme(){theme=dark()?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('floor-theme',theme)}catch(e){}render()},pic(v){const o=S.orders.find(o=>o.ocn===v),d=$('#big');d.innerHTML=`<div style="display:grid;gap:12px"><h2>${nm(o)}</h2><div class="pic">${art(o)}</div>${can('neworder')?`<label>${o.img?'Change the picture':'Add a picture'}<input type="file" accept="image/*" id="o-img" data-img="${esc(v)}"></label>`:''}${bt('pclose','Close','p')}</div>`;if(!d.open)d.showModal()},pclose(){$('#big').close()},go:v=>{$('#toast').hidden=true;go(v)},menu:v=>{open=open===v?'':v;sub='';render()},sub:v=>{sub=sub===v?'':v;render()},flt(){flt=!flt;render()},clr(){F={};render()},async out(){$('#toast').hidden=true;try{await api('logout',{})}catch(e){return toast(e.message)}loggedOut()},save,undo(){if(undo){const u=undo;undo=null;send('undo',{seq:u},'The last entry is undone.')}},
@@ -142,7 +148,7 @@ async function enter(u){
   if(me&&me.id!==u.id){D={};F={}}
   S={orders:[],...settings()};since=0;merge(await api('state?since=0'));
   me=u;role=u.role;firstOwner=false;people=edit=undo=null;open=sub='';sel={};
-  const r=R();scr=['cu','io','pk'].includes(role)?r[3][0]:['own','own2'].includes(role)?'dash':'orders';$('#toast').hidden=true;render()}
+  const r=R();drawn='';scr=['cu','io','pk'].includes(role)?r[3][0]:['own','own2'].includes(role)?'dash':'orders';$('#toast').hidden=true;render()}
 function loggedOut(m){role=null;S={orders:[],...settings()};since=0;people=edit=undo=null;open=sub='';if($('#big').open)$('#big').close();render();if(m)toast(m)}
 // ---------- server
 async function api(path,b){let r,d;
@@ -190,6 +196,6 @@ async function saveUser(){if(busy)return;busy=true;const v=k=>($('#u-'+k)||{}).v
   try{people=(await api('users',{id:edit.id,name:v('name'),phone:v('phone'),role:v('role'),pin:v('pin'),active:v('active')!=='0'})).users;const u=people.find(u=>u.id===me.id);if(u)me.name=u.name;edit=null;render();toast('The login is saved.')}
   catch(e){if(e.status===401)loggedOut(e.message);else toast('Not saved. '+e.message)}finally{busy=false}}
 // ---------- start
-async function start(){try{const d=await api('me');test=d.test;firstOwner=d.setup;if(d.user)await enter(d.user);else render()}
-  catch(e){$('#app').innerHTML=`<div class="g"><div class="box login"><h1>Floor app</h1><p>${esc(e.message)}</p>${bt('retry','Try again','p')}</div></div>`}}
+async function start(){starting=true;cover('Floor app');try{const d=await api('me');test=d.test;firstOwner=d.setup;if(d.user)await enter(d.user);else render()}
+  catch(e){$('#app').innerHTML=`<div class="g"><div class="box login"><h1>Floor app</h1><p>${esc(e.message)}</p>${bt('retry','Try again','p')}</div></div>`}finally{starting=false}}
 act.retry=start;start();
