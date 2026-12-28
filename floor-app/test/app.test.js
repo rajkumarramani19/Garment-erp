@@ -167,5 +167,70 @@ test('a set pack: each garment is followed alone, and only full sets can be pack
   assert.match((await put(own,'pk','K1',{n:row(0,1)})).error,/only 0 full sets/);
   assert.equal((await put(own,'pk','K1',{n:row(6,0)})).status,200)});
 
+test('an owner corrects old entries, and every later entry still has to fit',async()=>{
+  for(const [name,phone,role] of [['Cut A','9000000021','cu'],['Cut B','9000000022','cu'],['Pack','9000000023','pk']])assert.equal((await call(own,'users',{name,phone,role,pin:'5937'})).status,200);
+  [cu,cu2,pk]=await Promise.all(['9000000021','9000000022','9000000023'].map(x=>login(x,'5937')));
+  const z7=(a=0,b=0)=>[a,b,0,0,0,0,0],p={style:'FX',ocn:'F1',po:'P1',g:'Baby boys',qty:100,q:z7(60,40)};
+  assert.equal((await put(own,'new','',p)).status,200);
+  const c1=await put(cu,'cut','F1',{n:z7(30,10)}),c2=await put(cu2,'cut','F1',{n:z7(20,5)});assert.equal(c2.status,200);
+  const pn=await put(own,'panel','F1',{g:z7(45,15),d:z7(),r:z7(),n:z7()});assert.equal(pn.status,200,pn.error);
+  const hist=async w=>call(w,'history?ocn=f1'),fix=(seq,n,w=own)=>put(w,'fix','F1',{seq,p:n&&{n}});
+  // Only an owner.
+  assert.equal((await hist(cu)).status,403);assert.equal((await fix(c1.entry,z7(1),cu)).status,403);
+  for(const t of ['edit','cancel','restore'])assert.equal((await put(pk,t,'F1',{})).status,403);
+  let h=await hist(own);assert.deepEqual(h.list.map(r=>[r.type,r.name]),[['cut','Cut A'],['cut','Cut B'],['panel','Owner']]);
+  // Too little cut for the panel check, too much for the cutting limit, and nonsense.
+  assert.match((await fix(c1.entry,z7(20,10))).error,/later entry would not fit: Panel check/);
+  assert.match((await fix(c1.entry,null)).error,/would not fit/);
+  assert.match((await fix(c1.entry,z7(64,10))).error,/left to cut/);
+  assert.match((await fix(c2.entry,z7(34,5))).error,/left to cut/);
+  for(const bad of [z7(-1),[1],'x',z7(1.5)])assert.equal((await fix(c1.entry,bad)).status,400);
+  assert.equal((await fix(999999,z7(1))).status,400);
+  const was=await get(own,'F1');assert.equal(cutT(was,0),50);
+  // A good correction, corrected again, then undone.
+  assert.equal((await fix(c1.entry,z7(28,12))).status,200);
+  let o=await get(own,'F1');assert.equal(cutT(o,0),48);assert.equal(cutT(o,1),17);
+  const f2=await fix(c1.entry,z7(26,12));assert.equal(f2.status,200);assert.equal(cutT(await get(own,'F1'),0),46);
+  h=await hist(own);assert.deepEqual([h.list[0].was.n[0],h.list[0].p.n[0],h.list[0].fix.name,h.list.length],[30,26,'Owner',3]);
+  assert.equal((await put(own,'undo','',{seq:f2.entry})).status,200);assert.equal(cutT(await get(own,'F1'),0),48);
+  // Remove the panel check, then the cutting entry can go too, and come back.
+  assert.equal((await fix(pn.entry,null)).status,200);assert.match((await fix(pn.entry,null)).error,/already removed/);
+  assert.equal((await fix(c1.entry,null)).status,200);assert.equal(cutT(await get(own,'F1'),0),20);
+  assert.equal((await fix(c1.entry,z7(30,10))).status,200);assert.equal((await put(own,'fix','F1',{seq:pn.entry,p:{g:z7(45,15),d:z7(),r:z7(),n:z7()}})).status,200);
+  assert.deepEqual(await get(own,'F1'),was)});
+
+test('an owner changes order details, cancels an order and brings it back',async()=>{
+  const q=(a,b)=>[a,b,0,0,0,0,0],ed=x=>put(own,'edit','F1',{style:'FX2',po:'P2',q:q(60,40),...x});
+  assert.match((await ed({q:q(46,40)})).error,/50 are already cut/);assert.equal((await ed({q:q(47,40)})).status,200);
+  assert.equal((await ed({q:q(0,0)})).status,400);assert.equal((await ed({style:' '})).status,400);
+  assert.equal((await ed({})).status,200);let o=await get(own,'F1');assert.deepEqual([o.style,o.po,o.q[0]],['FX2','P2',60]);
+  // Old entries can still be corrected after the details changed.
+  const h=await call(own,'history?ocn=F1'),c=h.list.find(r=>r.type==='cut');assert.equal((await put(own,'fix','F1',{seq:c.seq,p:{n:q(29,10)}})).status,200);
+  o=await get(own,'F1');
+  assert.equal((await put(own,'cancel','F1',{})).status,200);assert.ok(!await get(own,'F1'));
+  assert.equal((await put(cu,'cut','F1',{n:q(1,0)})).status,404);
+  assert.deepEqual((await call(own,'history?ocn=')).gone.map(g=>[g.ocn,g.name]),[['F1','Owner']]);
+  assert.equal((await put(own,'restore','F1',{})).status,200);assert.deepEqual(await get(own,'F1'),o);
+  assert.equal((await put(own,'restore','F1',{})).status,409);assert.deepEqual((await call(own,'history?ocn=')).gone,[]);
+  assert.equal((await put(own,'fix','F1',{seq:c.seq,p:{n:q(30,10)}})).status,200);
+  // The number can be used again after a cancel; then the old one cannot come back over it.
+  assert.equal((await put(own,'cancel','F1',{})).status,200);
+  assert.equal((await put(own,'new','',{style:'N',ocn:'F1',po:'P',g:'Baby boys',qty:5,q:q(5,0)})).status,200);
+  assert.equal((await put(own,'restore','F1',{})).status,409);assert.deepEqual((await call(own,'history?ocn=F1')).list,[])});
+
+test('corrections in a set pack and in every kind of entry',async()=>{
+  const row=(a,b)=>[a,b,0,0,0,0,0],no=row(0,0);
+  let h=await call(own,'history?ocn=K1');assert.equal(h.list.length,20);
+  const was=await get(own,'K1');
+  // Saving every entry again with its own numbers changes nothing.
+  for(const r of h.list){if(r.type==='needp')continue;const x=await put(own,'fix','K1',{seq:r.seq,p:r.p});assert.equal(x.status,200,r.type+' '+x.error)}
+  assert.deepEqual(await get(own,'K1'),was);
+  const last=h.list.at(-1);assert.equal(last.type,'pk');
+  assert.match((await put(own,'fix','K1',{seq:last.seq,p:{n:row(7,0)}})).error,/full sets/);
+  assert.equal((await put(own,'fix','K1',{seq:last.seq,p:{n:row(5,0)}})).status,200);
+  const o=await get(own,'K1');assert.equal(o.pk[0],9);assert.deepEqual(o.parts.map(p=>p.pk[0]),[18,9]);
+  assert.equal((await put(own,'edit','K1',{style:'SET',po:'P9',q:row(12,20)})).status,200);
+  assert.deepEqual((await get(own,'K1')).parts.map(p=>p.q[0]),[24,12])});
+
 test('the cutting limit is unchanged from the mock-up',()=>{
   const o=convert(seed()).orders[4];assert.equal(exq(o,0),5);assert.equal(o.q[0]+exq(o,0)-cutT(o,0),55)});

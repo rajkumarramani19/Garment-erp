@@ -7,7 +7,7 @@ export const ago=n=>new Date(Date.now()+5.5*3600e3-n*864e5).toISOString().slice(
 const GC={'Baby boys':'#bfe3f5','Baby girls':'#f9cfe0','Younger boys':'#cbe9be','Younger girls':'#fbe3a0','Older boys':'#cbcff6','Older girls':'#f7c6a0'},GN=Object.keys(GC),fam=g=>g.split(' ')[0];
 const yr=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i+' to '+(i+1)+' years');return r};
 const TM={cut:{n:'Cutting',c:'--cut',s:['cut','days','stick','panel','print','after']},inw:{n:'Inward and outward',c:'--inw',s:['feed','out','check']},pack:{n:'Packing',c:'--pack',s:['final','iron','pack']},own:{n:'Reports',c:'--own',s:['dash','mail']}};
-const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing',print:'Printing',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',dash:'Dashboard',mail:'Morning email',sizes:'Sizes',reasons:'Rejection reasons',users:'Users and logins'};
+const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing',print:'Printing',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',dash:'Dashboard',mail:'Morning email',sizes:'Sizes',reasons:'Rejection reasons',fix:'Corrections',users:'Users and logins'};
 const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
 const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash'],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders','panel','after','check','final','dash'],[]],['ac','Accounts team',['orders','dash'],[]],['me','Merchandising team',['orders','neworder','dash'],['orders','neworder']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C]];
 const z=n=>Array(n).fill(0);
@@ -36,7 +36,9 @@ const STEP=['New','Cutting','Printing','Lines','Packing','Packed'];
 // A set is only as far as the garment that is furthest behind.
 function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return['Printing','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
 export const settings=()=>({why:[...WH],sizes:seed().sizes});
-const lg=(o,k,n)=>{const t=today(),d=(o.log=o.log||{})[t]=o.log[t]||{};d[k]=(d[k]||0)+n};
+// The day an entry counts for. It is today, except when old entries are gone through again.
+let clock=null;const now=()=>clock||today();
+const lg=(o,k,n)=>{const t=now(),d=(o.log=o.log||{})[t]=o.log[t]||{};d[k]=(d[k]||0)+n};
 
 // Set packs. The order counts sets; each garment in it (o.parts) is followed like an
 // order of its own, in pieces, and packing joins them. "each" is its pieces in one set.
@@ -79,7 +81,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
 
 export function newOrder(p,set){
@@ -104,9 +106,11 @@ export function applySettings(set,type,p){
   return set}
 
 // Changes order o by one entry, or throws Bad with the reason it is refused.
-export function apply(o,type,p,set){
+export function apply(o,type,p,set,day){clock=day||null;try{return enter(o,type,p,set)}finally{clock=null}}
+function enter(o,type,p,set){
+  if(type==='edit')return edit(o,p);
   if(o.parts){
-    if(type!=='pk'){const g=int(p.part)&&o.parts[p.part];if(!g)throw new Bad('Choose the garment first.');apply(g,type,p,set);return o}
+    if(type!=='pk'){const g=int(p.part)&&o.parts[p.part];if(!g)throw new Bad('Choose the garment first.');enter(g,type,p,set);return o}
     const V=rows(o,p,['n'],(i,v)=>most(v.n,full(o,i),'full sets are ready.'));
     add(o.pk,V,'n');lg(o,'pk',sv(V,'n'));
     o.parts.forEach(g=>{V.forEach((v,i)=>g.pk[i]+=v.n*g.each);lg(g,'pk',sv(V,'n')*g.each)});return o}
@@ -119,10 +123,10 @@ export function apply(o,type,p,set){
     if(n<0)throw new Bad(`The reasons are ${-n} more than the rejected pieces.`);
     lg(o,k,sv(V,'a'));lg(o,'rw',sv(V,'b'));lg(o,'oil',sv(V,'c'));lg(o,'rej',sv(V,'d'));
     ['a','b','c','d'].forEach((q,j)=>add(a[j],V,q));
-    W.forEach(r=>o.rej.push({k,r,n:w[r],d:today()}))};
+    W.forEach(r=>o.rej.push({k,r,n:w[r],d:now()}))};
   const T={
     // The cutting limit is the order quantity plus the allowed excess. Do not change without asking the owner.
-    cut(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.q[i]+exq(o,i)-cutT(o,i),'left to cut. Raise the excess if you cut more.')),t=today(),c=o.cut.find(x=>x.d===t);if(c)add(c.q,V,'n');else o.cut.push({d:t,q:V.map(v=>v.n)})},
+    cut(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.q[i]+exq(o,i)-cutT(o,i),'left to cut. Raise the excess if you cut more.')),t=now(),c=o.cut.find(x=>x.d===t);if(c)add(c.q,V,'n');else o.cut.push({d:t,q:V.map(v=>v.n)})},
     ex(){if(!(typeof p.v==='number'&&p.v>=0&&p.v<=50))throw new Bad('Type an excess from 0 to 50 percent.');o.ex=p.v},
     bun(){if(!int(p.v)||p.v<1||p.v>1000)throw new Bad('Type a number from 1 to 1,000.');o.bun=p.v},
     panel(){const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,cutT(o,i)-o.pOk[i]-o.pD[i]-o.pN[i],'to check.')||most(v.r+v.n,o.pD[i]+v.d,'damaged to close.'));
@@ -132,8 +136,8 @@ export function apply(o,type,p,set){
     rec(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.sent[i]-o.rec[i],'at the printer.'));add(o.rec,V,'n');lg(o,'rec',sv(V,'n'))},
     after(){noPrint();const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,good(o,i)-o.aOk[i]-o.aD[i],'to check.')||most(v.r+v.n,dmg(o,i)+v.d,'damaged to close.'));
       add(o.aOk,V,'g');add(o.aD,V,'d');add(o.aR,V,'r');add(o.aN,V,'n');lg(o,'nr',sv(V,'n'))},
-    feed(){const l=line(p.line);rows(o,p,['n'],(i,v)=>most(v.n,av(o,i)-fed(o,i),'waiting to be fed.')).forEach((v,i)=>{if(v.n)o.feed.push({line:l,i,q:v.n,d:today()})})},
-    out(){const l=line(p.line),V=rows(o,p,['n'],(i,v)=>most(v.n,fed(o,i,l)-outT(o,i,l),'in the line.'));o.out.push({line:l,d:today(),q:V.map(v=>v.n)})},
+    feed(){const l=line(p.line);rows(o,p,['n'],(i,v)=>most(v.n,av(o,i)-fed(o,i),'waiting to be fed.')).forEach((v,i)=>{if(v.n)o.feed.push({line:l,i,q:v.n,d:now()})})},
+    out(){const l=line(p.line),V=rows(o,p,['n'],(i,v)=>most(v.n,fed(o,i,l)-outT(o,i,l),'in the line.'));o.out.push({line:l,d:now(),q:V.map(v=>v.n)})},
     chk(){qc('chk',i=>outT(o,i))},
     fin(){qc('fin',i=>o.chk[0][i])},
     // Only what the person saw on the screen goes back, not pieces added since.
@@ -144,4 +148,45 @@ export function apply(o,type,p,set){
   if(!Object.hasOwn(T,type))throw new Bad('The app does not know this entry.');
   T[type]();return o}
 
-export {GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+// The owner changes the details of an order. The cutting limit stays as it is, so
+// the new quantity plus the excess must still cover what is already cut.
+function edit(o,p){
+  const style=text(p.style,'style number'),po=text(p.po,'PO number');
+  if(!Array.isArray(p.q)||p.q.length!==o.sizes.length||!p.q.every(int)||!sum(p.q))throw new Bad('Type the quantity for each size.');
+  o.style=style;o.po=po;o.q=[...p.q];
+  (o.parts||[]).forEach(g=>{g.style=style+' '+g.name;g.po=po;g.q=p.q.map(n=>n*g.each)});
+  units([o]).forEach(g=>g.sizes.forEach((s,i)=>{const c=cutT(g,i);
+    if(g.q[i]>MAX)throw new Bad('The order quantity is too large.');
+    if(c>g.q[i]+exq(g,i))throw new Bad(`${s}: ${c} ${g.name?g.name+' pieces ':''}are already cut, more than the new quantity and its excess.`)}));
+  return o}
+
+// ---------- corrections
+const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
+// The quantities in each kind of entry that an owner can correct.
+const FIX={cut:N,panel:PC,psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:N,pk:N};
+const EN={cut:'Cutting',panel:'Panel check',psend:'Sent to printing',rec:'Received from printing',after:'After printing',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details'};
+const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
+// rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
+// base is the entry that started the order. live is what still counts after it, with
+// undone entries left out; p is the corrected quantity (null if removed), was the first one.
+export function history(rows){
+  const off=new Set(rows.filter(r=>r.type==='undo').map(r=>r.p.seq)),L=rows.filter(r=>r.type!=='undo'&&!off.has(r.seq));
+  const b=L.findLastIndex(r=>r.type==='new'||r.type==='sample'),after=L.slice(b+1),fixed=new Map(after.filter(r=>r.type==='fix').map(r=>[r.p.seq,r]));
+  return{base:L[b],live:after.filter(r=>!['fix','cancel','restore'].includes(r.type)).map(r=>{const x=fixed.get(r.seq);return{...r,was:r.p,p:x?x.p.p:r.p,fix:x||null}})}}
+function replay(start,live,set,seq){const o=JSON.parse(start);
+  live.forEach(r=>{if(!r.p)return;if(r.type==='pic'){o.img=r.p.img;return}
+    try{apply(o,r.type,r.p,set,dayOf(r.at))}
+    catch(e){if(!(e instanceof Bad)||r.seq===seq)throw e;
+      throw new Bad(`A later entry would not fit: ${EN[r.type]} on ${dayOf(r.at).split('-').reverse().join('-')}. ${e.message} Correct that entry first.`)}});
+  return o}
+// Corrects one old entry: the order is worked out again from its start, each entry on its
+// own day and under the same rules. start and now_ are the saved texts of the order.
+export function correct(rows,start,now_,p,set){
+  const {live}=history(rows),t=live.find(r=>r.seq===p.seq&&FIX[r.type]);
+  if(!t)throw new Bad('This entry cannot be corrected.');
+  if(JSON.stringify(replay(start,live,set))!==now_)throw new Bad('This order cannot be worked out again safely, so nothing was changed.');
+  if(p.p==null){if(!t.p)throw new Bad('This entry is already removed.');t.p=null}
+  else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
+  return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
+
+export {EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};

@@ -1,4 +1,4 @@
-import {Bad,RO,apply,applySettings,convert,may,newOrder,seed,settings} from '../public/rules.js';
+import {Bad,RO,apply,applySettings,convert,correct,history,may,newOrder,seed,settings} from '../public/rules.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
 class Fail extends Error{constructor(status,msg){super(msg);this.status=status}}
@@ -94,6 +94,16 @@ async function sync(env,since){
   const {results}=await env.DB.prepare(`SELECT key,seq,data,deleted FROM docs WHERE seq>? ${since?'':'AND deleted=0'} ORDER BY seq`).bind(since).all();
   return{docs:results.map(r=>({key:r.key,data:r.deleted?null:JSON.parse(r.data)})),seq:results.length?results.at(-1).seq:since}}
 
+// Every entry ever made on one order, oldest first.
+const chain=async(env,key)=>(await env.DB.prepare('SELECT e.seq,e.ver,e.at,e.type,e.payload,u.name FROM entries e LEFT JOIN users u ON u.id=e.user_id WHERE e.doc=? ORDER BY e.ver').bind(key).all()).results
+  .map(({payload,...r})=>{const p=JSON.parse(payload);if(r.type==='pic')p.img='/api/pic/'+p.pic;return{...r,p}});
+// The last time an order was cancelled, if sample data has not replaced everything since.
+const lastCancel=`SELECT c.seq,c.at,c.doc,c.before,u.name FROM docs d CROSS JOIN entries c ON c.doc=d.key LEFT JOIN users u ON u.id=c.user_id
+  WHERE d.deleted=1 AND c.type='cancel' AND NOT EXISTS(SELECT 1 FROM entries x WHERE x.doc=c.doc AND x.seq>c.seq AND x.type IN('cancel','sample'))`;
+async function past(env,ocn){
+  const {live}=history(await chain(env,'o:'+ocn.trim().toUpperCase())),{results}=await env.DB.prepare(lastCancel+' ORDER BY c.seq DESC LIMIT 100').all();
+  return{list:live,gone:results.map(r=>{const o=JSON.parse(r.before);return{ocn:o.ocn,style:o.style,at:r.at,name:r.name}})}}
+
 // c: {id, key, ver (the one read), before, after (text, or null to remove), type, payload}
 const write=(env,me,c)=>[
   env.DB.prepare('INSERT INTO entries(id,doc,ver,at,user_id,type,payload,before) VALUES(?,?,?,?,?,?,?,?)').bind(c.id,c.key,c.ver+1,Date.now(),me.id,c.type,JSON.stringify(c.payload),c.before),
@@ -129,6 +139,17 @@ async function entry(env,me,b){
       else if(type==='new'){
         if(d.text)throw new Fail(409,'OCN '+ocn+' is already entered.');
         after=newOrder(p,await getSet(env));
+      }else if(type==='restore'){
+        if(d.text)throw new Fail(409,'OCN '+ocn+' is in use again, so the cancelled order cannot come back.');
+        const c=await env.DB.prepare(lastCancel+' AND c.doc=?').bind(key).first();if(!c)throw new Fail(404,'This order is not in the cancelled list.');
+        after=JSON.parse(c.before);
+      }else if(type==='cancel'||type==='fix'){
+        if(!d.text)throw new Fail(404,'This order is not there any more.');
+        if(type==='cancel')after=null;
+        else{
+          const rows=await chain(env,key),{base}=history(rows);if(!base)throw new Bad('This entry cannot be corrected.');
+          const nx=await env.DB.prepare('SELECT before FROM entries WHERE doc=? AND ver=?').bind(key,base.ver+1).first();
+          const c=correct(rows,nx?nx.before:d.text,d.text,p,await getSet(env));after=c.after;for(const k in save)delete save[k];Object.assign(save,c.p)}
       }else{
         if(!d.text)throw new Fail(404,'This order is not there any more.');
         after=JSON.parse(d.text);
@@ -138,7 +159,7 @@ async function entry(env,me,b){
         const data=picture(p.pic),pid=rand(16);
         extra=[env.DB.prepare('INSERT INTO pics(id,data) VALUES(?,?)').bind(pid,data)];
         after.img='/api/pic/'+pid;save.pic=pid}
-      c={key,ver:d.ver,before:d.text,after:JSON.stringify(after),payload:save};
+      c={key,ver:d.ver,before:d.text,after:after&&JSON.stringify(after),payload:save};
     }
     try{await env.DB.batch([...extra,...write(env,me,{...c,id,type})])}
     catch(e){if(/UNIQUE/.test(e.message))continue;throw e}
@@ -176,6 +197,7 @@ async function route(req,env){
   if(!me)throw new Fail(401,'Please log in again.');
   const owner=()=>{if(!RO.find(r=>r[0]===me.role)?.[3].includes('users'))throw new Fail(403,'Only an owner can do this.')};
   if(!post&&path==='state')return json(await sync(env,Math.max(0,parseInt(url.searchParams.get('since'))||0)));
+  if(!post&&path==='history'){if(!RO.find(r=>r[0]===me.role)?.[3].includes('fix'))throw new Fail(403,'Only an owner can do this.');return json(await past(env,url.searchParams.get('ocn')||''))}
   if(post&&path==='entry')return entry(env,me,b);
   if(path==='users'){owner();return post?saveUser(env,req,me,b):json({users:await listUsers(env)})}
   if(post&&path==='sample'){owner();return sample(env,me,b)}

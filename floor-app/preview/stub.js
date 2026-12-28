@@ -1,10 +1,13 @@
 // Stands in for the server in the one-file preview. It uses the real rules, but
 // everything stays in this one browser. Never used by the real app.
-import {Bad,RO,apply,applySettings,convert,may,newOrder,seed,settings} from '../public/rules.js';
+import {Bad,RO,apply,applySettings,convert,correct,history,may,newOrder,seed,settings} from '../public/rules.js';
 const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+i),role:r[0],active:1,pin:PIN}));
 let docs=new Map(),seq=0,me=users[0],done=new Map(),log=[];
 const copy=x=>JSON.parse(JSON.stringify(x)),put=(key,data)=>docs.set(key,{key,data,seq:++seq});
-function load(S){for(const k of docs.keys())put(k,null);S=convert(copy(S));put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>put('o:'+o.ocn.toUpperCase(),o))}
+const note=(key,type,p,before)=>log.push({seq,ver:seq,key,type,p:copy(p),before,by:me?.id,name:me?.name,at:Date.now()});
+function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)})}
+const rowsOf=key=>copy(log.filter(e=>e.key===key).map(({before,...e})=>e.type==='pic'?{...e,p:{img:e.p.pic}}:e));
+const gone=()=>log.filter((c,i)=>c.type==='cancel'&&!docs.get(c.key).data&&!log.slice(i+1).some(x=>x.key===c.key&&['cancel','sample'].includes(x.type))).reverse();
 load(seed());
 const no=(status,error)=>{throw Object.assign(new Error(error),{status})};
 const sync=since=>({docs:[...docs.values()].filter(d=>d.seq>since&&(since||d.data)).map(({key,data})=>copy({key,data})),seq});
@@ -19,9 +22,12 @@ function entry({id,type,ocn,p,since}){
     const old=docs.get(key)?.data;
     if(isSet)after=applySettings(set(),type,p);
     else if(type==='new'){if(old)no(409,'OCN '+p.ocn+' is already entered.');after=newOrder(p,set())}
+    else if(type==='restore'){if(old)no(409,'OCN '+ocn+' is in use again, so the cancelled order cannot come back.');const c=gone().find(c=>c.key===key);if(!c)no(404,'This order is not in the cancelled list.');after=copy(c.before)}
+    else if(type==='cancel')after=null;
+    else if(type==='fix'){const rows=rowsOf(key),{base}=history(rows),nx=log.find(e=>e.key===key&&e.seq>base.seq),c=correct(rows,JSON.stringify(nx?nx.before:old),JSON.stringify(old),p,set());after=c.after;p=c.p}
     else{if(!old)no(404,'This order is not there any more.');after=copy(old);if(type!=='pic')apply(after,type,p,set())}
     if(p.pic)after.img=p.pic}
-  const before=docs.get(key)?.data??null;put(key,after);log.push({seq,key,before,by:me.id});done.set(id,seq);
+  const before=docs.get(key)?.data??null;put(key,after);note(key,type,p,before);done.set(id,seq);
   return{...sync(since),entry:seq}}
 function saveUser(b){
   const phone=String(b.phone).replace(/\D/g,'').slice(-10),u=users.find(u=>u.id===b.id);
@@ -38,6 +44,7 @@ function answer(path,b){
   if(path==='logout'){me=null;return{}}
   if(!me)no(401,'Please log in again.');
   if(path.startsWith('state'))return sync(+path.split('=')[1]||0);
+  if(path.startsWith('history'))return{list:history(rowsOf('o:'+decodeURIComponent(path.split('=')[1]).trim().toUpperCase())).live,gone:gone().map(c=>({ocn:c.before.ocn,style:c.before.style,at:c.at,name:c.name}))};
   if(path==='entry')return entry(b);
   if(path==='users')return b?saveUser(b):list();
   if(path==='sample'){load(seed());return sync(0)}
