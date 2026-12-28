@@ -156,9 +156,9 @@ const PL=TM.plan.s,NOORD=[...PL,'orders','neworder','sizes','reasons','fix','use
 // ---------- log in
 function loginBox(){return firstOwner?`<div class="g"><form class="box login" id="lg"><h1>Floor app</h1><p class="note">First time: make the first owner login. The setup code is needed only this once.</p><label>Setup code<input id="l-code" type="password" autocomplete="off"></label><label>Your name<input id="l-name" autocomplete="name"></label><label>Phone number<input id="l-phone" inputmode="tel" autocomplete="username"></label><label>Choose a PIN, 4 to 6 digits<input id="l-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label><button class="p">Make the owner login</button></form></div>`
 :`<div class="g"><form class="box login" id="lg"><h1>Floor app</h1><p class="note">Log in with your own phone number and PIN. An owner can give you a new PIN if you forget it.</p><label>Phone number<input id="l-phone" inputmode="tel" autocomplete="username"></label><label>PIN<input id="l-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label><button class="p">Log in</button></form></div>`}
-async function logIn(){if(busy)return;busy=true;const v=k=>($('#l-'+k)||{}).value||'';
-  try{const d=await api(firstOwner?'setup':'login',{phone:v('phone'),pin:v('pin'),code:v('code'),name:v('name')});await enter(d.user)}
-  catch(e){toast(e.message);if($('#l-pin'))$('#l-pin').value=''}finally{busy=false}}
+async function logIn(){if(busy)return;busy=true;let right=false;const v=k=>($('#l-'+k)||{}).value||'';
+  try{const d=await api(firstOwner?'setup':'login',{phone:v('phone'),pin:v('pin'),code:v('code'),name:v('name')});right=true;await enter(d.user)}
+  catch(e){toast(right&&e.status===401?'Your PIN is right, but this browser did not keep the login. Allow cookies for this page, or use another browser.':e.message);if($('#l-pin'))$('#l-pin').value=''}finally{busy=false}}
 async function enter(u){
   if(me&&me.id!==u.id){D={};F={}}
   plan=null;planErr='';
@@ -223,7 +223,10 @@ async function saveUser(){if(busy)return;busy=true;const v=k=>($('#u-'+k)||{}).v
   try{people=(await api('users',{id:edit.id,name:v('name'),phone:v('phone'),role:v('role'),pin:v('pin'),active:v('active')!=='0'})).users;const u=people.find(u=>u.id===me.id);if(u)me.name=u.name;edit=null;render();toast('The login is saved.')}
   catch(e){if(e.status===401)loggedOut(e.message);else toast('Not saved. '+e.message)}finally{busy=false}}
 // ---------- start
-async function start(){starting=true;cover('Floor app');try{const d=await api('me');test=d.test;firstOwner=d.setup;if(d.user)await enter(d.user);else render()}
+async function start(){
+  // Always the safe address. On the open one the browser may refuse to keep the login.
+  if(location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)){location.replace('https'+location.href.slice(4));return}
+  starting=true;cover('Floor app');try{const d=await api('me');test=d.test;firstOwner=d.setup;if(d.user)await enter(d.user);else render()}
   catch(e){$('#app').innerHTML=`<div class="g"><div class="box login"><h1>Floor app</h1><p>${esc(e.message)}</p>${bt('retry','Try again','p')}</div></div>`}finally{starting=false}}
 // ---------- corrections, for owners only
 async function loadHist(){const o=P(),k=(o?o.ocn:'')+'|'+since;if(hist&&hist.k===k||loadHist.k===k)return;loadHist.k=k;

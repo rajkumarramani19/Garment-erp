@@ -291,3 +291,8 @@ test('the fabric manager views the orders, the dashboard and the planning pages,
   assert.equal((await call(u,'state')).status,200);assert.equal((await call(u,'plan')).status,200);
   assert.equal((await call(u,'users')).status,403);assert.equal((await call(u,'history?ocn=K1')).status,403);assert.equal((await call(u,'sample',{})).status,403);
   for(const type of ['new','cut','pok','feed','out','chk','fin','pk','fix','edit','cancel','restore','size','why','pic'])assert.equal((await put(u,type,'K1',{})).status,403,type)});
+
+test('the open http address is refused, so no PIN travels over it',async()=>{
+  const {request}=await import('node:http');
+  const ask=Host=>new Promise((ok,no)=>request({port,path:'/api/me',headers:{Host}},r=>{r.resume();ok(r.statusCode)}).on('error',no).end());
+  assert.equal(await ask('floor.test'),403);assert.equal(await ask('localhost:'+port),200)});

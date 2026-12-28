@@ -188,6 +188,8 @@ async function body(req){
 
 async function route(req,env){
   const url=new URL(req.url),path=url.pathname.slice(5),post=req.method==='POST',test=env.TEST_MODE==='1';
+  // A PIN or a login must never travel over an open (http) address.
+  if(url.protocol==='http:'&&!['localhost','127.0.0.1'].includes(url.hostname))throw new Fail(403,'Open the app with https:// at the start of the address.');
   if(!post&&req.method!=='GET')throw new Fail(405,'Not allowed.');
   const b=post?await body(req):null;
   if(post&&path==='login')return login(env,req,b);
