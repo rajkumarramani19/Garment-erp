@@ -145,9 +145,27 @@ test('log out ends the session on the server',async()=>{
 test('entries saved by the mock-up (floor1) still load',async()=>{
   const old=JSON.parse(JSON.stringify(seed()));old.orders[0].pk[0]=61;old.orders.forEach(o=>{delete o.aR;delete o.rej});
   old.lv=2;old.log={'2026-01-02':{2101:{pk:61}}};
-  const r=await call(own,'sample',{floor1:old});assert.equal(r.status,200);assert.equal(r.docs.length,6);
+  const r=await call(own,'sample',{floor1:old});assert.equal(r.status,200);assert.equal(r.docs.length,old.orders.length+1);
   const o=r.docs.find(d=>d.key==='o:2101').data;assert.equal(o.pk[0],61);assert.equal(o.log['2026-01-02'].pk,61);assert.equal(o.rej.length,6);
   assert.equal(await get(own,'T1'),undefined)});
+
+test('a set pack: each garment is followed alone, and only full sets can be packed',async()=>{
+  const p={style:'SET',ocn:'K1',po:'P9',g:'Baby boys',qty:30,q:[10,20,0,0,0,0,0],parts:[{name:'T-shirt',each:2},{name:'Shorts',each:1}]};
+  const bad=async(parts,m)=>assert.match((await put(own,'new','',{...p,parts})).error,m);
+  await bad([],/1 to 6/);await bad([{name:'A',each:1}],/at least 2/);await bad([{name:'A',each:1},{name:'a ',each:1}],/same name/);await bad([{name:'A',each:21}],/1 to 20/);await bad([{name:' ',each:2}],/garment name/);
+  assert.equal((await put(own,'new','',p)).status,200);
+  let o=await get(own,'K1');assert.deepEqual(o.parts.map(x=>x.q.slice(0,2)),[[20,40],[10,20]]);
+  const go=(type,n,part)=>put(own,type,'K1',{part,...n}),row=(a,b)=>[a,b,0,0,0,0,0],no=row(0,0);
+  assert.match((await go('cut',{n:row(1,1)})).error,/garment/);assert.match((await go('cut',{n:row(1,1)},2)).error,/garment/);
+  assert.match((await go('cut',{n:row(22,0)},0)).error,/only 21 left to cut/);
+  for(const [part,n] of [[0,row(20,40)],[1,row(10,15)]]){
+    const chk={a:n,b:no,c:no,d:no};
+    for(const [type,x] of [['cut',{n}],['panel',{g:n,d:no,r:no,n:no}],['needp',{v:false}],['feed',{line:1,n}],['out',{line:1,n}],['chk',chk],['fin',chk],['irec',{n}],['irn',{n}]]){const r=await go(type,x,part);assert.equal(r.status,200,type+' '+r.error)}}
+  assert.match((await put(own,'pk','K1',{n:row(0,16)})).error,/only 15 full sets/);
+  assert.equal((await put(own,'pk','K1',{n:row(4,15)})).status,200);
+  o=await get(own,'K1');assert.deepEqual(o.pk.slice(0,2),[4,15]);assert.deepEqual(o.parts.map(x=>x.pk.slice(0,2)),[[8,30],[4,15]]);
+  assert.match((await put(own,'pk','K1',{n:row(0,1)})).error,/only 0 full sets/);
+  assert.equal((await put(own,'pk','K1',{n:row(6,0)})).status,200)});
 
 test('the cutting limit is unchanged from the mock-up',()=>{
   const o=convert(seed()).orders[4];assert.equal(exq(o,0),5);assert.equal(o.q[0]+exq(o,0)-cutT(o,0),55)});

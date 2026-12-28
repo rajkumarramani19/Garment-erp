@@ -25,23 +25,43 @@ const b=mk('4502','2102','Older girls',S.Older,[40,50,60,70,80,80,70,60,50,40],a
 const k=mk('4503','2103','Younger boys',S.Younger,[45,60,75,90,90,45,45],ago(4)),kc=[48,63,79,95,95,48,48];k.cut=[{d:ago(2),q:kc}];k.pOk=[...kc];k.print=false;k.feed=[48,63,79,95,65].map((q,i)=>({line:3,i,q,d:today()}));k.out=[{line:3,d:today(),q:[48,62,77,90,58,0,0]}];
 const e=mk('4504','2104','Younger girls',S.Younger,[80,110,130,160,160,80,80],ago(3)),ec=[84,116,137,168,168,84,84];e.cut=[{d:ago(2),q:[40,56,67,88,88,44,44]},{d:ago(1),q:[44,60,70,80,80,40,40]}];e.pOk=ec;e.lots=[{d:ago(1),q:[20,28,32,40,40,20,20],good:[20,28,31,40,39,20,20]},{d:today(),q:[20,28,32,40,40,20,20],good:null}];
 const h=mk('4505','2105','Older boys',S.Older,[90,110,120,130,150,150,130,120,110,90],ago(2));h.cut=[{d:today(),q:[40,50,60,60,70,70,60,60,50,40]}];
-[a,b,k,e,h].forEach((o,i)=>o.style='SC-10'+(i+1));[a,e].forEach(conv);[a,b,k,e,h].forEach(o=>o.rej=SR[o.ocn]||[]);return{v:1,why:[...WH],sizes:S,orders:[a,b,k,e,h]}}
-function stage(o){if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return['Printing','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
+[a,b,k,e,h].forEach((o,i)=>o.style='SC-10'+(i+1));[a,e].forEach(conv);[a,b,k,e,h].forEach(o=>o.rej=SR[o.ocn]||[]);
+// Two set packs: different garments, and three of the same garment.
+const m=setOrder({...mk('4506','2106','Younger boys',S.Younger,[40,50,60,60,50,40,0],ago(4)),style:'SC-106'},[{name:'T-shirt',each:1},{name:'Shorts',each:1}]),w=setOrder({...mk('4507','2107','Baby girls',S.Baby,[20,30,40,40,30,20,20],ago(4)),style:'SC-107'},[{name:'T-shirt',each:3}]);
+const run=(p,out,irn)=>{p.print=false;p.cut=[{d:ago(2),q:[...p.q]}];p.pOk=[...p.q];p.feed=p.q.flatMap((q,i)=>q?[{line:4,i,q,d:ago(1)}]:[]);p.out=[{line:4,d:today(),q:out}];p.chk[0]=[...out];p.fin[0]=[...out];p.iRec=[...out];p.irn=irn};
+run(m.parts[0],[40,50,60,60,50,40,0],[40,50,40,0,0,0,0]);run(m.parts[1],[40,50,40,0,0,0,0],[40,40,10,0,0,0,0]);run(w.parts[0],[60,90,120,120,0,0,0],[60,90,100,0,0,0,0]);
+const pack=(o,n)=>{o.pk=n;o.parts.forEach(p=>p.pk=n.map(x=>x*p.each))};pack(m,[30,30,0,0,0,0,0]);pack(w,[10,20,0,0,0,0,0]);
+return{v:1,why:[...WH],sizes:S,orders:[a,b,k,e,h,m,w]}}
+const STEP=['New','Cutting','Printing','Lines','Packing','Packed'];
+// A set is only as far as the garment that is furthest behind.
+function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return['Printing','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
 export const settings=()=>({why:[...WH],sizes:seed().sizes});
 const lg=(o,k,n)=>{const t=today(),d=(o.log=o.log||{})[t]=o.log[t]||{};d[k]=(d[k]||0)+n};
+
+// Set packs. The order counts sets; each garment in it (o.parts) is followed like an
+// order of its own, in pieces, and packing joins them. "each" is its pieces in one set.
+const units=L=>L.flatMap(o=>o.parts||[o]),ready=(p,i)=>p.irn[i]-p.pk[i];
+const full=(o,i)=>Math.min(...o.parts.map(p=>Math.floor(ready(p,i)/p.each)));
+// Ironed pieces that cannot be packed yet, and the garments they wait for.
+function waiting(o){const left=o.parts.map(()=>0),short=new Set();
+  o.sizes.forEach((_,i)=>{const n=full(o,i),more=o.parts.map(p=>Math.floor(ready(p,i)/p.each)>n);
+    if(more.some(Boolean))o.parts.forEach((p,k)=>{if(more[k])left[k]+=ready(p,i)-n*p.each;else short.add(k)})});
+  return{left,short:[...short].sort().map(k=>o.parts[k])}}
+const garment=(o,name,each)=>Object.assign(mk(o.po,o.ocn,o.group,o.sizes,o.q.map(n=>n*each),o.date),{name,each,style:o.style+' '+name,rej:[],log:{}});
+function setOrder(o,parts){const{po,ocn,style,group,sizes,q,date}=o;return{po,ocn,style,group,sizes,q,date,img:'',rej:[],log:{},pk:z(sizes.length),parts:parts.map(p=>garment(o,p.name,p.each))}}
 
 // Turns data saved by the mock-up (localStorage "floor1") into today's shape.
 export function convert(S){
   if(!S||S.v!==1||!Array.isArray(S.orders))throw new Bad('This is not data from the floor app mock-up.');
   S.why=S.why||[...WH];
-  S.orders.forEach((o,k)=>{const n=o.sizes.length;
+  S.orders.forEach((o,k)=>{o.n=Date.now()-k;if(o.parts){o.log={};if(sum(o.pk))lg(o,'pk',sum(o.pk))}});
+  units(S.orders).forEach(o=>{const n=o.sizes.length;
     if(!o.rej){const a=SR[o.ocn]||[];o.rej=sum(a.map(x=>x.n))===sum(o.chk[3])+sum(o.fin[3])?a:[]}
     if(o.style==null)o.style=/^210[1-5]$/.test(o.ocn)?'SC-10'+o.ocn[3]:'';
     for(const x of ['aR','pN','aN','sent','rec'])o[x]=o[x]||z(n);
     conv(o);o.log={};
     if(S.lv===2){for(const d in S.log||{})if(S.log[d][o.ocn])o.log[d]=S.log[d][o.ocn]}
-    else[...ST.slice(2),...QS].forEach(x=>{const n=x[2](o);if(n)lg(o,x[0],n)});
-    o.n=Date.now()-k});
+    else[...ST.slice(2),...QS].forEach(x=>{const n=x[2](o);if(n)lg(o,x[0],n)})});
   return S}
 
 export class Bad extends Error{}
@@ -68,7 +88,15 @@ export function newOrder(p,set){
   const s=set.sizes[fam(p.g)];
   if(!Array.isArray(p.q)||p.q.length!==s.length||!p.q.every(int))throw new Bad('The sizes have changed. Open the order again.');
   if(!int(p.qty)||!p.qty||sum(p.q)!==p.qty)throw new Bad('The sizes must add up to the order quantity.');
-  return Object.assign(mk(po,ocn,p.g,s,p.q,today()),{style,img:'',rej:[],log:{},n:Date.now()})}
+  const o=Object.assign(mk(po,ocn,p.g,s,p.q,today()),{style,img:'',rej:[],log:{},n:Date.now()});
+  if(p.parts==null)return o;
+  if(!Array.isArray(p.parts)||!p.parts.length||p.parts.length>6)throw new Bad('A set pack has 1 to 6 garments.');
+  const parts=p.parts.map(x=>({name:text(x&&x.name,'garment name',30),each:x.each}));
+  if(!parts.every(x=>int(x.each)&&x.each>=1&&x.each<=20))throw new Bad('Pieces in one set must be from 1 to 20.');
+  if(new Set(parts.map(x=>x.name.toLowerCase())).size<parts.length)throw new Bad('Two garments have the same name.');
+  if(sum(parts.map(x=>x.each))<2)throw new Bad('A set pack needs at least 2 pieces in one set.');
+  if(!parts.every(x=>x.each*p.qty<=MAX))throw new Bad('The order quantity is too large.');
+  return{...setOrder(o,parts),n:o.n}}
 
 export function applySettings(set,type,p){
   if(type==='why'){const s=text(p.s,'reason');if(set.why.includes(s))throw new Bad('That reason is already there.');set.why.push(s)}
@@ -77,6 +105,11 @@ export function applySettings(set,type,p){
 
 // Changes order o by one entry, or throws Bad with the reason it is refused.
 export function apply(o,type,p,set){
+  if(o.parts){
+    if(type!=='pk'){const g=int(p.part)&&o.parts[p.part];if(!g)throw new Bad('Choose the garment first.');apply(g,type,p,set);return o}
+    const V=rows(o,p,['n'],(i,v)=>most(v.n,full(o,i),'full sets are ready.'));
+    add(o.pk,V,'n');lg(o,'pk',sv(V,'n'));
+    o.parts.forEach(g=>{V.forEach((v,i)=>g.pk[i]+=v.n*g.each);lg(g,'pk',sv(V,'n')*g.each)});return o}
   const noPrint=()=>{if(!o.print)throw new Bad('This order has no printing.')};
   const qc=(k,fr)=>{const a=o[k],V=rows(o,p,['a','b','c','d'],(i,v)=>most(v.a+v.b+v.c+v.d,fr(i)-chd(a,i),'to check.'));
     const w=p.why||{},W=Object.keys(w).filter(r=>w[r]);
@@ -111,4 +144,4 @@ export function apply(o,type,p,set){
   if(!Object.hasOwn(T,type))throw new Bad('The app does not know this entry.');
   T[type]();return o}
 
-export {GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage};
+export {GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};

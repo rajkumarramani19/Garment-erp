@@ -8,6 +8,7 @@ Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a p
 - `floor-app/mock-up/floor-app.html` is the original working mock-up in one file (HTML, CSS and JavaScript). There is no server or real login.
 - In the mock-up, entries are saved only in each person's browser, in localStorage under the key `floor1`. Keep that format, or convert it, so test entries still load.
 - Stages: order entry, cutting, stickers, panel check, printing, after printing, feed to line, line output, checking, final checking, ironing, packing. Orders without printing skip the printing stages.
+- Set packs: an order can be a set of different garments, or several of the same garment. The order counts sets; each garment (`o.parts`, with `each` = pieces in one set) is followed in pieces like an order of its own, with the same cutting limit. Packing accepts only full sets. All garments in a set share the same sizes.
 - 10 logins with different rights are listed in `RO`. Owners start on the dashboard. Menu order: Reports, Order entry, Production, Masters.
 - The look follows the Corbel dashboard the owner chose (black and white): rounded menu on top, dark button strip at the side (bottom on phones), glass cards, light and dark. It is plain CSS in `floor-app/public/style.css`; no React.
 - The dashboard shows the morning email details plus the floor reports. The owner had "Where every cut piece is" taken off it.
