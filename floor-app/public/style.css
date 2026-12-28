@@ -170,3 +170,5 @@ body main:has(.sav){padding-bottom:190px}td input{scroll-margin-block:90px 170px
 @media(max-width:1023.98px){body .dock .dk.ph{display:flex!important}}
 @media(max-width:600px){main>.strip>label:nth-child(2){flex:1 1 150px}}
 @media(max-width:350px){body .st:not(:has(>:nth-child(5))) div{flex-basis:40%}}
+/* today's date on the Planning timeline */
+.tr.th{min-height:66px}.tr.th>b{align-items:end}.th span{top:38px}.nw{position:absolute;top:4px;z-index:1;padding:4px 11px;border-radius:99px;background:var(--pill);color:var(--onp);font-size:14px;font-weight:600;line-height:20px;white-space:nowrap}.th .gl.now{top:28px}
