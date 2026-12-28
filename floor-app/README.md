@@ -30,6 +30,18 @@ Orders keep the mock-up's `floor1` format. `convert()` in `rules.js` loads old t
 - The factory day is India time.
 - Leave `TEST_MODE` out for real use: it lets owners replace all orders with sample data.
 
+## Putting the test online (only after the owner says yes)
+
+The Cloudflare token needs three account permissions: Workers Scripts Edit, D1 Edit, Account Settings Read. Give it no zone or DNS permission, so it cannot touch sun-sai.com.
+
+1. `npx wrangler d1 create floor-app`, then put its id in `wrangler.jsonc`.
+2. `npx wrangler d1 migrations apply DB --remote`
+3. Make a secrets file outside the repository with a long random `PEPPER`, a long random `SETUP_CODE` and `TEST_MODE` set to 1. Never use the local test values.
+4. `npx wrangler deploy --secrets-file <file>`, so the app never runs without its secrets. Then delete the file.
+5. The owner opens the address and makes the first login with the setup code.
+
+To take it offline: `npx wrangler delete`.
+
 ## Not done yet
 
 Going online, the morning email, printing on the sticker printer.
