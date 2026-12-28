@@ -34,7 +34,7 @@ Orders keep the mock-up's `floor1` format. `convert()` in `rules.js` loads old t
 
 ## Putting a change online (only after the owner says yes)
 
-The trial went online on 28 December 2026 through the Cloudflare connector: database `floor-app`, app `floor-app`, secrets `PEPPER`, `SETUP_CODE` and `TEST_MODE`. The secrets are kept only in Cloudflare. Never replace `PEPPER`, or every PIN stops working. For an update, run any new migrations and then `npx wrangler deploy`, which keeps the secrets. Through the connector instead, send the secrets as bindings of type `inherit`. Include `JIRA_USER` and `JIRA_TOKEN` once they exist, or the update drops them. Last update: 28 December 2026, printing and embroidery choices, and each panel counted on its own. The steps below are for starting from nothing.
+The trial went online on 28 December 2026 through the Cloudflare connector: database `floor-app`, app `floor-app`, secrets `PEPPER`, `SETUP_CODE` and `TEST_MODE`. The secrets are kept only in Cloudflare. Never replace `PEPPER`, or every PIN stops working. For an update, run any new migrations and then `npx wrangler deploy`, which keeps the secrets. Through the connector instead, send the secrets as bindings of type `inherit`. Include `JIRA_USER` and `JIRA_TOKEN` once they exist, or the update drops them. Last update: 28 December 2026, easier entry on phones. The steps below are for starting from nothing.
 
 The Cloudflare token needs three account permissions: Workers Scripts Edit, D1 Edit, Account Settings Read. Give it no zone or DNS permission, so it cannot touch sun-sai.com.
 
