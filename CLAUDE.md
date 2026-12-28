@@ -14,11 +14,11 @@ Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a p
 - The dashboard shows the morning email details plus the floor reports. The owner had "Where every cut piece is" taken off it.
 - Text sizes: title 32, section heading 18, big number 34, body 16, labels 14. Keep these on every screen.
 - A loading picture (a shirt being stitched) covers the screen for 3 seconds when the app opens, at login and log out, and for 1 second on each page change (the owner's choice). The lengths are `LOAD_SECONDS` and `PAGE_SECONDS` in `floor-app/public/app.js`.
-- Planning (Plan summary, Order details, Timeline, Board) shows the orders and steps from the owner's Jira, view only, for owners, ERP, quality manager and merchandising. Built on the test copy, not live yet. The app must never write to Jira unless the owner agrees first. See `floor-app/README.md`.
+- Planning (Plan summary, Order details, Timeline, Board) shows the orders and steps from the owner's Jira, view only, for owners, ERP, quality manager and merchandising. Live on the trial since 28 December 2026, waiting for the owner's Jira key. The app must never write to Jira unless the owner agrees first. See `floor-app/README.md`.
 - Corrections (Masters, owners only): fix or remove an old entry, change order details, cancel an order or bring it back. `correct()` in `rules.js` works the order out again from its first entry under the same rules, so later entries and the cutting limit must still fit. Nothing is deleted from `entries`.
 
 ## Direction discussed, not yet done
-- Jira on the live app: needs a view-only Jira key from the owner, then a go-ahead. Later, perhaps, floor entries marking Jira steps Done. Ask first.
+- Jira on the live app: the owner still has to save the view-only key (`JIRA_USER`, `JIRA_TOKEN`) in Cloudflare. Later, perhaps, floor entries marking Jira steps Done. Ask first.
 - Real start after the trial week: clear the trial orders and turn off `TEST_MODE`. Ask first.
 - A weekly backup copy, kept outside Cloudflare. Place not decided.
 - Morning email at 9:30 through Resend. Recipients are not decided.
