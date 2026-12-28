@@ -7,7 +7,7 @@ export const ago=n=>new Date(Date.now()+5.5*3600e3-n*864e5).toISOString().slice(
 const GC={'Baby boys':'#bfe3f5','Baby girls':'#f9cfe0','Younger boys':'#cbe9be','Younger girls':'#fbe3a0','Older boys':'#cbcff6','Older girls':'#f7c6a0'},GN=Object.keys(GC),fam=g=>g.split(' ')[0];
 const yr=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i+' to '+(i+1)+' years');return r};
 const TM={cut:{n:'Cutting',c:'--cut',s:['cut','days','stick','panel','print','after']},inw:{n:'Inward and outward',c:'--inw',s:['feed','out','check']},pack:{n:'Packing',c:'--pack',s:['final','iron','pack']},own:{n:'Reports',c:'--own',s:['dash','mail']},plan:{n:'Planning',c:'--own',s:['psum','pord','ptime','pboard']}};
-const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing',print:'Printing',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',dash:'Dashboard',mail:'Morning email',psum:'Plan summary',pord:'Order details',ptime:'Timeline',pboard:'Board',sizes:'Sizes',reasons:'Rejection reasons',fix:'Corrections',users:'Users and logins'};
+const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing or embroidery',print:'Printing or embroidery',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',dash:'Dashboard',mail:'Morning email',psum:'Plan summary',pord:'Order details',ptime:'Timeline',pboard:'Board',sizes:'Sizes',reasons:'Rejection reasons',fix:'Corrections',users:'Users and logins'};
 const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
 const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash',...TM.plan.s],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders',...A,...B,...C,'dash','mail',...TM.plan.s],[]],['ac','Accounts team',['orders','dash'],[]],['me','Merchandising team',['orders','neworder','dash',...TM.plan.s],['orders','neworder']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C],['erp','ERP login',ALL.filter(x=>x!=='neworder'),[]],['fab','Fabric manager',['orders','dash',...TM.plan.s],[]]];
 const z=n=>Array(n).fill(0);
@@ -34,7 +34,7 @@ const pack=(o,n)=>{o.pk=n;o.parts.forEach(p=>p.pk=n.map(x=>x*p.each))};pack(m,[3
 return{v:1,why:[...WH],sizes:S,orders:[a,b,k,e,h,m,w]}}
 const STEP=['New','Cutting','Printing','Lines','Packing','Packed'];
 // A set is only as far as the garment that is furthest behind.
-function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return['Printing','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
+function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(sum(o.sent))return['Printing or embroidery','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
 export const settings=()=>({why:[...WH],sizes:seed().sizes});
 // The day an entry counts for. It is today, except when old entries are gone through again.
 let clock=null;const now=()=>clock||today();
@@ -114,7 +114,7 @@ function enter(o,type,p,set){
     const V=rows(o,p,['n'],(i,v)=>most(v.n,full(o,i),'full sets are ready.'));
     add(o.pk,V,'n');lg(o,'pk',sv(V,'n'));
     o.parts.forEach(g=>{V.forEach((v,i)=>g.pk[i]+=v.n*g.each);lg(g,'pk',sv(V,'n')*g.each)});return o}
-  const noPrint=()=>{if(!o.print)throw new Bad('This order has no printing.')};
+  const noPrint=()=>{if(!o.print)throw new Bad('This order has no printing or embroidery.')};
   const qc=(k,fr)=>{const a=o[k],V=rows(o,p,['a','b','c','d'],(i,v)=>most(v.a+v.b+v.c+v.d,fr(i)-chd(a,i),'to check.'));
     const w=p.why||{},W=Object.keys(w).filter(r=>w[r]);
     if(!W.every(r=>set.why.includes(r)&&int(w[r])))throw new Bad('A rejection reason is not in the list.');
@@ -132,8 +132,8 @@ function enter(o,type,p,set){
     panel(){const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,cutT(o,i)-o.pOk[i]-o.pD[i]-o.pN[i],'to check.')||most(v.r+v.n,o.pD[i]+v.d,'damaged to close.'));
       lg(o,'pan',sv(V,'g')+sv(V,'r'));lg(o,'nr',sv(V,'n'));V.forEach((v,i)=>{o.pOk[i]+=v.g+v.r;o.pD[i]+=v.d-v.r-v.n;o.pN[i]+=v.n})},
     needp(){if(sum(o.sent)||o.feed.length)throw new Bad('This order has already moved on, so the next step cannot change.');o.print=p.v===true},
-    psend(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.pOk[i]-o.sent[i],'ready for printing.'));add(o.sent,V,'n');lg(o,'sent',sv(V,'n'))},
-    rec(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.sent[i]-o.rec[i],'at the printer.'));add(o.rec,V,'n');lg(o,'rec',sv(V,'n'))},
+    psend(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.pOk[i]-o.sent[i],'ready for printing or embroidery.'));add(o.sent,V,'n');lg(o,'sent',sv(V,'n'))},
+    rec(){noPrint();const V=rows(o,p,['n'],(i,v)=>most(v.n,o.sent[i]-o.rec[i],'at printing or embroidery.'));add(o.rec,V,'n');lg(o,'rec',sv(V,'n'))},
     after(){noPrint();const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,good(o,i)-o.aOk[i]-o.aD[i],'to check.')||most(v.r+v.n,dmg(o,i)+v.d,'damaged to close.'));
       add(o.aOk,V,'g');add(o.aD,V,'d');add(o.aR,V,'r');add(o.aN,V,'n');lg(o,'nr',sv(V,'n'))},
     feed(){const l=line(p.line);rows(o,p,['n'],(i,v)=>most(v.n,av(o,i)-fed(o,i),'waiting to be fed.')).forEach((v,i)=>{if(v.n)o.feed.push({line:l,i,q:v.n,d:now()})})},
@@ -166,7 +166,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',psend:'Sent to printing',rec:'Received from printing',after:'After printing',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with

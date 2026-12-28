@@ -91,7 +91,7 @@ test('pieces move through every stage and never appear from nowhere',async()=>{
   await ok(cu,'cut',{n:one(10)});
   await no(cu,'panel',{g:one(11),d:z,r:z,n:z},/only 10 to check/);
   await ok(cu,'panel',{g:one(8),d:one(2),r:one(1),n:one(1)});          // 9 ready
-  await no(cu,'rec',{n:one(1)},/only 0 at the printer/);
+  await no(cu,'rec',{n:one(1)},/only 0 at printing or embroidery/);
   await no(io,'feed',{line:1,n:one(1)},/only 0 waiting/);
   await ok(cu,'psend',{n:one(9)});await ok(cu,'rec',{n:one(9)});
   await no(cu,'needp',{v:false},/already moved on/);
