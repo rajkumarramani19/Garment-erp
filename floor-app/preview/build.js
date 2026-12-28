@@ -1,0 +1,9 @@
+// Packs the app into one file for looking at without a server: npm run preview
+import {build} from 'esbuild';
+import {readFileSync as rd,writeFileSync} from 'node:fs';
+const root=new URL('..',import.meta.url).pathname,r=p=>rd(root+'public/'+p,'utf8');
+const js=(await build({stdin:{contents:"import './preview/stub.js';import './public/app.js';",resolveDir:root},bundle:true,format:'iife',write:false,charset:'utf8',minifyWhitespace:true})).outputFiles[0].text;
+const css=r('style.css').replace('vendor/inter-latin-wght-normal.woff2','data:font/woff2;base64,'+rd(root+'public/vendor/inter-latin-wght-normal.woff2','base64'));
+const html=r('index.html').replace('<link rel="stylesheet" href="style.css">',()=>`<style>${css}</style>`).replace('<script src="vendor/qrcode.js"></script>',()=>`<script>${r('vendor/qrcode.js')}</script>`).replace('<script type="module" src="app.js"></script>',()=>`<script>${js}</script>`);
+if(/src="|href="(?!data:)/.test(html.split('<script>')[0]))throw new Error('Something was not packed in.');
+writeFileSync(root+'preview/floor-app-test.html',html);

@@ -13,6 +13,8 @@ npm run dev
 
 Open http://localhost:8787, make the first owner with the setup code from `.dev.vars`, then tap **Load sample data** twice. `npm test` runs the checks.
 
+To only look at it, `npm run preview` packs everything into one file, `preview/floor-app-test.html`, with sample data and no server.
+
 ## How it is built
 
 - `public/rules.js`: stages, rights and balances. Both the screens and the server use it.

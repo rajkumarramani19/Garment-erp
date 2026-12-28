@@ -1,0 +1,57 @@
+// Stands in for the server in the one-file preview. It uses the real rules, but
+// everything stays in this one browser. Never used by the real app.
+import {Bad,RO,apply,applySettings,convert,may,newOrder,seed,settings} from '../public/rules.js';
+const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+i),role:r[0],active:1,pin:PIN}));
+let docs=new Map(),seq=0,me=users[0],done=new Map(),log=[];
+const copy=x=>JSON.parse(JSON.stringify(x)),put=(key,data)=>docs.set(key,{key,data,seq:++seq});
+function load(S){for(const k of docs.keys())put(k,null);S=convert(copy(S));put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>put('o:'+o.ocn.toUpperCase(),o))}
+load(seed());
+const no=(status,error)=>{throw Object.assign(new Error(error),{status})};
+const sync=since=>({docs:[...docs.values()].filter(d=>d.seq>since&&(since||d.data)).map(({key,data})=>copy({key,data})),seq});
+const list=()=>({users:users.map(({pin,...u})=>({...u}))});
+function entry({id,type,ocn,p,since}){
+  if(done.has(id))return{...sync(since),entry:done.get(id)};
+  const set=()=>copy(docs.get('settings')?.data||settings());let key,after;
+  if(type==='undo'){const e=log.find(e=>e.seq===p.seq);if(!e||e.by!==me.id||docs.get(e.key).seq!==e.seq)no(409,'This entry cannot be undone now.');key=e.key;after=e.before}
+  else{
+    if(!may(me.role,type,p))no(403,'Your login can view this screen, but not enter.');
+    const isSet=type==='size'||type==='why';key=isSet?'settings':'o:'+String(type==='new'?p.ocn:ocn).trim().toUpperCase();
+    const old=docs.get(key)?.data;
+    if(isSet)after=applySettings(set(),type,p);
+    else if(type==='new'){if(old)no(409,'OCN '+p.ocn+' is already entered.');after=newOrder(p,set())}
+    else{if(!old)no(404,'This order is not there any more.');after=copy(old);if(type!=='pic')apply(after,type,p,set())}
+    if(p.pic)after.img=p.pic}
+  const before=docs.get(key)?.data??null;put(key,after);log.push({seq,key,before,by:me.id});done.set(id,seq);
+  return{...sync(since),entry:seq}}
+function saveUser(b){
+  const phone=String(b.phone).replace(/\D/g,'').slice(-10),u=users.find(u=>u.id===b.id);
+  if(!b.name.trim())no(400,'Type the name.');if(phone.length!==10)no(400,'Type a 10 digit mobile number.');
+  if((!u||b.pin)&&!/^\d{4,6}$/.test(b.pin))no(400,'The PIN must be 4 to 6 digits.');
+  if(users.some(x=>x.phone===phone&&x!==u))no(409,'That phone number already has a login.');
+  if(u===me&&(b.active===false||b.role!==me.role))no(400,'You cannot switch off or change the type of your own login.');
+  const n={name:b.name.trim(),phone,role:b.role,active:b.active===false?0:1};
+  if(u)Object.assign(u,n,b.pin?{pin:b.pin}:{});else users.push({id:users.length+1,...n,pin:b.pin});
+  names();return list()}
+function answer(path,b){
+  if(path==='login'){const u=users.find(u=>u.phone===String(b.phone).replace(/\D/g,'').slice(-10)&&u.pin===b.pin&&u.active);if(!u)no(401,'The phone number or PIN is not right.');me=u;return{user:{id:u.id,name:u.name,role:u.role}}}
+  if(path==='me')return{user:me&&{id:me.id,name:me.name,role:me.role},test:true,setup:false};
+  if(path==='logout'){me=null;return{}}
+  if(!me)no(401,'Please log in again.');
+  if(path.startsWith('state'))return sync(+path.split('=')[1]||0);
+  if(path==='entry')return entry(b);
+  if(path==='users')return b?saveUser(b):list();
+  if(path==='sample'){load(seed());return sync(0)}
+  no(404,'Not found.')}
+window.fetch=async(url,o={})=>{let d,status=200;
+  try{d=answer(String(url).replace('/api/',''),o.body&&JSON.parse(o.body))}catch(e){status=e.status||(e instanceof Bad?400:500);d={error:e.message}}
+  return new Response(JSON.stringify(d),{status})};
+// A row above the app to look at it as any login.
+const bar=document.createElement('div');bar.className='g fx';bar.style.paddingTop='10px';document.body.prepend(bar);
+const names=()=>bar.innerHTML=`<label style="flex:0 1 320px">Preview: see the app as<select id="as">${users.filter(u=>u.active).map(u=>`<option value="${u.id}"></option>`).join('')}</select></label>`,
+ fill=()=>{const s=bar.querySelector('select');[...s.options].forEach(o=>{const u=users.find(u=>u.id==o.value);o.textContent=u.name});if(me)s.value=me.id};
+names();fill();new MutationObserver(fill).observe(bar,{childList:true});
+bar.addEventListener('change',async e=>{e.stopPropagation();const u=users.find(u=>u.id==e.target.value),wait=()=>new Promise(r=>setTimeout(r,20));
+  document.querySelector('[data-a=out]')?.click();for(let i=0;i<50&&!document.querySelector('#lg');i++)await wait();
+  document.querySelector('#l-phone').value=u.phone;document.querySelector('#l-pin').value=u.pin;document.querySelector('#lg button').click()});
+// Some preview windows block forms, so the button sends the form itself.
+document.addEventListener('click',e=>{const b=e.target.closest('form button:not([type=button])');if(b){e.preventDefault();b.form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}});
