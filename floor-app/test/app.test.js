@@ -5,7 +5,7 @@ import {spawn,execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {convert,seed,cutT,exq} from '../public/rules.js';
+import {RO,TM,convert,seed,cutT,exq} from '../public/rules.js';
 
 const dir=mkdtempSync(join(tmpdir(),'floor-')),root=new URL('..',import.meta.url).pathname,port=8799,U=`http://localhost:${port}`;
 const wrangler=join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -231,6 +231,24 @@ test('corrections in a set pack and in every kind of entry',async()=>{
   const o=await get(own,'K1');assert.equal(o.pk[0],9);assert.deepEqual(o.parts.map(p=>p.pk[0]),[18,9]);
   assert.equal((await put(own,'edit','K1',{style:'SET',po:'P9',q:row(12,20)})).status,200);
   assert.deepEqual((await get(own,'K1')).parts.map(p=>p.q[0]),[24,12])});
+
+test('the ERP login sees everything and changes nothing',async()=>{
+  assert.equal((await call(own,'users',{name:'Erp',phone:'9000000031',role:'erp',pin:'5937'})).status,200);
+  const e=await login('9000000031','5937'),was=await get(own,'K1');assert.equal(e.user.role,'erp');
+  assert.deepEqual(await get(e,'K1'),was);assert.ok((await call(e,'history?ocn=K1')).list.length);
+  const u=await call(e,'users');assert.equal(u.status,200);assert.ok(u.users.length>5);assert.ok(!/phone|salt|90000000/.test(JSON.stringify(u.users)));
+  for(const t of ['new','pic','cut','ex','bun','panel','needp','psend','rec','after','feed','out','chk','fin','fixd','irec','irn','pk','size','why','fix','edit','cancel','restore'])
+    assert.equal((await put(e,t,'K1',{part:0,n:[1,0,0,0,0,0,0]})).status,403,t);
+  assert.equal((await call(e,'users',{name:'x',phone:'9000000032',role:'own',pin:'5937'})).status,403);assert.equal((await call(e,'sample',{})).status,403);
+  assert.deepEqual(await get(own,'K1'),was)});
+
+test('the quality manager views every order at every stage, but enters nothing',async()=>{
+  const [,,see,enter]=RO.find(r=>r[0]==='qm');assert.deepEqual(enter,[]);
+  for(const s of [...TM.cut.s,...TM.inw.s,...TM.pack.s,'orders','dash','mail'])assert.ok(see.includes(s),s);
+  for(const s of ['neworder','fix','users','sizes','reasons'])assert.ok(!see.includes(s),s);
+  assert.equal((await call(own,'users',{name:'Q',phone:'9000000033',role:'qm',pin:'5937'})).status,200);const q=await login('9000000033','5937');
+  assert.ok(await get(q,'K1'));assert.equal((await put(q,'chk','K1',{part:0})).status,403);assert.equal((await put(q,'new','',{})).status,403);
+  assert.equal((await call(q,'history?ocn=K1')).status,403);assert.equal((await call(q,'users')).status,403)});
 
 test('the cutting limit is unchanged from the mock-up',()=>{
   const o=convert(seed()).orders[4];assert.equal(exq(o,0),5);assert.equal(o.q[0]+exq(o,0)-cutT(o,0),55)});

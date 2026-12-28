@@ -195,10 +195,12 @@ async function route(req,env){
   const me=await who(env,req);
   if(!post&&path==='me')return json({user:me,test,setup:!me&&!await env.DB.prepare('SELECT 1 FROM users').first()});
   if(!me)throw new Fail(401,'Please log in again.');
-  const owner=()=>{if(!RO.find(r=>r[0]===me.role)?.[3].includes('users'))throw new Fail(403,'Only an owner can do this.')};
+  const role=RO.find(r=>r[0]===me.role),owner=()=>{if(!role?.[3].includes('users'))throw new Fail(403,'Only an owner can do this.')};
   if(!post&&path==='state')return json(await sync(env,Math.max(0,parseInt(url.searchParams.get('since'))||0)));
-  if(!post&&path==='history'){if(!RO.find(r=>r[0]===me.role)?.[3].includes('fix'))throw new Fail(403,'Only an owner can do this.');return json(await past(env,url.searchParams.get('ocn')||''))}
+  if(!post&&path==='history'){if(!role?.[2].includes('fix'))throw new Fail(403,'Your login cannot see this.');return json(await past(env,url.searchParams.get('ocn')||''))}
   if(post&&path==='entry')return entry(env,me,b);
+  // A login that can only view gets the list without the phone numbers.
+  if(!post&&path==='users'&&role?.[2].includes('users')&&!role[3].includes('users'))return json({users:(await listUsers(env)).map(({phone,...u})=>u)});
   if(path==='users'){owner();return post?saveUser(env,req,me,b):json({users:await listUsers(env)})}
   if(post&&path==='sample'){owner();return sample(env,me,b)}
   const pic=!post&&path.match(/^pic\/([0-9a-f]{32})$/);

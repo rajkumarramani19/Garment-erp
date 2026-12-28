@@ -46,8 +46,8 @@ function answer(path,b){
   if(path.startsWith('state'))return sync(+path.split('=')[1]||0);
   if(path.startsWith('history'))return{list:history(rowsOf('o:'+decodeURIComponent(path.split('=')[1]).trim().toUpperCase())).live,gone:gone().map(c=>({ocn:c.before.ocn,style:c.before.style,at:c.at,name:c.name}))};
   if(path==='entry')return entry(b);
-  if(path==='users')return b?saveUser(b):list();
-  if(path==='sample'){load(seed());return sync(0)}
+  if(path==='users'){const r=RO.find(r=>r[0]===me.role)[3].includes('users');if(b&&!r)no(403,'Only an owner can do this.');return b?saveUser(b):r?list():{users:list().users.map(({phone,...u})=>u)}}
+  if(path==='sample'){if(!me.role.startsWith('own'))no(403,'Only an owner can do this.');load(seed());return sync(0)}
   no(404,'Not found.')}
 window.fetch=async(url,o={})=>{let d,status=200;
   try{d=answer(String(url).replace('/api/',''),o.body&&JSON.parse(o.body))}catch(e){status=e.status||(e instanceof Bad?400:500);d={error:e.message}}
