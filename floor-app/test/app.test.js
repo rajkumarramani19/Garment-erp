@@ -103,6 +103,20 @@ test('the PO and the sizes can come after the order: merchandising adds them onc
   const c=await put(cu,'cut','NP1',{part:0,n:n(12)});assert.equal(c.status,200);assert.equal((await put(own,'fix','NP1',{seq:c.entry,p:{n:n(5)}})).status,200);assert.equal(cutT((await get(own,'NP1')).parts[0],0),5);
   assert.equal((await N('NP2',{later:true})).status,200);assert.equal((await put(own,'late','NP2',{po:'5',q:n(10),qty:10})).status,200);assert.equal((await put(cu,'cut','NP2',{n:n(10)})).status,200)});
 
+test('colours: on a new order, for each garment of a set, added once later, then changed only by an owner',async()=>{
+  const n=a=>[a,0,0,0,0,0,0],N=(ocn,col,more)=>put(own,'new','',{style:ocn,ocn,po:'1',g:'Baby boys',qty:10,q:n(10),col,...more}),G=[{name:'Top',each:1},{name:'Pant',each:2}];
+  assert.match((await N('CL1',[{n:'Red',q:4},{n:'Blue',q:5}])).error,/add up to 10/);assert.match((await N('CL1',[{n:'Red',q:4},{n:'Blue',q:''}])).error,/add up to 10/);assert.match((await N('CL1',[{n:'Red',q:5},{n:'red ',q:5}])).error,/twice/);assert.match((await N('CL1',[{n:' ',q:5}])).error,/name of each colour/);
+  assert.equal((await N('CL1',[{n:'Red',q:4},{n:'Blue',q:6}])).status,200);assert.deepEqual((await get(own,'CL1')).col,[{n:'Red',q:4},{n:'Blue',q:6}]);
+  assert.match((await put(own,'late','CL1',{col:[{n:'Green',q:''}]})).error,/colours already/);
+  assert.match((await put(own,'edit','CL1',{style:'CL1',po:'1',q:n(12),col:[{n:'Red',q:4},{n:'Blue',q:6}]})).error,/add up to 12/);
+  assert.equal((await put(own,'edit','CL1',{style:'CL1',po:'1',q:n(12),col:[{n:'Red',q:4},{n:'Blue',q:8}]})).status,200);assert.equal((await get(own,'CL1')).col[1].q,8);
+  assert.equal((await put(own,'edit','CL1',{style:'CL1',po:'1',q:n(12)})).status,200);assert.equal((await get(own,'CL1')).col.length,2);
+  assert.match((await N('CL2',[{n:'Red',q:'',g:2}],{parts:G})).error,/garment of Red/);assert.match((await N('CL2',[{n:'Red',q:'',g:0},{n:'Red',q:10,g:1},{n:'Blue',q:9,g:1}],{parts:G})).error,/Pant: .*add up to 20/);
+  assert.equal((await N('CL2',[{n:'Red',q:'',g:0},{n:'Red',q:10,g:1},{n:'Blue',q:10,g:1}],{parts:G})).status,200);assert.equal((await get(own,'CL2')).col.length,3);
+  assert.equal((await N('CL3',undefined,{later:true,q:n(0)})).status,200);assert.equal((await get(own,'CL3')).col,undefined);assert.equal((await put(cu,'late','CL3',{col:[{n:'Red',q:''}]})).status,403);
+  assert.equal((await put(own,'late','CL3',{col:[{n:'Red',q:''},{n:'Blue',q:''}]})).status,200);assert.equal((await put(own,'late','CL3',{q:n(12),qty:12,col:[{n:'Red',q:5},{n:'Blue',q:7}]})).status,200);
+  const c=await put(cu,'cut','CL3',{n:n(12)});assert.equal(c.status,200);assert.equal((await put(own,'fix','CL3',{seq:c.entry,p:{n:n(3)}})).status,200);const o=await get(own,'CL3');assert.equal(cutT(o,0),3);assert.equal(o.col[1].q,7)});
+
 test('two people cutting at the same moment cannot pass the limit',async()=>{
   const R=await Promise.all(Array.from({length:8},(_,i)=>put(i%2?cu:cu2,'cut','T1',{n:[0,5,0,0,0,0,0]})));
   const ok=R.filter(r=>r.status===200).length,o=await get(cu,'T1');

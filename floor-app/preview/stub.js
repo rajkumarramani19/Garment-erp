@@ -11,7 +11,7 @@ function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);not
 // Two pants to try the panel check on: a plain one with 4 panels, and cut and sew with 3 in the front alone.
 function pant(k){const set=settings(),q=[50,100,150,100,50,0,0],o=newOrder({style:'SC-10'+k,ocn:'210'+k,po:'450'+k,g:'Younger boys',qty:450,q,work:'no'},set);o.n+=1e6+k;return o}
 // An order that is confirmed, but its PO and sizes have not come yet.
-function wait(){const o=newOrder({style:'SC-110',ocn:'2110',po:'',g:'Older girls',qty:1200,later:true,q:settings().sizes.Older.map(()=>0),work:'no'},settings());o.n=1;return o}
+function wait(){const o=newOrder({style:'SC-110',ocn:'2110',po:'',g:'Older girls',qty:1200,later:true,col:[{n:'Navy',q:700},{n:'Pink',q:500}],q:settings().sizes.Older.map(()=>0),work:'no'},settings());o.n=1;return o}
 // Entries by the teams, so that their Saved entries lists have something to change.
 function teams(){const was=me,d=today();let n=0;const go=(role,ocn,type,p)=>{me=users.find(u=>u.role===role);entry({id:'pre'+seq+'-'+n++,type,ocn,p,since:0})},c=(t,p)=>go('cu','2108',t,p),z7=(...a)=>[...a,...Array(7-a.length).fill(0)];
   c('bun',{v:50});c('cut',{n:z7(50,100,100)});c('cut',{n:z7(0,0,50,100,50)});c('pan',{v:['Front left','Front right','Back left','Back right']});c('bchk',{d,i:0,j:0,n:50,s:[0,0,0,0]});c('bchk',{d,i:1,j:0,n:50,s:[0,1,0,0]});
