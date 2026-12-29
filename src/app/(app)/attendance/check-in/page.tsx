@@ -55,9 +55,9 @@ export default async function CheckinSetupPage() {
           </div>
           <div>
             <label className="label" htmlFor="radius_m">
-              Allowed distance (m)
+              Allowed distance (10 to 50 m)
             </label>
-            <input className="input" id="radius_m" name="radius_m" type="number" min={20} max={5000} defaultValue={100} required />
+            <input className="input" id="radius_m" name="radius_m" type="number" min={10} max={50} defaultValue={50} required />
           </div>
           <LocationFields />
           <div className="sm:col-span-4">

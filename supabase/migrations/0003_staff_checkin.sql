@@ -13,7 +13,7 @@ create table if not exists public.work_locations (
   name text not null,
   latitude double precision not null check (latitude between -90 and 90),
   longitude double precision not null check (longitude between -180 and 180),
-  radius_m integer not null default 100 check (radius_m between 20 and 5000),
+  radius_m integer not null default 50 check (radius_m between 10 and 50),
   qr_token uuid not null default gen_random_uuid() unique,
   created_at timestamptz not null default now()
 );

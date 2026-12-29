@@ -7,8 +7,8 @@ export const CHECKIN_MODES: { value: CheckinMode; label: string }[] = [
   { value: "gps_and_qr", label: "Both GPS and QR code (strictest)" },
 ];
 
-/** Readings vaguer than this can't tell the factory from the next street. */
-const MAX_ACCURACY_M = 200;
+/** Readings vaguer than the largest allowed distance (50 m) can't show that someone is at the gate. */
+const MAX_ACCURACY_M = 50;
 
 export interface GpsReading {
   latitude: number;
