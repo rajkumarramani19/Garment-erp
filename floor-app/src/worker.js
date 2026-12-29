@@ -1,4 +1,4 @@
-import {Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {undoes,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
@@ -128,7 +128,7 @@ async function entry(env,me,b){
     let c,extra=[];
     if(type==='undo'){
       const e=await env.DB.prepare('SELECT * FROM entries WHERE seq=?').bind(p.seq|0).first();
-      if(!e||e.user_id!==me.id||e.type==='undo'||e.type==='sample'||e.at<Date.now()-6e5||!(e.type==='fix'?mender(me.role):may(me.role,e.type,JSON.parse(e.payload))))throw new Fail(409,'This entry cannot be undone now.');
+      if(!e||e.user_id!==me.id||e.type==='undo'||e.type==='sample'||e.at<Date.now()-6e5||!(e.type==='fix'?mender(me.role):undoes(me.role,e.type,JSON.parse(e.payload))))throw new Fail(409,'This entry cannot be undone now.');
       const d=await getDoc(env,e.doc);
       if(d.ver!==e.ver)throw new Fail(409,'Not undone. Someone has made another entry on this order since.');
       c={key:e.doc,ver:d.ver,before:d.text,after:e.before,payload:{seq:e.seq}};

@@ -1,6 +1,6 @@
 // Stands in for the server in the one-file preview. It uses the real rules, but
 // everything stays in this one browser. Never used by the real app.
-import {today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {undoes,today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {shape} from '../src/jira.js';
 import {jiraSample} from './jira-sample.js';
 const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+i),role:r[0],active:1,pin:PIN}));
@@ -30,7 +30,7 @@ const list=()=>({users:users.map(({pin,...u})=>({...u}))});
 function entry({id,type,ocn,p,since}){
   if(done.has(id))return{...sync(since),entry:done.get(id)};
   const set=()=>copy(docs.get('settings')?.data||settings());let key,after;
-  if(type==='undo'){const e=log.find(e=>e.seq===p.seq);if(!e||e.by!==me.id||docs.get(e.key).seq!==e.seq)no(409,'This entry cannot be undone now.');key=e.key;after=e.before}
+  if(type==='undo'){const e=log.find(e=>e.seq===p.seq);if(!e||e.by!==me.id||docs.get(e.key).seq!==e.seq||!(e.type==='fix'?mender(me.role):undoes(me.role,e.type,e.p)))no(409,'This entry cannot be undone now.');key=e.key;after=e.before}
   else{
     if(!(type==='fix'?mender(me.role):may(me.role,type,p)))no(403,'Your login can view this screen, but not enter.');
     const isSet=type==='size'||type==='why';key=isSet?'settings':'o:'+String(type==='new'?p.ocn:ocn).trim().toUpperCase();

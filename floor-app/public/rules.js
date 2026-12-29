@@ -6,7 +6,7 @@ export const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 export const ago=n=>new Date(Date.now()+5.5*3600e3-n*864e5).toISOString().slice(0,10),today=()=>ago(0);
 const GC={'Baby boys':'#bfe3f5','Baby girls':'#f9cfe0','Younger boys':'#cbe9be','Younger girls':'#fbe3a0','Older boys':'#cbcff6','Older girls':'#f7c6a0'},GN=Object.keys(GC),fam=g=>g.split(' ')[0];
 const yr=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i+' to '+(i+1)+' years');return r};
-const TM={cut:{n:'Cutting',c:'--cut',s:['cut','days','stick','panel','print','after']},inw:{n:'Inward and outward',c:'--inw',s:['feed','out','check']},pack:{n:'Packing',c:'--pack',s:['final','iron','pack','carton']},own:{n:'Reports',c:'--own',s:['dash','mail']},plan:{n:'Planning',c:'--own',s:['psum','pord','ptime','pboard']}};
+const TM={cut:{n:'Cutting',c:'--cut',s:['cut','days','stick','panel','print','after']},inw:{n:'Inward and outward',c:'--inw',s:['feed','out','check']},pack:{n:'Packing',c:'--pack',s:['final','iron','pack','carton']},own:{n:'Reports',c:'--own',s:['dash','mail']},plan:{n:'TNA',c:'--own',s:['psum','pord','ptime','pboard']}};
 const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing or embroidery',print:'Printing or embroidery',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',carton:'Cartons and stickers',dash:'Dashboard',mail:'Morning email',psum:'Plan summary',pord:'Order details',ptime:'Timeline',pboard:'Board',fabric:'Fabric program',sizes:'Sizes',reasons:'Rejection reasons',fix:'Corrections',users:'Users and logins'};
 const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
 const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash',...TM.plan.s,'fabric'],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders',...A,...B,...C,'dash','mail',...TM.plan.s],['carton']],['ac','Accounts team',['dash','carton'],[]],['me','Merchandising team',['orders','neworder','pack','carton','dash',...TM.plan.s,'fabric'],['orders','neworder','carton']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C],['erp','ERP login',ALL.filter(x=>x!=='neworder'),[]],['fab','Fabric manager',['orders','dash',...TM.plan.s,'fabric'],['fabric']]];
@@ -104,8 +104,12 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',fab:'fabric',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
-export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+// A saved fabric program is changed, and a change is approved, only by Raj: the login type Owner 1.
+const RAJ=['famd','fyes','fno'];
+// Taking back the first saving would open the program again without approval.
+export const undoes=(role,type,p)=>may(role,type==='fab'?'famd':type,p);
+export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))&&(!RAJ.includes(type)||role==='own')};
 // The cutting and finishing teams change their own saved quantities on these pages. Everything else is corrected by an owner.
 const MEND=['cut','final','iron','pack'];
 export const mender=role=>may(role,'fix')||MEND.some(s=>RO.find(r=>r[0]===role)?.[3].includes(s)),
@@ -265,7 +269,17 @@ const fabBase=(o,c)=>sum(o.q)*(o.parts&&o.parts[c.g]?o.parts[c.g].each:1);
 function fabSum(o,x){const roll=+x.roll||0,C=x.C.map(c=>{const q=c.q===''?fabBase(o,c):+c.q;return{q,R:c.R.map(r=>{const qa=q*(1+(+r.a||0)/100),kg=qa*(+r.k||0),kw=kg*(1+(+r.w||0)/100);return{...r,qa,kg,kw,tot:kw+(+r.s||0)}})}});
   const L=C.flatMap((c,i)=>x.F.map((_,f)=>{const R=c.R.filter(r=>r.f===f),req=sum(R.map(r=>r.tot)),own=x.C[i].o[f],ord=own===''||own==null?req:+own;return R.length&&{c:i,f,req,ord,rolls:roll?Math.ceil(ord/roll-1e-9):0}}).filter(Boolean));
   return{C,L,req:sum(L.map(l=>l.req)),ord:sum(L.map(l=>l.ord)),rolls:sum(L.map(l=>l.rolls))}}
-CT.fab=(o,p)=>{const x=p.x,list=(a,max)=>Array.isArray(a)&&a.length>0&&a.length<=max&&a.every(v=>v&&typeof v==='object');
+// The first saving (fab) counts at once. After that a change is asked for (fask) and waits in o.fab.ask, with its number m and the
+// reason why, until Raj approves it (fyes) or not (fno). Raj can also change the program directly (famd). The saved sheet stays until then.
+CT.fab=(o,p)=>{if(o.fab)throw new Bad('This fabric program is already saved. A change needs approval.');o.fab=program(o,p)};
+const saved=o=>{if(!o.fab)throw new Bad('There is no fabric program yet.');return o.fab};
+const asked=(o,p)=>{const a=saved(o).ask;if(!a||a.m!==p.m)throw new Bad('This change is not waiting any more, or it was changed. Look at it again.');return a};
+CT.famd=(o,p)=>{if(saved(o).ask)throw new Bad('A change is waiting. Approve it or not first.');const m=o.fab.m;o.fab={...program(o,p),...(m?{m}:{})}};
+CT.fask=(o,p)=>{const F=saved(o),{n,...x}=program(o,p),m=(F.m||0)+1;if(same(x,F))throw new Bad('Nothing is changed yet.');delete F.no;F.m=m;F.ask={...x,m,why:some(p.why,200),d:now()}};
+CT.fyes=(o,p)=>{const{m,why,d,...x}=asked(o,p);o.fab={...x,n:o.fab.n+1,m}};
+CT.fno=(o,p)=>{asked(o,p);o.fab.no={why:some(p.why,200),d:now()};delete o.fab.ask};
+const same=(a,b)=>['nm','roll','F','C'].every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]));
+function program(o,p){const x=p.x,list=(a,max)=>Array.isArray(a)&&a.length>0&&a.length<=max&&a.every(v=>v&&typeof v==='object');
   if(!x||!list(x.F,10)||!list(x.C,20)||!x.C.every(c=>list(c.R,20)&&Array.isArray(c.o)))throw new Bad('The fabric program needs a fabric, a colour and a part.');
   if((o.fab?o.fab.n:0)!==x.n)throw new Bad('Someone else saved this fabric program just now. Open the page again and look at it first.');
   const num=(v,what,max,empty)=>{if(v===''||v==null){if(empty)return'';throw new Bad(`Type the ${what}.`)}if(!['number','string'].includes(typeof v)||!/^\d*\.?\d+$|^\d+\.$/.test(String(v)))throw new Bad(`The ${what} is not a number.`);if(+v>max)throw new Bad(`The ${what} can be ${max} at most.`);return+v};
@@ -274,7 +288,7 @@ CT.fab=(o,p)=>{const x=p.x,list=(a,max)=>Array.isArray(a)&&a.length>0&&a.length<
     return{n,g:o.parts?c.g:null,q,R:c.R.map(r=>{const p=text(r.p,`part name in ${n}`,30),at=` of ${p}, ${n}`;if(!int(r.f)||!F[r.f])throw new Bad(`Choose the fabric${at}.`);const k=num(r.k,'consumption'+at,20);if(!k)throw new Bad(`Type the consumption${at}.`);
       return{p,f:r.f,a:num(r.a,'allowance'+at,50,true)||0,k,w:num(r.w,'wastage'+at,50,true)||0,s:num(r.s,'sample weight'+at,1000,true)||''}}),o:F.map((_,f)=>num(c.o[f],`order weight of ${n}`,MAX,true))}});
   const roll=num(x.roll,'weight of one roll',1000);if(!roll)throw new Bad('Type the weight of one roll.');
-  o.fab={nm:some(x.nm,80),roll,F,C,n:x.n+1}};
+  return{nm:some(x.nm,80),roll,F,C,n:x.n+1}}
 
 // The owner changes the details of an order. The cutting limit stays as it is, so
 // the new quantity plus the excess must still cover what is already cut.
@@ -292,7 +306,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with
