@@ -7,7 +7,9 @@ const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+
 let docs=new Map(),seq=0,me=users[0],done=new Map(),log=[];
 const copy=x=>JSON.parse(JSON.stringify(x)),put=(key,data)=>docs.set(key,{key,data,seq:++seq});
 const note=(key,type,p,before)=>log.push({seq,ver:seq,key,type,p:copy(p),before,by:me?.id,name:me?.name,at:Date.now()});
-function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant(9),pant(8));S.orders.push(wait());put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)});teams()}
+function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant(9),pant(8));S.orders.push(wait());
+  // Invented delivery dates and prices, only to show the Order in hand dashboard. The real app has neither yet.
+  Object.entries({2101:['2027-01-08',210],2102:['2027-01-20',285],2103:['2027-01-28',240],2106:['2027-02-10',460],2107:['2027-02-18',520],2104:['2027-02-25',265],2108:['2027-03-12',310],2109:['2027-03-12',335],2105:['2027-04-15',295],2110:['2027-05-20',320]}).forEach(([k,[d,p]])=>{const o=S.orders.find(o=>o.ocn===k);if(o){o.ship=d;o.price=p}});put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)});teams()}
 // Two pants to try the panel check on: a plain one with 4 panels, and cut and sew with 3 in the front alone.
 function pant(k){const set=settings(),q=[50,100,150,100,50,0,0],o=newOrder({style:'SC-10'+k,ocn:'210'+k,po:'450'+k,g:'Younger boys',qty:450,q,work:'no'},set);o.n+=1e6+k;return o}
 // An order that is confirmed, but its PO and sizes have not come yet.

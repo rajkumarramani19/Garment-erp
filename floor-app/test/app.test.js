@@ -117,6 +117,8 @@ test('colours: on a new order, for each garment of a set, added once later, then
   assert.equal((await put(own,'late','CL3',{col:[{n:'Red',q:''},{n:'Blue',q:''}]})).status,200);assert.equal((await put(own,'late','CL3',{q:n(12),qty:12,col:[{n:'Red',q:5},{n:'Blue',q:7}]})).status,200);
   const c=await put(cu,'cut','CL3',{n:n(12)});assert.equal(c.status,200);assert.equal((await put(own,'fix','CL3',{seq:c.entry,p:{n:n(3)}})).status,200);const o=await get(own,'CL3');assert.equal(cutT(o,0),3);assert.equal(o.col[1].q,7)});
 
+test('the Order in hand dashboard is for owners and the ERP login',()=>{for(const [r,,see] of RO)assert.equal(see.includes('hand'),['own','own2','erp'].includes(r),r)});
+
 test('two people cutting at the same moment cannot pass the limit',async()=>{
   const R=await Promise.all(Array.from({length:8},(_,i)=>put(i%2?cu:cu2,'cut','T1',{n:[0,5,0,0,0,0,0]})));
   const ok=R.filter(r=>r.status===200).length,o=await get(cu,'T1');
