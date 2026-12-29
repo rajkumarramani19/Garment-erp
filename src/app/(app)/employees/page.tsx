@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { saveEmployee } from "./actions";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { resetStaffLogin, saveEmployee } from "./actions";
 
 export default async function EmployeesPage({
   searchParams,
@@ -11,11 +12,19 @@ export default async function EmployeesPage({
   const params = await searchParams;
   const supabase = await createClient();
   const { data: employees, error } = await supabase.from("employees").select("*").order("code");
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: logins } = user
+    ? await createAdminClient().from("staff_logins").select("employee_id")
+    : { data: null };
+  const hasLogin = new Set(logins?.map((l) => l.employee_id));
   const editing = employees?.find((e) => e.id === params.edit);
 
   const fields = [
     { name: "code", label: "Employee code", type: "text", value: editing?.code, required: true },
     { name: "name", label: "Name", type: "text", value: editing?.name, required: true },
+    { name: "phone", label: "Phone (for check-in login)", type: "tel", value: editing?.phone ?? "" },
     { name: "department", label: "Department", type: "text", value: editing?.department, required: true },
     { name: "designation", label: "Designation", type: "text", value: editing?.designation, required: true },
     { name: "monthly_salary", label: "Monthly salary", type: "number", value: editing?.monthly_salary, required: true },
@@ -74,6 +83,8 @@ export default async function EmployeesPage({
             <tr>
               <th>Code</th>
               <th>Name</th>
+              <th>Phone</th>
+              <th>Check-in login</th>
               <th>Department</th>
               <th>Designation</th>
               <th>Salary</th>
@@ -86,6 +97,20 @@ export default async function EmployeesPage({
               <tr key={e.id}>
                 <td>{e.code}</td>
                 <td>{e.name}</td>
+                <td>{e.phone ?? "-"}</td>
+                <td>
+                  {hasLogin.has(e.id) ? (
+                    <form action={resetStaffLogin.bind(null, e.id)}>
+                      <button type="submit" className="text-brand-600 hover:underline">
+                        Reset password
+                      </button>
+                    </form>
+                  ) : e.phone ? (
+                    "Not set up yet"
+                  ) : (
+                    "Needs phone"
+                  )}
+                </td>
                 <td>{e.department}</td>
                 <td>{e.designation}</td>
                 <td>{formatCurrency(e.monthly_salary)}</td>
@@ -99,7 +124,7 @@ export default async function EmployeesPage({
             ))}
             {employees?.length === 0 && (
               <tr>
-                <td colSpan={7} className="py-4 text-center text-slate-400">
+                <td colSpan={9} className="py-4 text-center text-slate-400">
                   No employees yet.
                 </td>
               </tr>

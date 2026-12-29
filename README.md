@@ -25,6 +25,24 @@ Editable under Attendance → Shift & holidays:
 - Late amount = salary / 30 days / 12 hours / 60 x late minutes. Only the final amount is rounded.
 - The late report uses each employee's current salary, including for past months.
 
+### Salary
+
+Reports → Salary works out each month from the monthly salary entered under Employees; staff see only their own at `/checkin/salary`.
+
+- One day's pay = salary / 30. Each absent day (and unpaid holiday) takes off one day, a half day takes off half. Weekly offs and paid holidays are paid.
+- The late deduction from the late hours report is then taken off.
+- Someone who joined or left mid-month is paid for their days only. The current month is an estimate until it ends.
+- Days with only one punch count as absent; the report shows how many so they can be corrected before paying.
+
+### Staff check-in
+
+Staff open `/checkin` on their phone and tap Check in / Check out; times go straight into the daily attendance.
+
+- **Admin registers first.** Add the employee with their phone number under Employees. Only then can they create a login at `/checkin` with that phone number, their registered name and a password they choose. "Reset password" there removes the login so they can set it again.
+- **GPS or QR** is chosen under Attendance → GPS & QR check-in: GPS, QR, either, or both together. Add each work location there and print its QR code.
+- Phones share GPS only on `https` sites. A fake-GPS app can defeat GPS and a photo of the QR code can defeat QR; "both together" is the strictest option.
+- Staff are not Supabase users, because every Supabase user can read all data, including salaries. For the same reason, turn off public sign-ups in Supabase (Authentication → Sign In / Providers).
+
 ## Tech stack
 
 - Next.js 14 (App Router, Server Actions)
@@ -35,7 +53,7 @@ Editable under Attendance → Shift & holidays:
 ## Local setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `supabase/migrations/0002_attendance.sql`. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
+2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql` and `0003_staff_checkin.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
 3. **Create your login user**: Supabase Dashboard → Authentication → Users → Add user (email + password). This app uses a single login for now; the `profiles.role` column exists so supervisor/accounts/admin roles can be layered on later without a schema rebuild.
 4. **Copy environment variables**:
    ```bash
@@ -59,7 +77,7 @@ Editable under Attendance → Shift & holidays:
    |---|---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase Project Settings → API |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase Project Settings → API |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase Project Settings → API. Server-only, used by the daily TNA late-check cron job. |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase Project Settings → API. Server-only, used by the daily TNA late-check cron job and staff check-in. |
    | `WHATSAPP_ACCESS_TOKEN` | Optional | From your WhatsApp Business Cloud API app. Leave unset to skip WhatsApp sends (they're logged as "skipped" instead of failing). |
    | `WHATSAPP_PHONE_NUMBER_ID` | Optional | WhatsApp Cloud API phone number ID. |
    | `WHATSAPP_ALERT_TO_NUMBER` | Optional | The number (with country code, no `+`) that should receive alerts — i.e. your own number. |

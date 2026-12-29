@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { href: "/employees", label: "Employees" },
   { href: "/reports/attendance", label: "Monthly Attendance" },
   { href: "/reports/late", label: "Late Hours" },
+  { href: "/reports/salary", label: "Salary" },
 ];
 
 export function Sidebar() {

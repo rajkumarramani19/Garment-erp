@@ -9,6 +9,7 @@ function revalidateReports() {
   revalidatePath("/attendance/settings");
   revalidatePath("/reports/attendance");
   revalidatePath("/reports/late");
+  revalidatePath("/reports/salary");
 }
 
 export async function saveAttendance(formData: FormData) {

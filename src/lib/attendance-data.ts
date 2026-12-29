@@ -1,4 +1,5 @@
 import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { AttendanceRow } from "@/lib/database.types";
 import { isEmployedInMonth, monthDates, summarizeMonth, todayInIndia } from "@/lib/attendance";
@@ -12,9 +13,20 @@ export async function getAttendanceSettings() {
   return data;
 }
 
-/** Everything both monthly reports need: each employee with their computed month. */
+/** Everything the monthly reports need: each employee with their computed month. */
 export async function getMonthReport(month: string) {
-  const supabase = await createClient();
+  return buildMonthReport(await createClient(), month);
+}
+
+/** One employee's month for their own phone screen. The caller must pass the signed-in staff member's id. */
+export async function getStaffMonth(month: string, employeeId: string) {
+  const { settings, rows } = await buildMonthReport(createAdminClient(), month, employeeId);
+  return { settings, row: rows[0] };
+}
+
+type Db = ReturnType<typeof createAdminClient>;
+
+async function buildMonthReport(supabase: Db, month: string, employeeId?: string) {
   const dates = monthDates(month);
   const from = dates[0];
   const to = dates[dates.length - 1];
@@ -23,11 +35,9 @@ export async function getMonthReport(month: string) {
   async function fetchPunches() {
     const rows: AttendanceRow[] = [];
     for (let start = 0; ; start += PAGE_SIZE) {
-      const { data, error } = await supabase
-        .from("attendance")
-        .select("*")
-        .gte("work_date", from)
-        .lte("work_date", to)
+      let query = supabase.from("attendance").select("*").gte("work_date", from).lte("work_date", to);
+      if (employeeId) query = query.eq("employee_id", employeeId);
+      const { data, error } = await query
         .order("id")
         .range(start, start + PAGE_SIZE - 1);
       if (error) throw new Error(error.message);
@@ -36,12 +46,14 @@ export async function getMonthReport(month: string) {
     }
   }
 
+  const allEmployees = supabase.from("employees").select("*");
   const [settings, employees, holidays, punches] = await Promise.all([
-    getAttendanceSettings(),
-    supabase.from("employees").select("*").order("code"),
+    supabase.from("attendance_settings").select("*").eq("id", 1).single(),
+    (employeeId ? allEmployees.eq("id", employeeId) : allEmployees).order("code"),
     supabase.from("holidays").select("*").gte("holiday_date", from).lte("holiday_date", to),
     fetchPunches(),
   ]);
+  if (settings.error) throw new Error(settings.error.message);
   if (employees.error) throw new Error(employees.error.message);
   if (holidays.error) throw new Error(holidays.error.message);
 
@@ -62,10 +74,10 @@ export async function getMonthReport(month: string) {
         employee,
         punchesByEmployee.get(employee.id) ?? [],
         holidays.data,
-        settings,
+        settings.data,
         today
       ),
     }));
 
-  return { settings, from, to, rows };
+  return { settings: settings.data, from, to, rows };
 }

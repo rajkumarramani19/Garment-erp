@@ -8,21 +8,35 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const date = isValidDate(params.date) ? params.date : todayInIndia();
   const supabase = await createClient();
 
-  const [employees, attendance] = await Promise.all([
+  const [employees, attendance, punches] = await Promise.all([
     supabase.from("employees").select("*").order("code"),
     supabase.from("attendance").select("*").eq("work_date", date),
+    supabase.from("attendance_punches").select("*").eq("work_date", date).order("punched_at"),
   ]);
-  const error = employees.error ?? attendance.error;
+  const error = employees.error ?? attendance.error ?? punches.error;
   const staff = (employees.data ?? []).filter((e) => isEmployedOn(e, date));
   const byEmployee = new Map((attendance.data ?? []).map((a) => [a.employee_id, a]));
+
+  // later punches overwrite earlier ones, matching the saved out time
+  const punchNote = new Map(
+    (punches.data ?? []).map((p) => [
+      `${p.employee_id}-${p.kind}`,
+      `${p.method === "gps_and_qr" ? "GPS + QR" : p.method.toUpperCase()}, ${p.location_name}${p.distance_m === null ? "" : `, ${p.distance_m} m`}`,
+    ])
+  );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Daily attendance</h1>
-        <Link href="/attendance/settings" className="btn-secondary">
-          Shift & holidays
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/attendance/check-in" className="btn-secondary">
+            GPS & QR check-in
+          </Link>
+          <Link href="/attendance/settings" className="btn-secondary">
+            Shift & holidays
+          </Link>
+        </div>
       </div>
 
       <form className="flex items-end gap-3">
@@ -73,6 +87,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                           defaultValue={login}
                           aria-label={`${e.name} in time`}
                         />
+                        <p className="mt-1 text-xs text-slate-500">{punchNote.get(`${e.id}-in`)}</p>
                       </td>
                       <td>
                         <input
@@ -82,6 +97,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                           defaultValue={logout}
                           aria-label={`${e.name} out time`}
                         />
+                        <p className="mt-1 text-xs text-slate-500">{punchNote.get(`${e.id}-out`)}</p>
                       </td>
                     </tr>
                   );

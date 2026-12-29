@@ -1,5 +1,7 @@
 import type { OrderStatus, ProductionStage, ApprovalStatus, TnaMilestone } from "./constants";
 
+export type CheckinMode = "gps" | "qr" | "gps_or_qr" | "gps_and_qr";
+
 export interface Database {
   public: {
     Tables: {
@@ -210,6 +212,7 @@ export interface Database {
           department: string;
           designation: string;
           gender: "MALE" | "FEMALE" | "OTHER";
+          phone: string | null;
           monthly_salary: number;
           joined_on: string | null;
           left_on: string | null;
@@ -268,9 +271,78 @@ export interface Database {
           weekly_off_day: number;
           salary_days: number;
           salary_hours_per_day: number;
+          checkin_mode: CheckinMode;
         };
         Insert: Partial<Database["public"]["Tables"]["attendance_settings"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["attendance_settings"]["Row"]>;
+        Relationships: [];
+      };
+      work_locations: {
+        Row: {
+          id: string;
+          name: string;
+          latitude: number;
+          longitude: number;
+          radius_m: number;
+          qr_token: string;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["work_locations"]["Row"]> & {
+          name: string;
+          latitude: number;
+          longitude: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["work_locations"]["Row"]>;
+        Relationships: [];
+      };
+      staff_logins: {
+        Row: {
+          employee_id: string;
+          password_hash: string;
+          failed_attempts: number;
+          locked_until: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["staff_logins"]["Row"]> & {
+          employee_id: string;
+          password_hash: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["staff_logins"]["Row"]>;
+        Relationships: [];
+      };
+      staff_sessions: {
+        Row: {
+          token_hash: string;
+          employee_id: string;
+          expires_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["staff_sessions"]["Row"]> & {
+          token_hash: string;
+          employee_id: string;
+          expires_at: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["staff_sessions"]["Row"]>;
+        Relationships: [];
+      };
+      attendance_punches: {
+        Row: {
+          id: string;
+          employee_id: string;
+          work_date: string;
+          kind: "in" | "out";
+          method: "gps" | "qr" | "gps_and_qr";
+          location_name: string;
+          distance_m: number | null;
+          punched_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["attendance_punches"]["Row"]> & {
+          employee_id: string;
+          work_date: string;
+          kind: "in" | "out";
+          method: "gps" | "qr" | "gps_and_qr";
+          location_name: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["attendance_punches"]["Row"]>;
         Relationships: [];
       };
     };
@@ -328,3 +400,4 @@ export type Employee = Database["public"]["Tables"]["employees"]["Row"];
 export type AttendanceRow = Database["public"]["Tables"]["attendance"]["Row"];
 export type Holiday = Database["public"]["Tables"]["holidays"]["Row"];
 export type AttendanceSettings = Database["public"]["Tables"]["attendance_settings"]["Row"];
+export type WorkLocation = Database["public"]["Tables"]["work_locations"]["Row"];

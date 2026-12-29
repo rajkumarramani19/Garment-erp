@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizePhone } from "@/lib/checkin";
 import type { Employee } from "@/lib/database.types";
 
 export async function saveEmployee(formData: FormData) {
@@ -10,7 +12,14 @@ export async function saveEmployee(formData: FormData) {
   const text = (key: string) => String(formData.get(key) ?? "").trim();
   const id = text("id");
 
+  const fail = (message: string): never =>
+    redirect(`/employees?${new URLSearchParams({ ...(id && { edit: id }), error: message })}`);
+
+  const phone = text("phone") ? normalizePhone(text("phone")) : null;
+  if (text("phone") && !phone) fail("Enter a 10-digit mobile number.");
+
   const values = {
+    phone,
     code: text("code"),
     name: text("name"),
     department: text("department"),
@@ -26,13 +35,27 @@ export async function saveEmployee(formData: FormData) {
     : await supabase.from("employees").insert(values);
 
   if (error) {
-    const message = error.code === "23505" ? `Employee code ${values.code} is already used.` : error.message;
-    redirect(`/employees?${new URLSearchParams({ ...(id && { edit: id }), error: message })}`);
+    if (error.code !== "23505") fail(error.message);
+    fail(error.message.includes("phone") ? "That phone number belongs to another employee." : `Employee code ${values.code} is already used.`);
   }
 
   revalidatePath("/employees");
   revalidatePath("/attendance");
   revalidatePath("/reports/attendance");
   revalidatePath("/reports/late");
+  revalidatePath("/reports/salary");
   redirect("/employees");
+}
+
+/** Removes the login, signing the person out; they can then set a new password from the check-in page. */
+export async function resetStaffLogin(employeeId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not signed in");
+
+  const { error } = await createAdminClient().from("staff_logins").delete().eq("employee_id", employeeId);
+  if (error) throw new Error(error.message);
+  revalidatePath("/employees");
 }

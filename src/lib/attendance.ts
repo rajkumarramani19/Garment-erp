@@ -22,11 +22,25 @@ export interface MonthSummary {
   present: number;
   absent: number;
   lateMinutes: number;
+  /** days marked absent only because one of the two punches is missing */
+  missingPunch: number;
+  unpaidHolidays: number;
+  notEmployed: number;
 }
 
 /** Today's date at the factory, whatever timezone the server runs in. */
 export function todayInIndia(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+}
+
+/** Current factory clock time as HH:MM. */
+export function timeInIndia(): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
 }
 
 export function isValidDate(value: string | undefined): value is string {
@@ -138,6 +152,9 @@ export function summarizeMonth(
     present: count("X") + count("/") / 2,
     absent: count("A") + count("/") / 2,
     lateMinutes: days.reduce((sum, d) => sum + d.lateMinutes, 0),
+    missingPunch: days.filter((d) => d.remark === "A" && !!d.login !== !!d.logout).length,
+    unpaidHolidays: count("HOP"),
+    notEmployed: count("-"),
   };
 }
 
@@ -150,4 +167,24 @@ export function lateDeduction(
   const perHour = perDay / settings.salary_hours_per_day;
   const perMinute = perHour / 60;
   return { perDay, perHour, perMinute, amount: perMinute * lateMinutes };
+}
+
+/**
+ * Month's pay: full salary less a day's pay per absent day / unpaid holiday, less the late deduction.
+ * Weekly offs and paid holidays are paid. Someone who joined or left mid-month is paid for their days only.
+ */
+export function calculateSalary(
+  monthlySalary: number,
+  summary: MonthSummary,
+  settings: Pick<AttendanceSettings, "salary_days" | "salary_hours_per_day">
+) {
+  const { perDay, amount } = lateDeduction(monthlySalary, summary.lateMinutes, settings);
+  const base =
+    summary.notEmployed > 0
+      ? Math.min(monthlySalary, (summary.days.length - summary.notEmployed) * perDay)
+      : monthlySalary;
+  const unpaidDays = summary.absent + summary.unpaidHolidays;
+  const absentAmount = Math.min(base, unpaidDays * perDay);
+  const lateAmount = Math.min(base - absentAmount, Math.round(amount));
+  return { perDay, base, unpaidDays, absentAmount, lateAmount, net: Math.round(base - absentAmount - lateAmount) };
 }
