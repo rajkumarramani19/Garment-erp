@@ -176,3 +176,5 @@ body main:has(.sav){padding-bottom:190px}td input{scroll-margin-block:90px 170px
 .b4{display:flex;gap:14px;align-items:center;justify-content:space-between;border-radius:16px;padding:14px 18px;font-weight:600}.b4 b{font-size:18px;white-space:nowrap}
 .b4.no{background:light-dark(#fbe4e2,#4a2523);color:light-dark(#8c1f1f,#ffc9c4)}.b4.ok{background:light-dark(#dcefe2,#1f3d2a);color:light-dark(#14552e,#bfe8cc)}
 tr.sh td{background:light-dark(#fbe4e2,#4a2523)}
+/* The open tab keeps its look under the mouse */
+body .tabs button.p:not(:disabled):hover{background:light-dark(#fff,#ffffff26);color:var(--ink)}

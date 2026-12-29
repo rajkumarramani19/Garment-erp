@@ -7,9 +7,9 @@ const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+
 let docs=new Map(),seq=0,me=users[0],done=new Map(),log=[];
 const copy=x=>JSON.parse(JSON.stringify(x)),put=(key,data)=>docs.set(key,{key,data,seq:++seq});
 const note=(key,type,p,before)=>log.push({seq,ver:seq,key,type,p:copy(p),before,by:me?.id,name:me?.name,at:Date.now()});
-function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant(8),pant(9));put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)});teams()}
+function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant(9),pant(8));put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)});teams()}
 // Two pants to try the panel check on: a plain one with 4 panels, and cut and sew with 3 in the front alone.
-function pant(k){const set=settings(),q=[50,100,150,100,50,0,0],o=newOrder({style:'SC-10'+k,ocn:'210'+k,po:'450'+k,g:'Younger boys',qty:450,q,work:'no'},set);o.n+=1e6-k;return o}
+function pant(k){const set=settings(),q=[50,100,150,100,50,0,0],o=newOrder({style:'SC-10'+k,ocn:'210'+k,po:'450'+k,g:'Younger boys',qty:450,q,work:'no'},set);o.n+=1e6+k;return o}
 // Entries by the teams, so that their Saved entries lists have something to change.
 function teams(){const was=me,d=today();let n=0;const go=(role,ocn,type,p)=>{me=users.find(u=>u.role===role);entry({id:'pre'+seq+'-'+n++,type,ocn,p,since:0})},c=(t,p)=>go('cu','2108',t,p),z7=(...a)=>[...a,...Array(7-a.length).fill(0)];
   c('bun',{v:50});c('cut',{n:z7(50,100,100)});c('cut',{n:z7(0,0,50,100,50)});c('pan',{v:['Front left','Front right','Back left','Back right']});c('bchk',{d,i:0,j:0,n:50,s:[0,0,0,0]});c('bchk',{d,i:1,j:0,n:50,s:[0,1,0,0]});
