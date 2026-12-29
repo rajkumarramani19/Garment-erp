@@ -75,6 +75,18 @@ test('extra pieces raise the cutting limit of one size only',async()=>{
   go('xtr',{i:1,v:3});go('xtr',{i:1,v:0});assert.deepEqual(o.xq,[5,0,0,0,0,0,0]);
   for(const [r,ok] of [['cu',true],['own',true],['pk',false],['me',false],['qm',false],['erp',false],['ac',false]])assert.equal(may(r,'xtr',{}),ok,r)});
 
+test('extra pieces on the server: one garment of a set, only for cutting and owners',async()=>{
+  const q=[10,0,0,0,0,0,0],n=v=>({part:0,n:[v,0,0,0,0,0,0]});
+  assert.equal((await put(own,'new','',{style:'XT',ocn:'XT1',po:'P',g:'Baby boys',qty:10,q,parts:[{name:'Top',each:1},{name:'Pant',each:1}]})).status,200);
+  assert.equal((await put(cu,'cut','XT1',n(11))).status,200);assert.match((await put(cu,'cut','XT1',n(7))).error,/only 0 left to cut\. If more/);
+  assert.equal((await put(pk,'xtr','XT1',{part:0,i:0,v:7})).status,403);assert.equal((await put(cu,'xtr','XT1',{part:0,i:9,v:7})).status,400);
+  assert.equal((await put(cu,'xtr','XT1',{part:0,i:0,v:7})).status,200);assert.equal((await put(cu,'cut','XT1',n(8))).status,400);
+  const c=await put(cu,'cut','XT1',n(7));assert.equal(c.status,200);assert.match((await put(cu,'xtr','XT1',{part:0,i:0,v:6})).error,/already cut/);
+  let o=await get(cu,'XT1');assert.equal(cutT(o.parts[0],0),18);assert.deepEqual(o.parts[0].xq,[7,0,0,0,0,0,0]);assert.equal(o.parts[1].xq,undefined);
+  // The owner's correction works the order out again with the extra pieces in it.
+  assert.equal((await put(own,'fix','XT1',{seq:c.entry,p:n(3)})).status,200);o=await get(cu,'XT1');assert.equal(cutT(o.parts[0],0),14);
+  assert.equal((await put(cu,'xtr','XT1',{part:0,i:0,v:3})).status,200)});
+
 test('two people cutting at the same moment cannot pass the limit',async()=>{
   const R=await Promise.all(Array.from({length:8},(_,i)=>put(i%2?cu:cu2,'cut','T1',{n:[0,5,0,0,0,0,0]})));
   const ok=R.filter(r=>r.status===200).length,o=await get(cu,'T1');
