@@ -172,7 +172,7 @@ body main:has(.sav){padding-bottom:190px}td input{scroll-margin-block:90px 170px
 @media(max-width:350px){body .st:not(:has(>:nth-child(5))) div{flex-basis:40%}}
 /* today's date on the Planning timeline */
 .tr.th{min-height:66px}.tr.th>b{align-items:end}.th span{top:38px}.nw{position:absolute;top:4px;z-index:1;padding:4px 11px;border-radius:99px;background:var(--pill);color:var(--onp);font-size:14px;font-weight:600;line-height:20px;white-space:nowrap}.th .gl.now{top:28px}
-/* The four panels of a pant */
+/* Panels counted bundle by bundle */
 .b4{display:flex;gap:14px;align-items:center;justify-content:space-between;border-radius:16px;padding:14px 18px;font-weight:600}.b4 b{font-size:18px;white-space:nowrap}
 .b4.no{background:light-dark(#fbe4e2,#4a2523);color:light-dark(#8c1f1f,#ffc9c4)}.b4.ok{background:light-dark(#dcefe2,#1f3d2a);color:light-dark(#14552e,#bfe8cc)}
 tr.sh td{background:light-dark(#fbe4e2,#4a2523)}

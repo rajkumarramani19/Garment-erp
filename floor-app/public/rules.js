@@ -80,7 +80,8 @@ export function convert(S){
     else[...ST.slice(2),...QS].forEach(x=>{const n=x[2](o);if(n)lg(o,x[0],n)})});
   return S}
 
-// A pant can be checked panel by panel (o.pan). Every bundle is counted on its own: o.bc holds, under
+// Panel check goes panel by panel: o.pan has the names of the panels, four for a plain pant and more for
+// cut and sew. Orders started before this (entry type panel, no o.pan) are finished the earlier way. Every bundle is counted on its own: o.bc holds, under
 // "day of cutting|size|bundle of that day and size", its pieces n, the short panels s, how many of those
 // were replaced r, and ok, the full garments, once it is decided. Until then the bundle is on hold.
 const P4=['Front left','Front right','Back left','Back right'];
@@ -158,7 +159,7 @@ function enter(o,type,p,set){
     lg(o,k,sv(V,'a'));lg(o,'rw',sv(V,'b'));lg(o,'oil',sv(V,'c'));lg(o,'rej',sv(V,'d'));
     ['a','b','c','d'].forEach((q,j)=>add(a[j],V,q));
     W.forEach(r=>o.rej.push({k,r,n:w[r],d:now()}))};
-  const four=a=>{if(!Array.isArray(a)||a.length!==4||!a.every(int))throw new Bad('A quantity is not a whole number.')};
+  const each=a=>{if(!Array.isArray(a)||a.length!==o.pan.length||!a.every(int))throw new Bad('A quantity is not a whole number.')};
   const bundle=()=>{if(!o.pan)throw new Bad('This garment is not counted bundle by bundle.');const c=o.cut.find(c=>c.d===p.d);if(!c||!int(p.i)||p.i>=o.sizes.length||!int(p.j))throw new Bad('This bundle is not there any more.');
     let r=c.q[p.i];const key=j=>p.d+'|'+p.i+'|'+j;for(let j=0;j<p.j&&r>0;j++){const b=o.bc&&o.bc[key(j)];r-=Math.min(r,b?b.n:o.bun)}return[key(p.j),Math.min(r,o.bun)]};
   // The lowest panel is the number of full garments. Only these go on.
@@ -168,15 +169,17 @@ function enter(o,type,p,set){
     cut(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.q[i]+exq(o,i)-cutT(o,i),'left to cut. Raise the excess if you cut more.')),t=now(),c=o.cut.find(x=>x.d===t);if(c)add(c.q,V,'n');else o.cut.push({d:t,q:V.map(v=>v.n)})},
     ex(){if(!(typeof p.v==='number'&&p.v>=0&&p.v<=50))throw new Bad('Type an excess from 0 to 50 percent.');o.ex=p.v},
     bun(){if(!int(p.v)||p.v<1||p.v>1000)throw new Bad('Type a number from 1 to 1,000.');if(o.bc&&p.v!==o.bun)throw new Bad('Bundles are already counted, so the bundle size cannot change now.');o.bun=p.v},
-    pan(){const v=p.v===true;if(v!==!!o.pan&&(o.bc||sum(o.pOk)+sum(o.pD)+sum(o.pN)))throw new Bad('Panel check has already started, so this cannot change now.');if(v)o.pan=true;else delete o.pan},
-    // Counts the four panels of one bundle. s: how many of each panel are damaged or missing.
+    pan(){if(o.bc&&Object.keys(o.bc).length||sum(o.pOk)+sum(o.pD)+sum(o.pN))throw new Bad('Panel check has already started, so this cannot change now.');
+      if(!Array.isArray(p.v)||p.v.length<2||p.v.length>16)throw new Bad('A garment has 2 to 16 panels.');
+      const L=p.v.map(s=>text(s,'panel name',24));if(new Set(L.map(s=>s.toLowerCase())).size<L.length)throw new Bad('Two panels have the same name.');o.pan=L},
+    // Counts every panel of one bundle. s: how many of each panel are damaged or missing.
     bchk(){const [k,left]=bundle(),b=o.bc&&o.bc[k];if(b&&b.ok!=null)throw new Bad('This bundle is already ready.');
       if(!left)throw new Bad('This bundle is not there any more.');if(!int(p.n)||!p.n||p.n>left||b&&p.n!==b.n)throw new Bad(`This bundle has ${left} pieces now. Count it again.`);
-      four(p.s);if(p.s.some(x=>x>p.n))throw new Bad(`A panel cannot be short by more than ${p.n}.`);
-      (o.bc=o.bc||{})[k]={n:p.n,s:[...p.s]};if(!sum(p.s))close(o.bc[k],[0,0,0,0])},
+      each(p.s);if(p.s.some(x=>x>p.n))throw new Bad(`A panel cannot be short by more than ${p.n}.`);
+      (o.bc=o.bc||{})[k]={n:p.n,s:[...p.s]};if(!sum(p.s))close(o.bc[k],p.s.map(()=>0))},
     // Decides on the short panels: r were cut again, the rest are not replaced.
     bdec(){const b=o.bc&&o.bc[bundle()[0]];if(!b)throw new Bad('Count this bundle first.');if(b.ok!=null)throw new Bad('This bundle is already ready.');
-      four(p.r);if(p.r.some((x,k)=>x>b.s[k]))throw new Bad('More panels are replaced than were short.');close(b,[...p.r])},
+      each(p.r);if(p.r.some((x,k)=>x>b.s[k]))throw new Bad('More panels are replaced than were short.');close(b,[...p.r])},
     panel(){if(o.pan)throw new Bad('This garment is counted bundle by bundle.');const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,cutT(o,i)-o.pOk[i]-o.pD[i]-o.pN[i],'to check.')||most(v.r+v.n,o.pD[i]+v.d,'damaged to close.'));
       lg(o,'pan',sv(V,'g')+sv(V,'r'));lg(o,'nr',sv(V,'n'));V.forEach((v,i)=>{o.pOk[i]+=v.g+v.r;o.pD[i]+=v.d-v.r-v.n;o.pN[i]+=v.n})},
     needp(){const v=p.v===true;if(v!==o.print&&moved(o))throw new Bad('This order has already moved on, so the next step cannot change.');o.print=v;setWork(o,v?p.w:'no')},

@@ -376,7 +376,7 @@ test('the four panels of a pant are counted bundle by bundle, and a short bundle
   const ok=async(t,p,by=w)=>{const r=await put(by,t,L,p);assert.equal(r.status,200,t+': '+r.error);return r},no=async(t,p,re,by=w)=>{const r=await put(by,t,L,p);assert.equal(r.status,400,t);assert.match(r.error,re)};
   await put(own,'new','',{style:'P',ocn:L,po:'P',g:'Baby girls',qty:120,q:at(120),work:'no'});await ok('bun',{v:50});const c1=await ok('cut',{n:at(110)});
   const d=(await on()).cut[0].d,b=(j,x)=>({d,i:0,j,...x});
-  await no('bchk',b(0,{n:50,s:no4}),/not counted bundle by bundle/);await ok('pan',{v:true});
+  await no('bchk',b(0,{n:50,s:no4}),/not counted bundle by bundle/);await ok('pan',{v:['Front left','Front right','Back left','Back right']});
   await no('panel',{g:at(50),d:z,r:z,n:z},/bundle by bundle/);
   assert.equal((await put(await login('9000000062','5937'),'bchk',L,b(0,{n:50,s:no4}))).status,403);
   await ok('bchk',b(0,{n:50,s:no4}));await no('bchk',b(0,{n:50,s:no4}),/already ready/);
@@ -398,7 +398,7 @@ test('the four panels of a pant are counted bundle by bundle, and a short bundle
 
 test('the four panels work in one garment of a set too',async()=>{
   const at=n=>[n,0,0,0,0,0,0],no4=[0,0,0,0];await put(own,'new','',{style:'S',ocn:'PS',po:'P',g:'Baby girls',qty:20,q:at(20),parts:[{name:'Shirt',each:1},{name:'Pant',each:1}]});
-  for(const [t,p] of [['cut',{n:at(20)}],['pan',{v:true}]])assert.equal((await put(own,t,'PS',{...p,part:1})).status,200);
+  for(const [t,p] of [['cut',{n:at(20)}],['pan',{v:['A','B','C','D']}]])assert.equal((await put(own,t,'PS',{...p,part:1})).status,200);
   const d=(await get(own,'PS')).parts[1].cut[0].d;assert.equal((await put(own,'bchk','PS',{part:1,d,i:0,j:0,n:20,s:no4})).status,200);
   const o=await get(own,'PS');assert.equal(o.parts[1].pOk[0],20);assert.equal(o.parts[0].pan,undefined);assert.equal(o.parts[0].pOk[0],0)});
 
@@ -412,3 +412,12 @@ test('mistake pieces found while ironing wait in rework until they are fixed',as
   const back=await ok('irw',{n:q(2)});await ok('irn',{n:q(2),w:z});await ok('pk',{n:q(19)});o=await on();assert.deepEqual([o.irn[0],o.iRw[0],o.pk[0]],[19,1,19]);
   const fix=(seq,p)=>put(own,'fix',L,{seq,p});assert.equal((await fix(e.entry,{n:q(12),w:q(1)})).status,400);assert.equal((await fix(old.entry,{n:q(5),w:z})).status,200);
   assert.equal((await fix(e.entry,{n:q(13),w:q(2)})).status,200);o=await on();assert.deepEqual([o.irn[0],o.iRw[0]],[20,0]);assert.ok(back.entry)});
+
+test('cut and sew: a garment has its own number of panels, and every one is counted',async()=>{
+  const q=n=>[n,0,0,0,0,0,0],L='CNS',z5=[0,0,0,0,0],on=()=>get(own,L),ok=async(t,p)=>{const r=await put(own,t,L,p);assert.equal(r.status,200,t+': '+r.error)},no=async(t,p,re)=>{const r=await put(own,t,L,p);assert.equal(r.status,400,t);assert.match(r.error,re)};
+  await put(own,'new','',{style:'C',ocn:L,po:'P',g:'Baby girls',qty:40,q:q(40),work:'no'});await ok('cut',{n:q(40)});
+  await no('pan',{v:true},/2 to 16/);await no('pan',{v:false},/2 to 16/);await no('pan',{v:['Front']},/2 to 16/);await no('pan',{v:Array.from({length:17},(_,i)=>'P'+i)},/2 to 16/);await no('pan',{v:['Front 1','front 1']},/same name/);await no('pan',{v:['Front',' ']},/panel name/);await no('pan',{v:['Front',{}]},/panel name/);
+  await ok('pan',{v:['Front left','Front right','Back left','Back right']});await ok('pan',{v:['Front 1','Front 2','Front 3','Back left','Back right']});
+  const d=(await on()).cut[0].d,b=(j,x)=>({d,i:0,j,...x});await no('bchk',b(0,{n:20,s:[0,0,0,0]}),/whole number/);
+  await ok('bchk',b(0,{n:20,s:[0,0,3,0,1]}));await no('pan',{v:['A','B']},/already started/);await no('bdec',b(0,{r:[0,0,0,0]}),/whole number/);await ok('bdec',b(0,{r:[0,0,1,0,1]}));
+  await ok('bchk',b(1,{n:20,s:z5}));const o=await on();assert.deepEqual([o.pOk[0],o.pN[0]],[38,2])});
