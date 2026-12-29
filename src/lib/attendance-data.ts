@@ -52,7 +52,7 @@ async function buildMonthReport(supabase: Db, month: string, only: { employeeId?
     supabase.from("attendance_settings").select("*").eq("id", 1).single(),
     (employeeId ? allEmployees.eq("id", employeeId) : allEmployees).order("code"),
     supabase.from("holidays").select("*").gte("holiday_date", from).lte("holiday_date", to),
-    supabase.from("companies").select("*").order("created_at").order("name", { ascending: false }),
+    supabase.from("companies").select("*").order("name"),
     fetchPunches(),
   ]);
   if (settings.error) throw new Error(settings.error.message);
@@ -93,9 +93,7 @@ export async function getCompanies() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("companies")
-    .select("*")
-    .order("created_at")
-    .order("name", { ascending: false });
+    .select("*").order("name");
   if (error) throw new Error(error.message);
   return data;
 }
