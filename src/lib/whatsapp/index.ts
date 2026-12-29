@@ -11,6 +11,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 interface SendAlertOptions {
   relatedType?: string;
   relatedId?: string;
+  /**
+   * Send an approved Meta template instead of free text. Needed for messages
+   * sent when the recipient hasn't written to the business number in 24 hours.
+   */
+  template?: { name: string; language: string; bodyParams: string[] };
 }
 
 export async function sendWhatsAppAlert(message: string, options: SendAlertOptions = {}) {
@@ -41,8 +46,21 @@ export async function sendWhatsAppAlert(message: string, options: SendAlertOptio
       body: JSON.stringify({
         messaging_product: "whatsapp",
         to: toNumber,
-        type: "text",
-        text: { body: message },
+        ...(options.template
+          ? {
+              type: "template",
+              template: {
+                name: options.template.name,
+                language: { code: options.template.language },
+                components: [
+                  {
+                    type: "body",
+                    parameters: options.template.bodyParams.map((text) => ({ type: "text", text })),
+                  },
+                ],
+              },
+            }
+          : { type: "text", text: { body: message } }),
       }),
     });
 

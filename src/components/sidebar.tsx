@@ -7,6 +7,7 @@ import { signOut } from "@/app/login/actions";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/brief", label: "Daily Brief" },
   { href: "/orders", label: "Orders" },
   { href: "/production", label: "Production" },
   { href: "/approvals", label: "Approvals" },
