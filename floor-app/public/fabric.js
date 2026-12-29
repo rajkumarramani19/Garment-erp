@@ -1,5 +1,5 @@
 // Fabric program: how many kg of each fabric and colour an order needs. The rules and the sums are in rules.js (fabSum).
-import {FT,fabBase,fabSum,sum} from './rules.js';
+import {oq,FT,fabBase,fabSum,sum} from './rules.js';
 import {writeXlsx} from './xlsx.js';
 const HEAD=[['t','Fabric type'],['d','Fabric details'],['gsm','GSM'],['cnt','Count'],['kd','K dia'],['fd','F dia']];
 const COLS=['PART','FABRIC','ORDER QTY (PCS)','ALLOW. %','QTY WITH ALLOWANCE','CONSUMPTION (KG/PC)','FABRIC (KG)','WASTAGE %','FABRIC + WASTAGE (KG)','SAMPLE (KG)','TOTAL (KG)'];
@@ -13,7 +13,7 @@ export function fabricPages({esc,bt,f,nm,strip,toast,render,send,print},now){
   const fresh=()=>({nm:'',roll:20,F:[{t:'S/J',d:'',gsm:'',cnt:'',kd:'',fd:''},{t:'1*1 RIB',d:'',gsm:'',cnt:'',kd:'',fd:''}],C:(o().parts||[null]).map((_,g)=>({n:'',g:o().parts?g:null,q:'',R:parts(),o:['','']})),n:0});
   // What is typed but not saved yet, for the order on the screen.
   // The fabric manager goes on from the change that is waiting, if there is one.
-  const base=()=>{const F=o().fab;if(!F)return fresh();const{ask,no,m,...p}=F,a=!now().boss&&ask;return copy(a?{nm:a.nm,roll:a.roll,F:a.F,C:a.C,n:F.n}:p)},ver=()=>{const F=o().fab;return F?F.n+'|'+(F.ask?F.ask.m:''):''};
+  const base=()=>{const F=o().fab;if(!F)return fresh();const{ask,no,m,b,...p}=F,a=!now().boss&&ask;return copy(a?{nm:a.nm,roll:a.roll,F:a.F,C:a.C,n:F.n}:p)},ver=()=>{const F=o().fab;return F?F.n+'|'+(F.ask?F.ask.m:''):''};
   const x=()=>{if(D.k!==o().ocn||!D.typed&&D.v!==ver())D={k:o().ocn,v:ver(),x:base(),typed:false};return D.x};
   // What a change does, as [where, before, after].
   function diff(){const a=o().fab,b=a.ask,R=[],put=(w,p,q)=>{if(String(p??'')!==String(q??''))R.push([w,p===''||p==null?'–':p,q===''||q==null?'–':q])},A=fabSum(o(),a),B=fabSum(o(),b);
@@ -23,6 +23,8 @@ export function fabricPages({esc,bt,f,nm,strip,toast,render,send,print},now){
       for(let j=0;j<Math.max(p.R.length,q.R.length);j++){const s=p.R[j],u=q.R[j],w=`${n}, ${(u||s).p}`;if(!s||!u){put(w+(u?', new part':', part removed'),s?s.p:'',u?u.p:'');continue}put(`${n}, part`,s.p,u.p);put(w+', fabric',a.F[s.f].t,b.F[u.f].t);put(w+', allowance %',s.a,u.a);put(w+', consumption',s.k,u.k);put(w+', wastage %',s.w,u.w);put(w+', sample kg',s.s,u.s)}
       for(let k=0;k<Math.max(a.F.length,b.F.length);k++)put(`${n}, order kg typed, ${(b.F[k]||a.F[k]).t}`,p.o[k],q.o[k])}
     return{R,kg:[A.ord,B.ord],rolls:[A.rolls,B.rolls]}}
+  // The size breakup may add up to another quantity than the one confirmed, after the fabric was ordered.
+  const moved=()=>{const F=o().fab;return F&&F.b!==oq(o())?`<div class="box"><h2>The order quantity has changed</h2><p>It was <b>${f(F.b)}</b> when this fabric program was saved, and it is <b>${f(oq(o()))}</b> now. The weights below use the new quantity. Check them against the fabric already ordered.${now().boss&&!F.ask?' To close this message, open Fill in and save the program again.':''}</p></div>`:''};
   const waits=()=>{const F=o().fab;if(!F)return'';const a=F.ask;if(!a)return F.no&&now().may&&!now().boss?`<div class="box"><h2>Your last change was not approved</h2><p>${F.no.why?'Reason: '+esc(F.no.why):'No reason was typed.'}</p></div>`:'';
     if(!now().may)return'<p class="note">A change to this fabric program is waiting for approval. This is the program that counts now.</p>';
     const d=diff(),row=(w,p,q,c='')=>`<tr class="${c}"><td>${esc(w)}</td><td data-l="Now">${esc(String(p))}</td><td data-l="After the change"><b>${esc(String(q))}</b></td></tr>`;
@@ -45,7 +47,7 @@ ${o().fab&&!now().boss?`<div class="box"><h2>Send for approval</h2><label>Why is
   function live(){const S=fabSum(o(),D.x),put=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
     S.C.forEach((c,i)=>c.R.forEach((r,j)=>put(`fb-t-${i}-${j}`,k1(r.tot))));S.L.forEach(l=>{put(`fb-r-${l.c}-${l.f}`,k1(l.req));put(`fb-l-${l.c}-${l.f}`,f(l.rolls));const e=document.getElementById(`fb-C-${l.c}-o-${l.f}`);if(e)e.placeholder=l.req.toFixed(1)});
     put('fb-req',k1(S.req));put('fb-ord',k1(S.ord));put('fb-rolls',f(S.rolls))}
-  const pc=n=>n+'%',top=p=>[['STYLE NO',o().style],['STYLE NAME',p.nm],['OCN NUMBER',o().ocn],['PO NUMBER',o().po],['ORDER QUANTITY',f(sum(o().q))+(o().parts?' sets':' pieces')]];
+  const pc=n=>n+'%',top=p=>[['STYLE NO',o().style],['STYLE NAME',p.nm],['OCN NUMBER',o().ocn],['ORDER QUANTITY',f(oq(o()))+(o().parts?' sets':' pieces')]];
   const lineOf=(p,r,q)=>[r.p,p.F[r.f].t,q,pc(+r.a||0),Math.round(r.qa*10)/10,+r.k||0,r.kg,pc(+r.w||0),r.kw,+r.s||0,r.tot];
   const show=(v,i)=>i<2||typeof v==='string'?esc(v):i===5?v.toFixed(3):i===9&&!v?'':i===2||i===4?f(v):k1(v);
   function sheet(){const p=o().fab,S=fabSum(o(),p);
@@ -80,4 +82,4 @@ ${S.C.map((c,i)=>`<table class="fbc"><thead><tr><td colspan="${COLS.length}"><b>
   return{act,page(){const has=!!o().fab;if(D.k!==o().ocn){T=has?'sheet':'fill';x()}const w=now().S.orders.filter(q=>q.fab&&q.ocn!==o().ocn);if(!has)T='fill';if(!ed())T='sheet';
     const tabs=ed()&&has?`<div class="fx cts">${[['fill','1. Fill in'],['sheet','2. Sheet']].map(([k,l])=>bt('fbtab',l,k===T?'p':'',`data-v="${k}" aria-pressed="${k===T}"`)).join('')}</div>`:'';
     if(T==='fill'){x();return strip()+tabs+(D.typed&&D.v!==ver()?`<div class="box"><h2>The saved program is newer</h2><p>It was changed while you were typing, so yours cannot be saved. Open the new one and type your change again.</p><div class="fx">${bt('fbre','Open the new one','p')}</div></div>`:'')+fill()}
-    return strip()+tabs+(has?waits()+(ed()&&D.k===o().ocn&&D.typed?'<p class="bad">You have changes that are not saved. This sheet shows the last saved program.</p>':'')+`<div class="fx"><span class="sp"></span>${bt('fbprint','Print')}${bt('fbxl','Download Excel','p')}</div><div class="wrap paper">${sheet()}</div>`:`<div class="box"><h2>No fabric program yet</h2><p>The fabric manager has not filled it in for this style.</p>${w.length?`<div class="fx">${w.map(q=>bt('fbgo',nm(q),'',`data-v="${esc(q.ocn)}"`)).join('')}</div>`:''}</div>`)}}}
+    return strip()+tabs+(has?moved()+waits()+(ed()&&D.k===o().ocn&&D.typed?'<p class="bad">You have changes that are not saved. This sheet shows the last saved program.</p>':'')+`<div class="fx"><span class="sp"></span>${bt('fbprint','Print')}${bt('fbxl','Download Excel','p')}</div><div class="wrap paper">${sheet()}</div>`:`<div class="box"><h2>No fabric program yet</h2><p>The fabric manager has not filled it in for this style.</p>${w.length?`<div class="fx">${w.map(q=>bt('fbgo',nm(q),'',`data-v="${esc(q.ocn)}"`)).join('')}</div>`:''}</div>`)}}}

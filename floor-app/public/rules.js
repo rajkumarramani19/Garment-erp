@@ -12,6 +12,8 @@ const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
 const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash',...TM.plan.s,'fabric'],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders',...A,...B,...C,'dash','mail',...TM.plan.s],['carton']],['ac','Accounts team',['dash','carton'],[]],['me','Merchandising team',['orders','neworder','pack','carton','dash',...TM.plan.s,'fabric'],['orders','neworder','carton']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C],['erp','ERP login',ALL.filter(x=>x!=='neworder'),[]],['fab','Fabric manager',['orders','dash',...TM.plan.s,'fabric'],['fabric']]];
 const z=n=>Array(n).fill(0);
 function mk(po,ocn,group,sizes,q,d){const n=sizes.length;return{po,ocn,style:'',group,sizes:[...sizes],q,date:d,ex:5,cut:[],bun:20,pOk:z(n),pD:z(n),pN:z(n),print:true,sent:z(n),rec:z(n),aOk:z(n),aD:z(n),aR:z(n),aN:z(n),feed:[],out:[],chk:[z(n),z(n),z(n),z(n)],fin:[z(n),z(n),z(n),z(n)],iRec:z(n),irn:z(n),pk:z(n)}}
+// The order quantity. The size breakup comes about two weeks after the order is confirmed: until then only the total is known (o.tq).
+const oq=o=>o.tq||sum(o.q);
 // The percentage for every size, and the extra pieces added to one size (o.xq).
 const exq=(o,i)=>Math.ceil(o.q[i]*o.ex/100-1e-9)+(o.xq?o.xq[i]:0),cutT=(o,i)=>sum(o.cut.map(c=>c.q[i])),sent=(o,i)=>o.sent[i],good=(o,i)=>o.rec[i],
   // Two or more printed panels (left and right, front and back) are counted one by one in o.lane.
@@ -49,7 +51,7 @@ const workName=w=>{const L=Object.keys(WK).filter(k=>w&&w.includes(k)),P=L.filte
   const s=n?(n>1?P.slice(0,-1).join(', ')+' and '+P[n-1]:P[0])+' printing':L.includes('pr')?'printing':'',t=s+(L.includes('em')?(s?', and ':'')+'embroidery':'');return t&&t[0].toUpperCase()+t.slice(1)};
 const STEP=['New','Cutting','Printing','Lines','Packing','Packed'];
 // A set is only as far as the garment that is furthest behind.
-function stage(o){if(o.parts&&sum(o.pk)<sum(o.q))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=sum(o.q))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(moved(o))return[workName(o.work)||'Printing or embroidery','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
+function stage(o){if(o.tq)return['Waiting for sizes','--co','New'];if(o.parts&&sum(o.pk)<oq(o))return o.parts.map(stage).sort((a,b)=>STEP.indexOf(a[2])-STEP.indexOf(b[2]))[0];if(sum(o.pk)>=oq(o))return['Packed','--pack','Packed'];if(sum(o.pk)+sum(o.irn)+all(o,(o,i)=>chd(o.fin,i)))return['Packing','--pack','Packing'];if(o.feed.length){const l=[...new Set(o.feed.map(x=>x.line))].sort();return['Line '+l.join(', '),'--inw','Lines']}if(moved(o))return[workName(o.work)||'Printing or embroidery','--cut','Printing'];if(o.cut.length)return['Cutting','--cut','Cutting'];return['New','--own','New']}
 export const settings=()=>({why:[...WH],sizes:seed().sizes});
 // The day an entry counts for. It is today, except when old entries are gone through again.
 let clock=null;const now=()=>clock||today();
@@ -104,7 +106,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',late:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 // A saved fabric program is changed, and a change is approved, only by Raj: the login type Owner 1.
 const RAJ=['famd','fyes','fno'];
 // Taking back the first saving would open the program again without approval.
@@ -124,12 +126,14 @@ function setWork(o,w){if(w==null)return o;
     delete o.lane;if(P.length>1)o.lane=Object.fromEntries(P.map(k=>[k,Object.fromEntries(['sent','rec','aOk','aD','aR','aN','rp'].map(x=>[x,z(o.sizes.length)]))]))}
   if(L.length)o.work=L;else delete o.work;return o}
 export function newOrder(p,set){
-  const style=text(p.style,'style number'),ocn=text(p.ocn,'OCN number'),po=text(p.po,'PO number');
+  const style=text(p.style,'style number'),ocn=text(p.ocn,'OCN number'),po=some(p.po,40);
   if(!GN.includes(p.g))throw new Bad('Choose a group.');
   const s=set.sizes[fam(p.g)];
   if(!Array.isArray(p.q)||p.q.length!==s.length||!p.q.every(int))throw new Bad('The sizes have changed. Open the order again.');
-  if(!int(p.qty)||!p.qty||sum(p.q)!==p.qty)throw new Bad('The sizes must add up to the order quantity.');
+  const later=p.later===true&&!sum(p.q);
+  if(!int(p.qty)||!p.qty||!later&&sum(p.q)!==p.qty)throw new Bad('The sizes must add up to the order quantity.');
   const o=Object.assign(mk(po,ocn,p.g,s,p.q,today()),{style,img:'',rej:[],log:{},n:Date.now()});
+  if(later)o.tq=p.qty;
   if(p.parts==null)return setWork(o,p.work);
   if(!Array.isArray(p.parts)||!p.parts.length||p.parts.length>6)throw new Bad('A set pack has 1 to 6 garments.');
   const parts=p.parts.map(x=>({name:text(x&&x.name,'garment name',30),each:x.each,work:x.work}));
@@ -137,7 +141,7 @@ export function newOrder(p,set){
   if(new Set(parts.map(x=>x.name.toLowerCase())).size<parts.length)throw new Bad('Two garments have the same name.');
   if(sum(parts.map(x=>x.each))<2)throw new Bad('A set pack needs at least 2 pieces in one set.');
   if(!parts.every(x=>x.each*p.qty<=MAX))throw new Bad('The order quantity is too large.');
-  const pack={...setOrder(o,parts),n:o.n};pack.parts.forEach((g,i)=>setWork(g,parts[i].work));return pack}
+  const pack={...setOrder(o,parts),n:o.n};if(later){pack.tq=p.qty;pack.parts.forEach(g=>g.tq=p.qty*g.each)}pack.parts.forEach((g,i)=>setWork(g,parts[i].work));return pack}
 
 export function applySettings(set,type,p){
   if(type==='why'){const s=text(p.s,'reason');if(set.why.includes(s))throw new Bad('That reason is already there.');set.why.push(s)}
@@ -148,6 +152,8 @@ export function applySettings(set,type,p){
 export function apply(o,type,p,set,day){clock=day||null;try{return enter(o,type,p,set)}finally{clock=null}}
 function enter(o,type,p,set){
   if(type==='edit')return edit(o,p);
+  if(type==='late')return addLate(o,p);
+  if(o.tq&&(type==='cut'||type==='xtr'))throw new Bad('The size breakup is not added yet, so cutting cannot start.');
   if(Object.hasOwn(CT,type)){CT[type](o,p);return o}
   if(o.parts){
     if(type!=='pk'){const g=int(p.part)&&o.parts[p.part];if(!g)throw new Bad('Choose the garment first.');enter(g,type,p,set);return o}
@@ -262,9 +268,9 @@ function packLists(c){return[...new Set(c.L.map(l=>l.g))].sort((a,b)=>a-b).map(g
 // ---------- fabric program, before cutting. All of it is in o.fab, and it changes no floor quantity:
 // nm: style name, roll: kg in one roll, F: the fabrics {t: type, d: details, gsm, cnt: count, kd, fd: knitting and finished dia},
 // C: the colours {n: name, g: garment of a set, q: pieces or '' for the order quantity, o: order kg by fabric or '' for what is required,
-// R: the parts {p: name, f: fabric, a: allowance %, k: kg for one piece, w: wastage %, s: sample kg}}, n: how often it was saved.
+// b: the order quantity when it was saved, R: the parts {p: name, f: fabric, a: allowance %, k: kg for one piece, w: wastage %, s: sample kg}}, n: how often it was saved.
 const FT=['S/J','1*1 RIB','2*2 RIB','LOOP KNIT','COLLAR KNIT'];
-const fabBase=(o,c)=>sum(o.q)*(o.parts&&o.parts[c.g]?o.parts[c.g].each:1);
+const fabBase=(o,c)=>oq(o)*(o.parts&&o.parts[c.g]?o.parts[c.g].each:1);
 // The same sums as the owner's Excel sheet: pieces with allowance x kg for one piece, plus wastage, plus sample.
 function fabSum(o,x){const roll=+x.roll||0,C=x.C.map(c=>{const q=c.q===''?fabBase(o,c):+c.q;return{q,R:c.R.map(r=>{const qa=q*(1+(+r.a||0)/100),kg=qa*(+r.k||0),kw=kg*(1+(+r.w||0)/100);return{...r,qa,kg,kw,tot:kw+(+r.s||0)}})}});
   const L=C.flatMap((c,i)=>x.F.map((_,f)=>{const R=c.R.filter(r=>r.f===f),req=sum(R.map(r=>r.tot)),own=x.C[i].o[f],ord=own===''||own==null?req:+own;return R.length&&{c:i,f,req,ord,rolls:roll?Math.ceil(ord/roll-1e-9):0}}).filter(Boolean));
@@ -288,15 +294,24 @@ function program(o,p){const x=p.x,list=(a,max)=>Array.isArray(a)&&a.length>0&&a.
     return{n,g:o.parts?c.g:null,q,R:c.R.map(r=>{const p=text(r.p,`part name in ${n}`,30),at=` of ${p}, ${n}`;if(!int(r.f)||!F[r.f])throw new Bad(`Choose the fabric${at}.`);const k=num(r.k,'consumption'+at,20);if(!k)throw new Bad(`Type the consumption${at}.`);
       return{p,f:r.f,a:num(r.a,'allowance'+at,50,true)||0,k,w:num(r.w,'wastage'+at,50,true)||0,s:num(r.s,'sample weight'+at,1000,true)||''}}),o:F.map((_,f)=>num(c.o[f],`order weight of ${n}`,MAX,true))}});
   const roll=num(x.roll,'weight of one roll',1000);if(!roll)throw new Bad('Type the weight of one roll.');
-  return{nm:some(x.nm,80),roll,F,C,n:x.n+1}}
+  return{nm:some(x.nm,80),roll,F,C,b:oq(o),n:x.n+1}}
+
+// The PO and the size breakup come about two weeks after the order is confirmed. Merchandising adds them then, together or one by one.
+// What is there already is changed only by an owner. The sizes may add up to another quantity (p.qty) than the one confirmed.
+function addLate(o,p){const po=some(p.po,40),q=p.q;if(!po&&q==null)throw new Bad('Type the PO number or the sizes.');
+  if(po&&o.po)throw new Bad('This order has a PO number already. An owner can change it.');
+  if(q!=null){if(!o.tq)throw new Bad('This order has its sizes already. An owner can change them.');
+    if(!Array.isArray(q)||q.length!==o.sizes.length||!q.every(int)||!sum(q)||sum(q)!==p.qty)throw new Bad('The sizes must add up to the order quantity.');setSizes(o,q)}
+  if(po){o.po=po;(o.parts||[]).forEach(g=>g.po=po);if(o.ctn&&!o.ctn.i.po)o.ctn.i.po=po}return o}
+function setSizes(o,q){if(!(o.parts||[{each:1}]).every(g=>g.each*sum(q)<=MAX))throw new Bad('The order quantity is too large.');delete o.tq;o.q=[...q];(o.parts||[]).forEach(g=>{delete g.tq;g.q=q.map(n=>n*g.each)})}
 
 // The owner changes the details of an order. The cutting limit stays as it is, so
 // the new quantity plus the excess must still cover what is already cut.
 function edit(o,p){
-  const style=text(p.style,'style number'),po=text(p.po,'PO number');
-  if(!Array.isArray(p.q)||p.q.length!==o.sizes.length||!p.q.every(int)||!sum(p.q))throw new Bad('Type the quantity for each size.');
-  o.style=style;o.po=po;o.q=[...p.q];
-  (o.parts||[]).forEach(g=>{g.style=style+' '+g.name;g.po=po;g.q=p.q.map(n=>n*g.each)});
+  const style=text(p.style,'style number'),po=some(p.po,40);
+  if(!Array.isArray(p.q)||p.q.length!==o.sizes.length||!p.q.every(int)||!sum(p.q)&&!o.tq)throw new Bad('Type the quantity for each size.');
+  o.style=style;o.po=po;if(sum(p.q))setSizes(o,p.q);
+  (o.parts||[]).forEach(g=>{g.style=style+' '+g.name;g.po=po});
   units([o]).forEach(g=>g.sizes.forEach((s,i)=>{const c=cutT(g,i);
     if(g.q[i]>MAX)throw new Bad('The order quantity is too large.');
     if(c>g.q[i]+exq(g,i))throw new Bad(`${s}: ${c} ${g.name?g.name+' pieces ':''}are already cut, more than the new quantity and its excess.`)}));
@@ -306,7 +321,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',late:'PO or sizes added',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with
@@ -331,4 +346,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {FT,fabBase,fabSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {oq,FT,fabBase,fabSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
