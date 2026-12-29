@@ -21,9 +21,11 @@ const exq=(o,i)=>Math.ceil(o.q[i]*o.ex/100-1e-9),cutT=(o,i)=>sum(o.cut.map(c=>c.
   av=(o,i)=>o.print?Math.min(...lanes(o).map(k=>okay(lane(o,k),i))):o.pOk[i],lost=(o,i)=>Math.max(...lanes(o).map(k=>lane(o,k).aN[i])),
   moved=o=>lanes(o).some(k=>sum(lane(o,k).sent))||o.feed.length>0,
   dmg=(o,i)=>o.aD[i]-o.aR[i]-o.aN[i],fed=(o,i,l)=>sum(o.feed.filter(x=>x.i===i&&(!l||x.line===l)).map(x=>x.q)),outT=(o,i,l)=>sum(o.out.filter(x=>!l||x.line===l).map(x=>x.q[i])),all=(o,fn)=>sum(o.sizes.map((_,i)=>fn(o,i))),chd=(a,i)=>a[0][i]+a[1][i]+a[2][i]+a[3][i];
+// Mistake pieces found while ironing. They are out for fixing until they come back to ironing.
+const irw=(o,i)=>o.iRw?o.iRw[i]:0;
 const WH=['Hole','Wrong stitching','Stain','Print problem','Size problem','Other'],rj=(k,r,n)=>({k,r,n}),SR={2101:[rj('chk','Hole',4),rj('chk','Wrong stitching',3),rj('chk','Stain',2),rj('chk','Print problem',1),rj('fin','Wrong stitching',3),rj('fin','Stain',2)],2102:[rj('chk','Hole',1),rj('chk','Wrong stitching',1)]};
 const ST=[['cut','Cut',o=>all(o,cutT)],['out','Line output',o=>sum(o.out.map(x=>sum(x.q)))],['fin','Final okay',o=>sum(o.fin[0])],['pk','Packed',o=>sum(o.pk)]];
-const QS=[['rw','Rework',o=>sum(o.chk[1])+sum(o.fin[1])],['oil','Oil',o=>sum(o.chk[2])+sum(o.fin[2])],['rej','Rejection',o=>sum(o.chk[3])+sum(o.fin[3])],['nr','Not replaced',o=>sum(o.pN)+sum(o.aN)]];
+const QS=[['rw','Rework',o=>sum(o.chk[1])+sum(o.fin[1])+sum(o.iRw||[])],['oil','Oil',o=>sum(o.chk[2])+sum(o.fin[2])],['rej','Rejection',o=>sum(o.chk[3])+sum(o.fin[3])],['nr','Not replaced',o=>sum(o.pN)+sum(o.aN)]];
 function conv(o){(o.lots||[]).forEach(l=>l.q.forEach((q,i)=>{o.sent[i]+=q;if(l.good){o.rec[i]+=q;o.aD[i]+=q-l.good[i]}}));delete o.lots}
 function seed(){const S={Baby:['0 to 3 months','3 to 6 months','6 to 9 months','9 to 12 months','12 to 18 months','18 to 24 months','24 to 36 months'],Younger:yr(1,7),Older:yr(6,15)};
 const a=mk('4501','2101','Baby boys',S.Baby,[95,133,152,190,190,95,95],ago(6));const g=[99,139,158,198,198,99,99],c=[100,140,160,200,200,100,100];
@@ -100,7 +102,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
 // The cutting and finishing teams change their own saved quantities on these pages. Everything else is corrected by an owner.
 const MEND=['cut','final','iron','pack'];
@@ -193,7 +195,10 @@ function enter(o,type,p,set){
     // Only what the person saw on the screen goes back, not pieces added since.
     fixd(){const a=o[p.k==='fin'?'fin':'chk'],V=rows(o,p,['b','c'],(i,v)=>most(v.b,a[1][i],'in rework.')||most(v.c,a[2][i],'in oil.'));V.forEach((v,i)=>{a[1][i]-=v.b;a[2][i]-=v.c})},
     irec(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.fin[0][i]-o.iRec[i],'came from final checking.'));add(o.iRec,V,'n')},
-    irn(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.iRec[i]-o.irn[i],'waiting.'));add(o.irn,V,'n');lg(o,'irn',sv(V,'n'))},
+    // Entries from before 29 December 2026 have no w (rework).
+    irn(){const V=rows(o,p,p.w==null?['n']:['n','w'],(i,v)=>most(v.n+(v.w||0),o.iRec[i]-o.irn[i]-irw(o,i),'waiting.'));add(o.irn,V,'n');lg(o,'irn',sv(V,'n'));
+      if(p.w!=null&&sv(V,'w')){o.iRw=o.iRw||z(o.sizes.length);add(o.iRw,V,'w');lg(o,'rw',sv(V,'w'))}},
+    irw(){rows(o,p,['n'],(i,v)=>most(v.n,irw(o,i),'in rework.')).forEach((v,i)=>{if(v.n)o.iRw[i]-=v.n})},
     pk(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.irn[i]-o.pk[i],'ironed and ready.'));add(o.pk,V,'n');lg(o,'pk',sv(V,'n'))}};
   if(!Object.hasOwn(T,type))throw new Bad('The app does not know this entry.');
   T[type]();return o}
@@ -213,8 +218,8 @@ function edit(o,p){
 // ---------- corrections
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
-const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',run:'Running or backup'};
+const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with
@@ -239,4 +244,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};

@@ -243,7 +243,7 @@ test('the ERP login sees everything and changes nothing',async()=>{
   const e=await login('9000000031','5937'),was=await get(own,'K1');assert.equal(e.user.role,'erp');
   assert.deepEqual(await get(e,'K1'),was);assert.ok((await call(e,'history?ocn=K1')).list.length);
   const u=await call(e,'users');assert.equal(u.status,200);assert.ok(u.users.length>5);assert.ok(!/phone|salt|90000000/.test(JSON.stringify(u.users)));
-  for(const t of ['new','pic','cut','ex','bun','panel','pan','bchk','bdec','needp','psend','rec','after','feed','run','out','chk','fin','fixd','irec','irn','pk','size','why','fix','edit','cancel','restore'])
+  for(const t of ['new','pic','cut','ex','bun','panel','pan','bchk','bdec','needp','psend','rec','after','feed','run','out','chk','fin','fixd','irec','irn','irw','pk','size','why','fix','edit','cancel','restore'])
     assert.equal((await put(e,t,'K1',{part:0,n:[1,0,0,0,0,0,0]})).status,403,t);
   assert.equal((await call(e,'users',{name:'x',phone:'9000000032',role:'own',pin:'5937'})).status,403);assert.equal((await call(e,'sample',{})).status,403);
   assert.deepEqual(await get(own,'K1'),was)});
@@ -401,3 +401,14 @@ test('the four panels work in one garment of a set too',async()=>{
   for(const [t,p] of [['cut',{n:at(20)}],['pan',{v:true}]])assert.equal((await put(own,t,'PS',{...p,part:1})).status,200);
   const d=(await get(own,'PS')).parts[1].cut[0].d;assert.equal((await put(own,'bchk','PS',{part:1,d,i:0,j:0,n:20,s:no4})).status,200);
   const o=await get(own,'PS');assert.equal(o.parts[1].pOk[0],20);assert.equal(o.parts[0].pan,undefined);assert.equal(o.parts[0].pOk[0],0)});
+
+test('mistake pieces found while ironing wait in rework until they are fixed',async()=>{
+  const q=n=>[n,0,0,0,0,0,0],z=q(0),L='IRW',on=()=>get(own,L),ok=async(t,p)=>{const r=await put(own,t,L,p);assert.equal(r.status,200,t+': '+r.error);return r},no=async(t,p,re)=>{const r=await put(own,t,L,p);assert.equal(r.status,400,t);assert.match(r.error,re)};
+  await put(own,'new','',{style:'I',ocn:L,po:'P',g:'Baby girls',qty:20,q:q(20),work:'no'});const chk={a:q(20),b:z,c:z,d:z,why:{}};
+  for(const [t,p] of [['cut',{n:q(20)}],['panel',{g:q(20),d:z,r:z,n:z}],['feed',{line:1,n:q(20)}],['out',{line:1,n:q(20)}],['chk',chk],['fin',chk],['irec',{n:q(20)}]])await ok(t,p);
+  const old=await ok('irn',{n:q(5)});assert.equal((await on()).iRw,undefined);                 // an entry from before still works
+  await no('irn',{n:q(14),w:q(2)},/only 15 waiting/);const e=await ok('irn',{n:q(12),w:q(3)});let o=await on();assert.deepEqual([o.irn[0],o.iRw[0]],[17,3]);
+  await no('irn',{n:q(1),w:z},/only 0 waiting/);await no('pk',{n:q(18)},/only 17 ironed/);await no('irw',{n:q(4)},/only 3 in rework/);
+  const back=await ok('irw',{n:q(2)});await ok('irn',{n:q(2),w:z});await ok('pk',{n:q(19)});o=await on();assert.deepEqual([o.irn[0],o.iRw[0],o.pk[0]],[19,1,19]);
+  const fix=(seq,p)=>put(own,'fix',L,{seq,p});assert.equal((await fix(e.entry,{n:q(12),w:q(1)})).status,400);assert.equal((await fix(old.entry,{n:q(5),w:z})).status,200);
+  assert.equal((await fix(e.entry,{n:q(13),w:q(2)})).status,200);o=await on();assert.deepEqual([o.irn[0],o.iRw[0]],[20,0]);assert.ok(back.entry)});
