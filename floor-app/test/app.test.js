@@ -248,8 +248,8 @@ test('the ERP login sees everything and changes nothing',async()=>{
   assert.equal((await call(e,'users',{name:'x',phone:'9000000032',role:'own',pin:'5937'})).status,403);assert.equal((await call(e,'sample',{})).status,403);
   assert.deepEqual(await get(own,'K1'),was)});
 
-test('the quality manager views every order at every stage, but enters nothing',async()=>{
-  const [,,see,enter]=RO.find(r=>r[0]==='qm');assert.deepEqual(enter,[]);
+test('the quality manager views every order at every stage, and enters only the cartons',async()=>{
+  const [,,see,enter]=RO.find(r=>r[0]==='qm');assert.deepEqual(enter,['carton']);
   for(const s of [...TM.cut.s,...TM.inw.s,...TM.pack.s,'orders','dash','mail'])assert.ok(see.includes(s),s);
   for(const s of ['neworder','fix','users','sizes','reasons'])assert.ok(!see.includes(s),s);
   assert.equal((await call(own,'users',{name:'Q',phone:'9000000033',role:'qm',pin:'5937'})).status,200);const q=await login('9000000033','5937');
@@ -436,7 +436,11 @@ test('cartons: the buyer list, the cartons, their IDs and weights, without chang
   await ok('cset',{v:[{k:1,id:'26AB0999',kg:12.345},{k:2,id:nextId('26AB0999')}]});await no('cset',{v:[{k:3,id:'26AB1000'}]},/used twice/);await no('cset',{v:[{k:3,kg:-1}]},/gross weight/);await no('cset',{v:[{k:77,kg:1}]},/not there/);
   await ok('pli',{i:{small:'58x38x30',tare:'1.5'},g:[2,1,1,1]});await no('pli',{i:{},g:[1]},/packing list/);let P=packLists((await on()).ctn);assert.deepEqual(P.map(p=>[p.g,p.of]),[[1,3],[2,4]]);const a=P[1].c[0];assert.deepEqual([a.no,a.of,a.n,a.kg,a.net,a.id],[1,4,65,12.35,10.85,'26AB0999']);assert.ok(Math.abs(a.cbm-.083752)<1e-9);
   await ok('ctn',{k:1,l:0,q:[64,0],b:'S'});let x=(await on()).ctn.c[0];assert.deepEqual([x.kg,x.id,x.b],['','26AB0999','S']);await ok('ctn',{l:2,q:[0,3]});await ok('cdel',{k:8});await no('cdel',{k:8},/not there/);
-  assert.equal(nextId('A099'),'A100');assert.equal(nextId('abc'),'');for(const t of ['pl','pli','cmk','ctn','cdel','cset']){assert.ok(may('pk',t,{})&&may('own',t,{}));for(const r of ['fm','qm','erp','cu','io','ac','fab','me','pm'])assert.ok(!may(r,t,{}),r+' '+t)}
+  assert.equal(nextId('A099'),'A100');assert.equal(nextId('abc'),'');for(const t of ['pl','pli','cmk','ctn','cdel','cset']){assert.ok(may('pk',t,{})&&may('own',t,{})&&may('me',t,{})&&may('qm',t,{}));for(const r of ['fm','erp','cu','io','ac','fab','pm'])assert.ok(!may(r,t,{}),r+' '+t)}
+  // Merchandising works on the cartons, and only looks at Packing.
+  assert.ok(!may('me','pk',{}));assert.deepEqual(TM.pack.s.filter(s=>RO.find(r=>r[0]==='me')[2].includes(s)),['pack','carton']);
+  // Accounts opens the packing lists only to print them, and ERP sees it all.
+  assert.ok(RO.find(r=>r[0]==='ac')[2].includes('carton')&&RO.find(r=>r[0]==='erp')[2].includes('carton'));
   // Nothing on the floor moved, and an old entry can still be corrected.
   let o=await on();assert.deepEqual([o.cut[0].q[0],o.pk[0],o.q[0]],[20,0,40]);assert.equal((await put(own,'fix',L,{seq:cut.entry,p:{n:q(21)}})).status,200);o=await on();assert.equal(o.cut[0].q[0],21);assert.equal(o.ctn.c.length,7);
   await ok('pl',{rows:[]});assert.equal((await on()).ctn,undefined);

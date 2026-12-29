@@ -312,7 +312,7 @@ Object.assign(V,planPages({esc,bt,st,f,dm},()=>({data:plan,error:planErr,S,sel})
 Object.assign(act,{async replan(){planErr='';await loadPlan(true)},porder(v){sel.po=v;go('pord')},ptl(v){sel.po=v;render()},pfloor(v){cur=v;sel.part=0;go('dash')}});
 setInterval(()=>{const el=document.activeElement;if(role&&PL.includes(scr)&&!document.hidden&&!(el&&el.tagName==='SELECT'))loadPlan()},6e4);
 // ---------- cartons and stickers, after packing
-const CP=cartonPages({esc,bt,f,seg,st,nm,strip,toast,render,send},()=>({S,o:P(),sel,can:can('carton'),on:role&&scr==='carton',show(v){cur=v;sel.part=0;render()}}));
+const CP=cartonPages({esc,bt,f,seg,st,nm,strip,toast,render,send},()=>({S,o:P(),sel,can:can('carton'),only:role==='ac',on:role&&scr==='carton',show(v){cur=v;sel.part=0;render()}}));
 V.carton=CP.page;Object.assign(act,CP.act);
 // ---------- users and logins
 async function loadPeople(){try{people=(await api('users')).users;if(scr==='users')render()}catch(e){if(e.status===401)loggedOut(e.message);else toast(e.message)}}
