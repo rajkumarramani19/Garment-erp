@@ -58,7 +58,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           <input type="hidden" name="work_date" value={date} />
           <div className="card overflow-x-auto p-0">
             <table className="table-base">
-              <thead>
+              <thead className="hidden md:table-header-group">
                 <tr>
                   <th>Code</th>
                   <th>Name</th>
@@ -72,11 +72,15 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                   const login = byEmployee.get(e.id)?.login_time?.slice(0, 5) ?? "";
                   const logout = byEmployee.get(e.id)?.logout_time?.slice(0, 5) ?? "";
                   return (
-                    <tr key={`${e.id}-${login}-${logout}`}>
-                      <td>{e.code}</td>
-                      <td>{e.name}</td>
-                      <td>{e.designation}</td>
+                    <tr
+                      key={`${e.id}-${login}-${logout}`}
+                      className="grid grid-cols-2 border-b border-slate-200 py-2 max-md:[&>td]:border-0 max-md:[&>td]:py-1 md:table-row"
+                    >
+                      <td className="hidden md:table-cell">{e.code}</td>
+                      <td className="font-medium md:font-normal">{e.name}</td>
+                      <td className="text-right text-slate-500 md:text-left md:text-slate-900">{e.designation}</td>
                       <td>
+                        <span className="text-xs text-slate-500 md:hidden">In time</span>
                         <input type="hidden" name="employee_id" value={e.id} />
                         <input type="hidden" name={`old_login_${e.id}`} value={login} />
                         <input type="hidden" name={`old_logout_${e.id}`} value={logout} />
@@ -90,6 +94,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                         <p className="mt-1 text-xs text-slate-500">{punchNote.get(`${e.id}-in`)}</p>
                       </td>
                       <td>
+                        <span className="text-xs text-slate-500 md:hidden">Out time</span>
                         <input
                           className="input"
                           type="time"

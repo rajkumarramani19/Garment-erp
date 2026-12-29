@@ -2,9 +2,9 @@ import { Sidebar } from "@/components/sidebar";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex print:block">
+    <div className="md:flex print:!block">
       <Sidebar />
-      <main className="min-h-screen flex-1 overflow-x-auto p-6 print:overflow-visible print:p-0">{children}</main>
+      <main className="min-w-0 flex-1 overflow-x-auto p-4 md:min-h-screen md:p-6 print:overflow-visible print:p-0">{children}</main>
     </div>
   );
 }
