@@ -285,6 +285,20 @@ async function refresh(){if(!role||busy||checking||document.hidden)return;checki
     shown=day;stale=false;softly()}
   catch(e){if(e.status===401&&role)loggedOut(e.message)}finally{checking=false}}
 setInterval(refresh,20000);document.addEventListener('visibilitychange',refresh);
+// ---------- a new version of the app
+// Every 2 minutes the app looks whether its own files changed on the server. If so, a bar at the bottom offers the update.
+const OWN=['/','app.js','rules.js','plan.js','style.css'];let ver='',newer='';
+async function lookForUpdate(){if(document.hidden||$('#upd'))return;let t='';
+  try{const r=await Promise.all(OWN.map(f=>fetch(f,{method:'HEAD',cache:'no-store'}))),e=r.map(x=>x.ok&&(x.headers.get('etag')||'').replace(/^W\//,''));if(e.every(Boolean))t=e.join()}catch(e){}
+  if(!t||$('#upd'))return;
+  if(!ver)ver=t;else if(t===ver)newer='';
+  // Seen twice, because for a few seconds after an update the server can still answer with old files.
+  else if(t!==newer){newer=t;setTimeout(lookForUpdate,5000)}else showUpdate()}
+function showUpdate(){const d=document.createElement('div');d.id='upd';d.setAttribute('role','status');
+  d.innerHTML=`<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg></i><p><b>A new version is ready</b><span>Save your entry first.</span></p>${bt('update','Update')}`;
+  document.body.append(d);new ResizeObserver(()=>document.body.style.setProperty('--upd',d.offsetHeight+'px')).observe(d);document.body.classList.add('upd')}
+act.update=()=>location.reload();
+lookForUpdate();setInterval(lookForUpdate,12e4);document.addEventListener('visibilitychange',lookForUpdate);
 // ---------- planning, read from Jira
 let plan=null,planErr='',planAt=0;
 async function loadPlan(now){if(!now&&plan&&Date.now()-planAt<6e4)return;const u=me.id;

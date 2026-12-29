@@ -59,7 +59,10 @@ function answer(path,b){
   if(path==='users'){const r=RO.find(r=>r[0]===me.role)[3].includes('users');if(b&&!r)no(403,'Only an owner can do this.');return b?saveUser(b):r?list():{users:list().users.map(({phone,...u})=>u)}}
   if(path==='sample'){if(!me.role.startsWith('own'))no(403,'Only an owner can do this.');load(seed());return sync(0)}
   no(404,'Not found.')}
-window.fetch=async(url,o={})=>{let d,status=200;
+// An example of the new version bar, a few seconds after opening.
+let etag='1';setTimeout(()=>{etag='2';document.dispatchEvent(new Event('visibilitychange'))},4000);
+window.previewUpdate=()=>{document.querySelector('#upd').remove();document.body.classList.remove('upd');etag='1'};
+window.fetch=async(url,o={})=>{if(o.method==='HEAD')return new Response(null,{headers:{etag}});let d,status=200;
   try{d=answer(String(url).replace('/api/',''),o.body&&JSON.parse(o.body))}catch(e){status=e.status||(e instanceof Bad?400:500);d={error:e.message}}
   return new Response(JSON.stringify(d),{status})};
 // A row above the app to look at it as any login.

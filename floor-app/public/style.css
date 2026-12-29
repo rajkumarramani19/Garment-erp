@@ -186,3 +186,8 @@ dialog.full{width:fit-content;min-width:min(440px,92vw);max-width:96vw}body butt
 .lc>.cd{--w:6}.lc .tt td{font-weight:700;border-top:2px solid var(--ink)}
 .ac td:first-child b,.ac .note span{white-space:nowrap}
 @media(max-width:600px){body .strip .fld{min-width:0;max-width:100%}body .strip .fld,body .strip .fld b{white-space:normal;overflow-wrap:anywhere}}
+/* The bar for a new version. The buttons at the bottom move up to make room. */
+#upd{position:fixed;inset:auto 0 0;z-index:35;display:flex;justify-content:center;align-items:center;gap:14px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:#121212;color:#fff;border-top:1px solid #ffffff3d;box-shadow:0 -10px 30px -12px #0008}#upd i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffffff24}#upd svg{width:20px;height:20px}#upd p{margin:0;display:grid;gap:2px;min-width:0;color:#fff}#upd b{font-size:16px;line-height:1.25}#upd span{font-size:14px;color:#d6d6d2}body #upd button{flex:none;background:#fff;color:#121212;border:0;box-shadow:none;font-weight:700}
+body.upd main{padding-bottom:calc(120px + var(--upd,70px))}body.upd #toast{translate:0 calc(-1*var(--upd,70px))}
+@media(max-width:1023.98px){body.upd .dock{translate:-50% calc(-1*var(--upd,70px))}body.upd :is(.sav,.sheet){translate:0 calc(-1*var(--upd,70px))}body.upd main:has(.sav){padding-bottom:calc(200px + var(--upd,70px))}}
+@media(max-width:600px){#upd{gap:10px;padding-inline:12px}}@media(max-width:360px){#upd i{display:none}}@media print{#upd{display:none!important}}
