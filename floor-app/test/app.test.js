@@ -5,7 +5,7 @@ import {spawn,execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {RO,TM,convert,seed,cutT,exq,workName,av,okay,sum} from '../public/rules.js';
+import {bundleList,RO,TM,convert,seed,cutT,exq,workName,av,okay,sum} from '../public/rules.js';
 
 const dir=mkdtempSync(join(tmpdir(),'floor-')),root=new URL('..',import.meta.url).pathname,port=8799,U=`http://localhost:${port}`;
 const wrangler=join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -243,7 +243,7 @@ test('the ERP login sees everything and changes nothing',async()=>{
   const e=await login('9000000031','5937'),was=await get(own,'K1');assert.equal(e.user.role,'erp');
   assert.deepEqual(await get(e,'K1'),was);assert.ok((await call(e,'history?ocn=K1')).list.length);
   const u=await call(e,'users');assert.equal(u.status,200);assert.ok(u.users.length>5);assert.ok(!/phone|salt|90000000/.test(JSON.stringify(u.users)));
-  for(const t of ['new','pic','cut','ex','bun','panel','needp','psend','rec','after','feed','run','out','chk','fin','fixd','irec','irn','pk','size','why','fix','edit','cancel','restore'])
+  for(const t of ['new','pic','cut','ex','bun','panel','pan','bchk','bdec','needp','psend','rec','after','feed','run','out','chk','fin','fixd','irec','irn','pk','size','why','fix','edit','cancel','restore'])
     assert.equal((await put(e,t,'K1',{part:0,n:[1,0,0,0,0,0,0]})).status,403,t);
   assert.equal((await call(e,'users',{name:'x',phone:'9000000032',role:'own',pin:'5937'})).status,403);assert.equal((await call(e,'sample',{})).status,403);
   assert.deepEqual(await get(own,'K1'),was)});
@@ -369,3 +369,35 @@ test('the cutting and finishing teams save as often as they like and change thei
   const h=async w=>(await call(w,'history?ocn=TM1'));assert.deepEqual([...new Set((await h(p)).list.map(r=>r.type))],['fin','irec','irn','pk']);
   assert.equal((await h(io)).status,403);assert.equal((await h(fm)).status,403);await bad(fm,'fix',{seq:p1.entry,p:null},403);
   for(const t of ['edit','cancel'])await bad(c,t,{},403)});
+
+test('the four panels of a pant are counted bundle by bundle, and a short bundle waits',async()=>{
+  const at=n=>[n,0,0,0,0,0,0],z=at(0),L='PNT',on=()=>get(own,L),no4=[0,0,0,0];
+  const w=(await call(own,'users',{name:'C4',phone:'9000000071',role:'cu',pin:'5937'})).status===200&&await login('9000000071','5937');
+  const ok=async(t,p,by=w)=>{const r=await put(by,t,L,p);assert.equal(r.status,200,t+': '+r.error);return r},no=async(t,p,re,by=w)=>{const r=await put(by,t,L,p);assert.equal(r.status,400,t);assert.match(r.error,re)};
+  await put(own,'new','',{style:'P',ocn:L,po:'P',g:'Baby girls',qty:120,q:at(120),work:'no'});await ok('bun',{v:50});const c1=await ok('cut',{n:at(110)});
+  const d=(await on()).cut[0].d,b=(j,x)=>({d,i:0,j,...x});
+  await no('bchk',b(0,{n:50,s:no4}),/not counted bundle by bundle/);await ok('pan',{v:true});
+  await no('panel',{g:at(50),d:z,r:z,n:z},/bundle by bundle/);
+  assert.equal((await put(await login('9000000062','5937'),'bchk',L,b(0,{n:50,s:no4}))).status,403);
+  await ok('bchk',b(0,{n:50,s:no4}));await no('bchk',b(0,{n:50,s:no4}),/already ready/);
+  await no('bchk',b(1,{n:51,s:no4}),/50 pieces now/);await no('bchk',b(1,{n:50,s:[51,0,0,0]}),/more than 50/);await no('bchk',b(1,{n:50,s:[1,0,0]}),/whole number/);await no('bchk',b(3,{n:1,s:no4}),/not there/);
+  await no('bdec',b(1,{r:no4}),/Count this bundle first/);
+  const k=await ok('bchk',b(1,{n:50,s:[0,0,2,1]}));let o=await on();assert.equal(av(o,0),50);                        // on hold: nothing to feed
+  await no('feed',{line:1,n:at(51)},/only 50/,own);await no('pan',{v:false},/already started/);await no('bun',{v:20},/already counted/);
+  await no('bdec',b(1,{r:[0,0,3,0]}),/More panels/);const dc=await ok('bdec',b(1,{r:[0,0,1,1]}));                     // one back left is not replaced
+  o=await on();assert.deepEqual([o.pOk[0],o.pN[0]],[99,1]);assert.equal(o.bc[d+'|0|1'].ok,49);
+  // The last bundle is counted with 10 pieces; what is cut later the same day is a new bundle.
+  await ok('bchk',b(2,{n:10,s:no4}));await ok('cut',{n:at(6)});o=await on();assert.deepEqual(bundleList(o).map(x=>x.p),[50,50,10,6]);
+  await no('cut',{n:at(11)},/left to cut/);                                                                            // the cutting limit stays
+  // Corrections: less cut than counted is refused; an owner removes a decision and it is on hold again.
+  const fix=(seq,p)=>put(own,'fix',L,{seq,p});assert.equal((await fix(c1.entry,{n:at(90)})).status,400);assert.equal((await fix(k.entry,null)).status,400);
+  assert.equal((await fix(dc.entry,null)).status,200);o=await on();assert.equal(o.pOk[0],60);assert.equal(bundleList(o)[1].st,'hold');
+  assert.equal((await fix(dc.entry,{})).status,200);o=await on();assert.equal(o.pOk[0],109);
+  assert.equal((await put(w,'fix',L,{seq:dc.entry,p:null})).status,403);
+  await ok('feed',{line:1,n:at(109)},own);await no('feed',{line:1,n:at(1)},/only 0/,own)});
+
+test('the four panels work in one garment of a set too',async()=>{
+  const at=n=>[n,0,0,0,0,0,0],no4=[0,0,0,0];await put(own,'new','',{style:'S',ocn:'PS',po:'P',g:'Baby girls',qty:20,q:at(20),parts:[{name:'Shirt',each:1},{name:'Pant',each:1}]});
+  for(const [t,p] of [['cut',{n:at(20)}],['pan',{v:true}]])assert.equal((await put(own,t,'PS',{...p,part:1})).status,200);
+  const d=(await get(own,'PS')).parts[1].cut[0].d;assert.equal((await put(own,'bchk','PS',{part:1,d,i:0,j:0,n:20,s:no4})).status,200);
+  const o=await get(own,'PS');assert.equal(o.parts[1].pOk[0],20);assert.equal(o.parts[0].pan,undefined);assert.equal(o.parts[0].pOk[0],0)});

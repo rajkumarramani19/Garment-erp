@@ -1,13 +1,16 @@
 // Stands in for the server in the one-file preview. It uses the real rules, but
 // everything stays in this one browser. Never used by the real app.
-import {Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {shape} from '../src/jira.js';
 import {jiraSample} from './jira-sample.js';
 const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+i),role:r[0],active:1,pin:PIN}));
 let docs=new Map(),seq=0,me=users[0],done=new Map(),log=[];
 const copy=x=>JSON.parse(JSON.stringify(x)),put=(key,data)=>docs.set(key,{key,data,seq:++seq});
 const note=(key,type,p,before)=>log.push({seq,ver:seq,key,type,p:copy(p),before,by:me?.id,name:me?.name,at:Date.now()});
-function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)})}
+function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant());put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)})}
+// A pant to try the four-panel check on: one bundle is ready and one is on hold.
+function pant(){const set=settings(),z=set.sizes.Younger.map(()=>0),q=[50,100,150,100,50,0,0],o=newOrder({style:'SC-108',ocn:'2108',po:'4508',g:'Younger boys',qty:450,q,work:'no'},set),d=today(),go=(t,p)=>apply(o,t,p,set);
+  go('bun',{v:50});go('cut',{n:q});go('pan',{v:true});go('bchk',{d,i:0,j:0,n:50,s:[0,0,0,0]});go('bchk',{d,i:1,j:0,n:50,s:[0,1,0,0]});o.n+=1e6;return o}
 const rowsOf=key=>copy(log.filter(e=>e.key===key).map(({before,...e})=>e.type==='pic'?{...e,p:{img:e.p.pic}}:e));
 const gone=()=>log.filter((c,i)=>c.type==='cancel'&&!docs.get(c.key).data&&!log.slice(i+1).some(x=>x.key===c.key&&['cancel','sample'].includes(x.type))).reverse();
 load(seed());

@@ -78,6 +78,13 @@ export function convert(S){
     else[...ST.slice(2),...QS].forEach(x=>{const n=x[2](o);if(n)lg(o,x[0],n)})});
   return S}
 
+// A pant can be checked panel by panel (o.pan). Every bundle is counted on its own: o.bc holds, under
+// "day of cutting|size|bundle of that day and size", its pieces n, the short panels s, how many of those
+// were replaced r, and ok, the full garments, once it is decided. Until then the bundle is on hold.
+const P4=['Front left','Front right','Back left','Back right'];
+// Every bundle of an order with its number, as on the stickers. A counted bundle keeps its size.
+function bundleList(o){const R=[];let no=1;o.cut.forEach((c,day)=>c.q.forEach((q,i)=>{for(let r=q,j=0;r>0;j++){const k=c.d+'|'+i+'|'+j,b=o.bc&&o.bc[k],p=Math.min(r,b?b.n:o.bun);R.push({no:no++,k,day,d:c.d,i,j,p,c:b,st:!b?'new':b.ok==null?'hold':'ready'});r-=p}}));return R}
+
 export class Bad extends Error{}
 const MAX=999999,int=v=>Number.isInteger(v)&&v>=0&&v<=MAX;
 const text=(v,what,len=40)=>{v=typeof v==='string'?v.trim():'';if(!v)throw new Bad(`Type the ${what}.`);if(v.length>len)throw new Bad(`The ${what} is too long.`);return v};
@@ -93,7 +100,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
 // The cutting and finishing teams change their own saved quantities on these pages. Everything else is corrected by an owner.
 const MEND=['cut','final','iron','pack'];
@@ -149,12 +156,26 @@ function enter(o,type,p,set){
     lg(o,k,sv(V,'a'));lg(o,'rw',sv(V,'b'));lg(o,'oil',sv(V,'c'));lg(o,'rej',sv(V,'d'));
     ['a','b','c','d'].forEach((q,j)=>add(a[j],V,q));
     W.forEach(r=>o.rej.push({k,r,n:w[r],d:now()}))};
+  const four=a=>{if(!Array.isArray(a)||a.length!==4||!a.every(int))throw new Bad('A quantity is not a whole number.')};
+  const bundle=()=>{if(!o.pan)throw new Bad('This garment is not counted bundle by bundle.');const c=o.cut.find(c=>c.d===p.d);if(!c||!int(p.i)||p.i>=o.sizes.length||!int(p.j))throw new Bad('This bundle is not there any more.');
+    let r=c.q[p.i];const key=j=>p.d+'|'+p.i+'|'+j;for(let j=0;j<p.j&&r>0;j++){const b=o.bc&&o.bc[key(j)];r-=Math.min(r,b?b.n:o.bun)}return[key(p.j),Math.min(r,o.bun)]};
+  // The lowest panel is the number of full garments. Only these go on.
+  const close=(b,r)=>{b.r=r;b.ok=b.n-Math.max(...b.s.map((x,k)=>x-r[k]));o.pOk[p.i]+=b.ok;o.pN[p.i]+=b.n-b.ok;lg(o,'pan',b.ok);lg(o,'nr',b.n-b.ok)};
   const T={
     // The cutting limit is the order quantity plus the allowed excess. Do not change without asking the owner.
     cut(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.q[i]+exq(o,i)-cutT(o,i),'left to cut. Raise the excess if you cut more.')),t=now(),c=o.cut.find(x=>x.d===t);if(c)add(c.q,V,'n');else o.cut.push({d:t,q:V.map(v=>v.n)})},
     ex(){if(!(typeof p.v==='number'&&p.v>=0&&p.v<=50))throw new Bad('Type an excess from 0 to 50 percent.');o.ex=p.v},
-    bun(){if(!int(p.v)||p.v<1||p.v>1000)throw new Bad('Type a number from 1 to 1,000.');o.bun=p.v},
-    panel(){const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,cutT(o,i)-o.pOk[i]-o.pD[i]-o.pN[i],'to check.')||most(v.r+v.n,o.pD[i]+v.d,'damaged to close.'));
+    bun(){if(!int(p.v)||p.v<1||p.v>1000)throw new Bad('Type a number from 1 to 1,000.');if(o.bc&&p.v!==o.bun)throw new Bad('Bundles are already counted, so the bundle size cannot change now.');o.bun=p.v},
+    pan(){const v=p.v===true;if(v!==!!o.pan&&(o.bc||sum(o.pOk)+sum(o.pD)+sum(o.pN)))throw new Bad('Panel check has already started, so this cannot change now.');if(v)o.pan=true;else delete o.pan},
+    // Counts the four panels of one bundle. s: how many of each panel are damaged or missing.
+    bchk(){const [k,left]=bundle(),b=o.bc&&o.bc[k];if(b&&b.ok!=null)throw new Bad('This bundle is already ready.');
+      if(!left)throw new Bad('This bundle is not there any more.');if(!int(p.n)||!p.n||p.n>left||b&&p.n!==b.n)throw new Bad(`This bundle has ${left} pieces now. Count it again.`);
+      four(p.s);if(p.s.some(x=>x>p.n))throw new Bad(`A panel cannot be short by more than ${p.n}.`);
+      (o.bc=o.bc||{})[k]={n:p.n,s:[...p.s]};if(!sum(p.s))close(o.bc[k],[0,0,0,0])},
+    // Decides on the short panels: r were cut again, the rest are not replaced.
+    bdec(){const b=o.bc&&o.bc[bundle()[0]];if(!b)throw new Bad('Count this bundle first.');if(b.ok!=null)throw new Bad('This bundle is already ready.');
+      four(p.r);if(p.r.some((x,k)=>x>b.s[k]))throw new Bad('More panels are replaced than were short.');close(b,[...p.r])},
+    panel(){if(o.pan)throw new Bad('This garment is counted bundle by bundle.');const V=rows(o,p,['g','d','r','n'],(i,v)=>most(v.g+v.d,cutT(o,i)-o.pOk[i]-o.pD[i]-o.pN[i],'to check.')||most(v.r+v.n,o.pD[i]+v.d,'damaged to close.'));
       lg(o,'pan',sv(V,'g')+sv(V,'r'));lg(o,'nr',sv(V,'n'));V.forEach((v,i)=>{o.pOk[i]+=v.g+v.r;o.pD[i]+=v.d-v.r-v.n;o.pN[i]+=v.n})},
     needp(){const v=p.v===true;if(v!==o.print&&moved(o))throw new Bad('This order has already moved on, so the next step cannot change.');o.print=v;setWork(o,v?p.w:'no')},
     psend(){noPrint();const l=panel(),V=rows(o,p,['n'],(i,v)=>most(v.n,toSend(o,l,i),'ready for printing or embroidery.'));add(l.sent,V,'n');lg(o,'sent',sv(V,'n'))},
@@ -192,8 +213,8 @@ function edit(o,p){
 // ---------- corrections
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
-const FIX={cut:N,panel:PC,psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',run:'Running or backup'};
+const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:N,pk:N};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with
@@ -218,4 +239,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
