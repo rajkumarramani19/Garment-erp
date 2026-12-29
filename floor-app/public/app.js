@@ -2,6 +2,7 @@
 // the server (send) and what other people enter comes back (refresh).
 import {irw,P4,bundleList,mends,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,A,ALL,B,C,EN,FIX,GC,GN,QS,RO,ST,TM,NM,ago,all,av,chd,cutT,dmg,exq,fam,fed,good,outT,sent,settings,full,ready,stage,sum,today,units,waiting} from './rules.js';
 import {planPages} from './plan.js';
+import {cartonPages} from './carton.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),f=n=>(+n||0).toLocaleString('en-IN'),dm=s=>s.split('-').reverse().join('-');
 const dayo=(k,o)=>{const t=today();return k==='cut'?sum(o.cut.filter(c=>c.d===t).map(c=>sum(c.q))):k==='out'?sum(o.out.filter(x=>x.d===t).map(x=>sum(x.q))):((o.log||{})[t]||{})[k]||0},day=k=>sum(units(S.orders).map(o=>dayo(k,o)));
 const sv=(V,k)=>sum(V.map(v=>v[k]));
@@ -34,7 +35,7 @@ function near(i,e){const id='er-'+i,old=$('#'+id);if(old&&!e)old.remove();const 
 function calc(){if(!cfg)return'';const o=O();let err='';const T=cfg.cols.map(()=>0);o.sizes.forEach((s,i)=>{const v=vals(i),e=cfg.check?cfg.check(i,v):'';if(e&&!err)err=s+': '+e;near(i,e);cfg.cols.forEach((x,j)=>{const n=x.k?v[x.k]:x.g(i,v);T[j]+=n;if(!x.k){const td=$(`td[data-c="${j}"][data-i="${i}"]`);if(td){td.textContent=f(n);td.className=n<0?'bad':''}}else{const q=$(`#in-${x.k}-${i}`);if(q)q.classList.toggle('x',!!e)}})});T.forEach((n,j)=>{const t=$(`td[data-t="${j}"]`);if(t)t.textContent=f(n)});const m=$('#msg');if(m)m.textContent=err;if(cfg.live)cfg.live();return err}
 function save(){const e=calc()||(cfg.extra?cfg.extra():'');if(e)return toast('Not saved. '+e);const o=O(),V=o.sizes.map((_,i)=>vals(i));if(!cfg.zero&&!V.some(v=>Object.values(v).some(Boolean)))return toast('Type a quantity first.');const c=cfg,k=c.cols.filter(x=>x.k).map(x=>x.k);send(c.cmd,{...Object.fromEntries(k.map(k=>[k,V.map(v=>v[k])])),...(c.more?c.more():{})},c.done||'Saved.',()=>{for(const q in D)if(D[q]===c.d)delete D[q]})}
 const foot=(l,n,fill)=>can(scr)?`<div class="fx ft"><p class="note">${n||''}</p><span class="sp"></span><div class="fx sav">${fill?bt('fill',fill):''}${bt('save',l,'p')}</div></div>`:'<p class="note">Your login can view this screen, but not enter.</p>';
-const strip=x=>{const o=O(),s=o.set,pk=scr==='pack';return`<div class="strip">${pic(o)}<label>Style number<select id="ocn" data-s="ocn">${S.orders.map(q=>`<option value="${esc(q.ocn)}" ${q.ocn===cur?'selected':''}>${nm(q)}</option>`).join('')}</select></label><div class="fld">OCN number<b>${esc(o.ocn)}</b></div><div class="fld">PO number<b>${esc(o.po)}</b></div><div class="fld">Order quantity<b>${s?pk?f(sum(s.q))+' sets':`${f(sum(o.q))} (${f(sum(s.q))} sets)`:f(sum(o.q))}</b></div><div class="fld">Group<b>${tag(o.group)}</b></div>${pk?'':`<div class="fld">Printing or embroidery<b>${o.print?workName(o.work)||'Not chosen yet':'None'}</b></div>`}${x||''}</div>`+(s&&!pk&&s.parts.length>1?`<div class="gar"><h2>Garment in this set</h2>${seg('part',s.parts.map((p,i)=>[i,esc(p.name)+(p.each>1?`, ${p.each} in each set`:'')]),pi())}</div>`:s&&!pk?`<p class="note">Set pack: ${inSet(s)} in each set. Quantities here are pieces.</p>`:'')};
+const strip=x=>{const o=O(),s=o.set,pk=scr==='pack'||scr==='carton';return`<div class="strip">${pic(o)}<label>Style number<select id="ocn" data-s="ocn">${S.orders.map(q=>`<option value="${esc(q.ocn)}" ${q.ocn===cur?'selected':''}>${nm(q)}</option>`).join('')}</select></label><div class="fld">OCN number<b>${esc(o.ocn)}</b></div><div class="fld">PO number<b>${esc(o.po)}</b></div><div class="fld">Order quantity<b>${s?pk?f(sum(s.q))+' sets':`${f(sum(o.q))} (${f(sum(s.q))} sets)`:f(sum(o.q))}</b></div><div class="fld">Group<b>${tag(o.group)}</b></div>${pk?'':`<div class="fld">Printing or embroidery<b>${o.print?workName(o.work)||'Not chosen yet':'None'}</b></div>`}${x||''}</div>`+(s&&!pk&&s.parts.length>1?`<div class="gar"><h2>Garment in this set</h2>${seg('part',s.parts.map((p,i)=>[i,esc(p.name)+(p.each>1?`, ${p.each} in each set`:'')]),pi())}</div>`:s&&!pk?`<p class="note">Set pack: ${inSet(s)} in each set. Quantities here are pieces.</p>`:'')};
 const seg=(k,arr,v)=>`<div class="fx">${arr.map(a=>{const[id,l]=Array.isArray(a)?a:[a,a];return bt('pick',l,String(id)===String(v)?'p':'',`data-k="${k}" data-v="${esc(id)}" aria-pressed="${String(id)===String(v)}"`)}).join('')}</div>`;
 const st=a=>`<div class="st">${a.map(x=>`<div ${x[2]?`class="k" style="background:${x[2]}"`:''}><b>${typeof x[0]==='number'?f(x[0]):x[0]}</b>${x[1]}</div>`).join('')}</div>`;
 // ---------- feeding: several sizes at once, and what each line is running or has as backup
@@ -206,7 +207,7 @@ function cover(name,sec=LOAD_SECONDS){const l=$('#load');l.querySelector('b').te
   const done=()=>{if(starting){loading=setTimeout(done,150);return}loading=0;l.hidden=true;document.documentElement.classList.remove('loading');$('#app').inert=false};
   loading=setTimeout(done,sec*1000)}
 function render(){cfg=null;$('#pop').hidden=true;const a=$('#app');if(!role){if(drawn!=='login')cover('Login');drawn='login';a.innerHTML=loginBox();return}
-if(!see(scr))scr=R()[2][0];if(drawn!==scr)cover(NM[scr],drawn==='login'?LOAD_SECONDS:PAGE_SECONDS);if(S.orders.length)cur=O().ocn;const t=Object.keys(TM).find(k=>TM[k].s.includes(scr)),x=TM[t],body=S.orders.length||NOORD.includes(scr)?SAVED[scr]&&mend?`<p>Order: <b>${nm(P())}</b></p>`+mendBox(P()):V[scr]()+savedBox():'<p class="note">There are no orders yet. Orders are added on the Order entry screen.</p>';const tl=$('.tl'),keep=drawn===scr&&tl&&tl.dataset.o===(sel.po||'')?tl.scrollLeft:null;a.style.setProperty('--t',`var(${x?x.c:'--own'})`);a.innerHTML=head()+(scr==='orders'?'':title(x))+`<main class="g${drawn===scr?'':' in'}">${body}</main>`;drawn=scr;const tb=$('.tabs'),tn=tb&&tb.querySelector('.p');if(tn)tb.scrollLeft=tn.offsetLeft-60;const tm=$('.tl');if(tm){const nw=$('.nw'),b=tm.querySelector('.th b').offsetWidth;tm.dataset.o=sel.po||'';tm.scrollLeft=keep??nw.offsetLeft-(tm.clientWidth-b)/2}calc();calc4();if(scr==='neworder')ncalc();if(scr==='dash'&&role!=='ac')dashDraw()}
+if(!see(scr))scr=R()[2][0];if(drawn!==scr)cover(NM[scr],drawn==='login'?LOAD_SECONDS:PAGE_SECONDS);if(S.orders.length)cur=O().ocn;const t=Object.keys(TM).find(k=>TM[k].s.includes(scr)),x=TM[t],body=S.orders.length||NOORD.includes(scr)?SAVED[scr]&&mend?`<p>Order: <b>${nm(P())}</b></p>`+mendBox(P()):V[scr]()+savedBox():'<p class="note">There are no orders yet. Orders are added on the Order entry screen.</p>';const tl=$('.tl'),keep=drawn===scr&&tl&&tl.dataset.o===(sel.po||'')?tl.scrollLeft:null;a.style.setProperty('--t',`var(${x?x.c:'--own'})`);a.innerHTML=head()+(scr==='orders'?'':title(x))+`<main class="g${drawn===scr?'':' in'}">${body}</main>`;drawn=scr;const tb=$('.tabs'),tn=tb&&tb.querySelector('.p');if(tn)tb.scrollLeft=tn.offsetLeft-60;const cs=$('.cts'),cp=cs&&cs.querySelector('.p');if(cp)cs.scrollLeft=cp.offsetLeft-60;const tm=$('.tl');if(tm){const nw=$('.nw'),b=tm.querySelector('.th b').offsetWidth;tm.dataset.o=sel.po||'';tm.scrollLeft=keep??nw.offsetLeft-(tm.clientWidth-b)/2}calc();calc4();if(scr==='neworder')ncalc();if(scr==='dash'&&role!=='ac')dashDraw()}
 function ncalc(){const n=D.new,t=sum(n.q),q=+n.qty||0,ok=t>0&&t===q;$('#ntot').textContent='Total of sizes: '+f(t)+(n.set?' sets':'');const pc=$('#npcs');if(pc)pc.textContent='Pieces to make: '+n.parts.map((p,i)=>`${f(t*p.each)} ${p.name.trim()||'garment '+(i+1)}`).join(', ')+'.';$('#nmsg').textContent=ok?'Matches the order quantity':!q?'Type the order quantity':t<q?f(q-t)+(n.set?' sets':' pieces')+' short':f(t-q)+(n.set?' sets':' pieces')+' too many';return ok}
 // The phone's Back button goes to the page before, and leaves the app only from the first page.
 const mark=(how,s)=>{try{history[how+'State']({s},'')}catch(e){}};
@@ -259,7 +260,7 @@ function merge(d){since=d.seq;d.docs.forEach(({key,data})=>{
 // Sends one entry. The server checks it again and saves it for everyone.
 async function send(type,p,msg,after,ocn){if(busy)return;busy=true;
   // In a set pack, every entry before packing belongs to one garment.
-  if(!['new','pic','undo','size','why','pk','fix','edit','cancel','restore','run'].includes(type)&&S.orders.length&&P().parts)p={...p,part:pi()};
+  if(!['new','pic','undo','size','why','pk','fix','edit','cancel','restore','run','pl','pli','cmk','ctn','cdel','cset'].includes(type)&&S.orders.length&&P().parts)p={...p,part:pi()};
   const o=ocn||(S.orders.length?O().ocn:''),same=JSON.stringify([type,p,o]),main=$('main');
   // If the reply was lost, the same entry goes again under the same id and is not counted twice.
   if(!lastTry||lastTry.same!==same)lastTry={same,id:crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -283,13 +284,13 @@ async function refresh(){if(!role||busy||checking||document.hidden)return;checki
     if(busy||!role||me.id!==u||since!==from)return; // something was saved meanwhile, so this answer is old
     if(d.docs.length)stale=true;merge(d);
     if(!stale&&day===shown)return;
-    if(['neworder','sizes','reasons','fix','users'].includes(scr)||open||$('#big').open||!$('#pop').hidden||el&&(el.tagName==='SELECT'||el.dataset.x||el.type==='date'))return;
+    if(['neworder','sizes','reasons','fix','users'].includes(scr)||open||$('#big').open||!$('#pop').hidden||el&&(el.tagName==='SELECT'||el.tagName==='TEXTAREA'||el.dataset.x||el.type==='date'))return;
     shown=day;stale=false;softly()}
   catch(e){if(e.status===401&&role)loggedOut(e.message)}finally{checking=false}}
 setInterval(refresh,20000);document.addEventListener('visibilitychange',refresh);
 // ---------- a new version of the app
 // Every 2 minutes the app looks whether its own files changed on the server. If so, a bar at the bottom offers the update.
-const OWN=['/','app.js','rules.js','plan.js','style.css'];let ver='',newer='';
+const OWN=['/','app.js','rules.js','plan.js','carton.js','style.css'];let ver='',newer='';
 async function lookForUpdate(){if(document.hidden||$('#upd'))return;let t='';
   try{const r=await Promise.all(OWN.map(f=>fetch(f,{method:'HEAD',cache:'no-store'}))),e=r.map(x=>x.ok&&(x.headers.get('etag')||'').replace(/^W\//,''));if(e.every(Boolean))t=e.join()}catch(e){}
   if(!t||$('#upd'))return;
@@ -310,6 +311,9 @@ async function loadPlan(now){if(!now&&plan&&Date.now()-planAt<6e4)return;const u
 Object.assign(V,planPages({esc,bt,st,f,dm},()=>({data:plan,error:planErr,S,sel})));
 Object.assign(act,{async replan(){planErr='';await loadPlan(true)},porder(v){sel.po=v;go('pord')},ptl(v){sel.po=v;render()},pfloor(v){cur=v;sel.part=0;go('dash')}});
 setInterval(()=>{const el=document.activeElement;if(role&&PL.includes(scr)&&!document.hidden&&!(el&&el.tagName==='SELECT'))loadPlan()},6e4);
+// ---------- cartons and stickers, after packing
+const CP=cartonPages({esc,bt,f,seg,st,nm,strip,toast,render,send},()=>({S,o:P(),sel,can:can('carton'),on:role&&scr==='carton',show(v){cur=v;sel.part=0;render()}}));
+V.carton=CP.page;Object.assign(act,CP.act);
 // ---------- users and logins
 async function loadPeople(){try{people=(await api('users')).users;if(scr==='users')render()}catch(e){if(e.status===401)loggedOut(e.message);else toast(e.message)}}
 function userBox(){const ed=can('users'),e=ed&&edit,ty=r=>(RO.find(x=>x[0]===r)||[])[1]||'';

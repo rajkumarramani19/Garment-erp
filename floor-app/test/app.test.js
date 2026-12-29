@@ -421,3 +421,23 @@ test('cut and sew: a garment has its own number of panels, and every one is coun
   const d=(await on()).cut[0].d,b=(j,x)=>({d,i:0,j,...x});await no('bchk',b(0,{n:20,s:[0,0,0,0]}),/whole number/);
   await ok('bchk',b(0,{n:20,s:[0,0,3,0,1]}));await no('pan',{v:['A','B']},/already started/);await no('bdec',b(0,{r:[0,0,0,0]}),/whole number/);await ok('bdec',b(0,{r:[0,0,1,0,1]}));
   await ok('bchk',b(1,{n:20,s:z5}));const o=await on();assert.deepEqual([o.pOk[0],o.pN[0]],[38,2])});
+
+test('cartons: the buyer list, the cartons, their IDs and weights, without changing a floor quantity',async()=>{
+  const {may,packLists,nextId}=await import('../public/rules.js'),q=n=>[n,0,0,0,0,0,0],L='CTN',on=()=>get(own,L),ok=async(t,p)=>{const r=await put(own,t,L,p);assert.equal(r.status,200,t+': '+r.error);return r},no=async(t,p,re)=>{const r=await put(own,t,L,p);assert.equal(r.status,400,t);assert.match(r.error,re)};
+  await put(own,'new','',{style:'K',ocn:L,po:'P',g:'Baby girls',qty:40,q:q(40),work:'no'});const cut=await ok('cut',{n:q(20)});
+  await no('cmk',{per:[1]},/buyer list first/);await no('pl',{rows:[['A','1','S',1.5]]},/whole number/);await no('pl',{rows:[['','1','S',1]]},/location/);await no('pl',{rows:[['A','1','S',0]]},/no pieces/);await no('pl',{rows:[['A','1','S',1]],i:{big:'large'}},/box size/);
+  await ok('pl',{rows:[['AA','12','M',70],['AA','9','S',131],['BB','9','S',30],['BB','12','M',20],['BB','9','S',2],['CC','9','S',5],['DD','9','S',66]],i:{color:'Blue',other:'x'}});
+  let c=(await on()).ctn;assert.deepEqual(c.Z.map(z=>z.s),['S','M']);assert.deepEqual(c.L.map(l=>[l.n,l.g,...l.q]),[['AA',1,131,70],['BB',1,32,20],['CC',1,5,0],['DD',2,66,0]]);assert.equal(c.i.color,'Blue');assert.equal(c.i.other,undefined);
+  await no('pl',{rows:[['A','1','S',1]]},/already/);await no('cmk',{per:[65,0]},/one box/);await ok('cmk',{per:[65,60]});
+  // Full boxes, up to 5 pressed in, the rest mixed. Every piece of the list is in a carton.
+  c=(await on()).ctn;assert.deepEqual(c.c.map(x=>[x.l,...x.q]),[[0,65,0],[0,66,0],[0,0,60],[0,0,10],[1,32,20],[2,5,0],[3,66,0]]);
+  c.L.forEach((l,i)=>l.q.forEach((n,k)=>assert.equal(c.c.filter(x=>x.l===i).reduce((a,x)=>a+x.q[k],0),n)));await no('cmk',{per:[65,60]},/already/);
+  await no('ctn',{l:9,q:[1,0]},/location/);await no('ctn',{l:0,q:[0,0]},/pieces/);await no('ctn',{l:0,q:[-1,2]},/whole number/);await no('ctn',{k:99,l:0,q:[1,0]},/not there/);
+  await ok('cset',{v:[{k:1,id:'26AB0999',kg:12.345},{k:2,id:nextId('26AB0999')}]});await no('cset',{v:[{k:3,id:'26AB1000'}]},/used twice/);await no('cset',{v:[{k:3,kg:-1}]},/gross weight/);await no('cset',{v:[{k:77,kg:1}]},/not there/);
+  await ok('pli',{i:{small:'58x38x30',tare:'1.5'},g:[2,1,1,1]});await no('pli',{i:{},g:[1]},/packing list/);let P=packLists((await on()).ctn);assert.deepEqual(P.map(p=>[p.g,p.of]),[[1,3],[2,4]]);const a=P[1].c[0];assert.deepEqual([a.no,a.of,a.n,a.kg,a.net,a.id],[1,4,65,12.35,10.85,'26AB0999']);assert.ok(Math.abs(a.cbm-.083752)<1e-9);
+  await ok('ctn',{k:1,l:0,q:[64,0],b:'S'});let x=(await on()).ctn.c[0];assert.deepEqual([x.kg,x.id,x.b],['','26AB0999','S']);await ok('ctn',{l:2,q:[0,3]});await ok('cdel',{k:8});await no('cdel',{k:8},/not there/);
+  assert.equal(nextId('A099'),'A100');assert.equal(nextId('abc'),'');for(const t of ['pl','pli','cmk','ctn','cdel','cset']){assert.ok(may('pk',t,{})&&may('own',t,{}));for(const r of ['fm','qm','erp','cu','io','ac','fab','me','pm'])assert.ok(!may(r,t,{}),r+' '+t)}
+  // Nothing on the floor moved, and an old entry can still be corrected.
+  let o=await on();assert.deepEqual([o.cut[0].q[0],o.pk[0],o.q[0]],[20,0,40]);assert.equal((await put(own,'fix',L,{seq:cut.entry,p:{n:q(21)}})).status,200);o=await on();assert.equal(o.cut[0].q[0],21);assert.equal(o.ctn.c.length,7);
+  await ok('pl',{rows:[]});assert.equal((await on()).ctn,undefined);
+  await put(own,'new','',{style:'KS',ocn:'CTS',po:'P',g:'Baby girls',qty:4,q:q(4),parts:[{name:'Shirt',each:1},{name:'Pant',each:1}]});assert.equal((await put(own,'pl','CTS',{rows:[['A','1','S',4]]})).status,200);o=await get(own,'CTS');assert.ok(o.ctn&&!o.parts[0].ctn)});

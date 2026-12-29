@@ -14,7 +14,11 @@ function pant(k){const set=settings(),q=[50,100,150,100,50,0,0],o=newOrder({styl
 function teams(){const was=me,d=today();let n=0;const go=(role,ocn,type,p)=>{me=users.find(u=>u.role===role);entry({id:'pre'+seq+'-'+n++,type,ocn,p,since:0})},c=(t,p)=>go('cu','2108',t,p),z7=(...a)=>[...a,...Array(7-a.length).fill(0)];
   c('bun',{v:50});c('cut',{n:z7(50,100,100)});c('cut',{n:z7(0,0,50,100,50)});c('pan',{v:['Front left','Front right','Back left','Back right']});c('bchk',{d,i:0,j:0,n:50,s:[0,0,0,0]});c('bchk',{d,i:1,j:0,n:50,s:[0,1,0,0]});
   const w=(t,p)=>go('cu','2109',t,p);w('bun',{v:50});w('cut',{n:z7(50,100,150,100,50)});w('pan',{v:['Front 1','Front 2','Front 3','Back left','Back right']});
-  go('pk','2101','irn',{n:z7(6,8,10),w:z7(1,2)});go('pk','2101','pk',{n:z7(2,5,6)});me=was}
+  go('pk','2101','irn',{n:z7(6,8,10),w:z7(1,2)});go('pk','2101','pk',{n:z7(2,5,6)});carton(go);me=was}
+// An invented buyer list, so that the cartons, stickers and reports can be tried.
+function carton(go){const c=(t,p)=>go('pk','2101',t,p),Z=docs.get('o:2101').data.sizes,L={DUBAI:[31,43,49,62,62,31,31],JEDDAH:[26,36,42,52,52,26,26],RIYADH:[23,32,36,46,46,23,23],KUWAIT:[15,22,25,30,30,15,15]};
+  c('pl',{rows:Object.entries(L).flatMap(([l,q])=>q.map((n,i)=>[l,String(5001+i),Z[i].replace(/^(\d+) to (\d+) months$/,'$1-$2M'),n])),i:{style:'SC-101',po:'4501',ref:'100200',item:'T-shirt',desc:'Baby T-shirt with front print',color:'Blue',shade:'Light',company:'Sample Buyer Limited',supplier:'000000',brand:'Sample kids',hit:'S1',season:'Summer 27',exporter:'Sunsai Creations',consignee:'Sample Buyer Limited\nSample street 1',buyer:'Sample Trading',notify:'Sample Buyer Limited',gsm:'180',gsm2:'178'}});
+  c('cmk',{per:[65,65,65,60,60,55,55]});const L2=docs.get('o:2101').data.ctn.c;c('cset',{v:L2.slice(0,-1).map((x,i)=>({k:x.k,id:'27SC'+String(1001+i),kg:Math.round((1.5+x.q.reduce((a,b)=>a+b,0)*.17)*10)/10}))})}
 const rowsOf=key=>copy(log.filter(e=>e.key===key).map(({before,...e})=>e.type==='pic'?{...e,p:{img:e.p.pic}}:e));
 const no=(status,error)=>{throw Object.assign(new Error(error),{status})};
 const gone=()=>log.filter((c,i)=>c.type==='cancel'&&!docs.get(c.key).data&&!log.slice(i+1).some(x=>x.key===c.key&&['cancel','sample'].includes(x.type))).reverse();

@@ -6,8 +6,8 @@ export const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 export const ago=n=>new Date(Date.now()+5.5*3600e3-n*864e5).toISOString().slice(0,10),today=()=>ago(0);
 const GC={'Baby boys':'#bfe3f5','Baby girls':'#f9cfe0','Younger boys':'#cbe9be','Younger girls':'#fbe3a0','Older boys':'#cbcff6','Older girls':'#f7c6a0'},GN=Object.keys(GC),fam=g=>g.split(' ')[0];
 const yr=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i+' to '+(i+1)+' years');return r};
-const TM={cut:{n:'Cutting',c:'--cut',s:['cut','days','stick','panel','print','after']},inw:{n:'Inward and outward',c:'--inw',s:['feed','out','check']},pack:{n:'Packing',c:'--pack',s:['final','iron','pack']},own:{n:'Reports',c:'--own',s:['dash','mail']},plan:{n:'Planning',c:'--own',s:['psum','pord','ptime','pboard']}};
-const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing or embroidery',print:'Printing or embroidery',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',dash:'Dashboard',mail:'Morning email',psum:'Plan summary',pord:'Order details',ptime:'Timeline',pboard:'Board',sizes:'Sizes',reasons:'Rejection reasons',fix:'Corrections',users:'Users and logins'};
+const TM={cut:{n:'Cutting',c:'--cut',s:['cut','days','stick','panel','print','after']},inw:{n:'Inward and outward',c:'--inw',s:['feed','out','check']},pack:{n:'Packing',c:'--pack',s:['final','iron','pack','carton']},own:{n:'Reports',c:'--own',s:['dash','mail']},plan:{n:'Planning',c:'--own',s:['psum','pord','ptime','pboard']}};
+const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing or embroidery',print:'Printing or embroidery',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',carton:'Cartons and stickers',dash:'Dashboard',mail:'Morning email',psum:'Plan summary',pord:'Order details',ptime:'Timeline',pboard:'Board',sizes:'Sizes',reasons:'Rejection reasons',fix:'Corrections',users:'Users and logins'};
 const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
 const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash',...TM.plan.s],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders',...A,...B,...C,'dash','mail',...TM.plan.s],[]],['ac','Accounts team',['dash'],[]],['me','Merchandising team',['orders','neworder','dash',...TM.plan.s],['orders','neworder']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C],['erp','ERP login',ALL.filter(x=>x!=='neworder'),[]],['fab','Fabric manager',['orders','dash',...TM.plan.s],[]]];
 const z=n=>Array(n).fill(0);
@@ -103,7 +103,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
 // The cutting and finishing teams change their own saved quantities on these pages. Everything else is corrected by an owner.
 const MEND=['cut','final','iron','pack'];
@@ -143,6 +143,7 @@ export function applySettings(set,type,p){
 export function apply(o,type,p,set,day){clock=day||null;try{return enter(o,type,p,set)}finally{clock=null}}
 function enter(o,type,p,set){
   if(type==='edit')return edit(o,p);
+  if(Object.hasOwn(CT,type)){CT[type](o,p);return o}
   if(o.parts){
     if(type!=='pk'){const g=int(p.part)&&o.parts[p.part];if(!g)throw new Bad('Choose the garment first.');enter(g,type,p,set);return o}
     const V=rows(o,p,['n'],(i,v)=>most(v.n,full(o,i),'full sets are ready.'));
@@ -206,6 +207,50 @@ function enter(o,type,p,set){
   if(!Object.hasOwn(T,type))throw new Bad('The app does not know this entry.');
   T[type]();return o}
 
+// ---------- cartons for export, after packing. All of it is in o.ctn, and none of it changes a floor quantity:
+// L: the locations of the buyer's list {n: name, g: packing list number, q: pieces by size}, Z: the buyer's sizes {s, c: item code, per: pieces in a box},
+// i: details for the stickers and reports, c: the cartons {k, l: location, q: pieces by size, b: 'B' or 'S' box, id, kg: gross weight}, n: the last k.
+const CI=['style','po','ref','desc','item','color','shade','company','supplier','brand','hit','season','made','big','small','tare','exporter','consignee','buyer','notify','pp','ship','agency','test','gsm','gsm2','metal','pull','pre'];
+const some=(v,len)=>{v=typeof v==='string'?v.trim():'';if(v.length>len)throw new Bad('A text is too long.');return v};
+const dims=s=>{const m=/^(\d{1,3})\s*[xX*]\s*(\d{1,3})\s*[xX*]\s*(\d{1,3})$/.exec(s||'');return m&&m.slice(1).map(Number)};
+const details=(o,v)=>{if(!v||typeof v!=='object')return;for(const k of CI)if(Object.hasOwn(v,k)){const s=some(v[k],400);
+  if((k==='big'||k==='small')&&!dims(s))throw new Bad('Type the box size like 58 x 38 x 38.');if(k==='tare'&&!(+s>=0&&+s<20&&s))throw new Bad('Type the empty box weight in kg.');o.ctn.i[k]=s}};
+const need=o=>{if(!o.ctn)throw new Bad('Add the buyer list first.');return o.ctn};
+const pcs=(c,q)=>{if(!Array.isArray(q)||q.length!==c.Z.length||!q.every(int))throw new Bad('A quantity is not a whole number.');if(!sum(q))throw new Bad('Type the pieces in the carton.');return[...q]};
+const kilo=v=>{if(v===''||v==null)return'';if(!(typeof v==='number'&&v>0&&v<200))throw new Bad('Type a gross weight up to 200 kg.');return Math.round(v*100)/100};
+const nextId=s=>{const m=/^(.*?)(\d{1,15})$/.exec(s);return m?m[1]+String(+m[2]+1).padStart(m[2].length,'0'):''};
+// Fills boxes for one location: full boxes of one size first, up to 5 pieces more are pressed in, then what is left over is mixed.
+function boxes(Z,q){const R=[],left=[];q.forEach((n,i)=>{const per=Z[i].per;let last=null;while(n>=per){last=z(Z.length);last[i]=per;R.push(last);n-=per}if(last&&n&&n<=5){last[i]+=n;n=0}left.push(n)});
+  let b=null,room=0;left.forEach((n,i)=>{while(n>0){if(!b||room*Z[i].per<1-1e-9){b=z(Z.length);R.push(b);room=1}const x=Math.min(n,Math.floor(room*Z[i].per+1e-9));b[i]+=x;n-=x;room-=x/Z[i].per}});
+  if(R.length>1&&sum(R.at(-1))<=5){const x=R.pop();x.forEach((n,i)=>R.at(-1)[i]+=n)}return R}
+const CT={
+  // p.rows: [location, item code, size, pieces]. An empty list removes everything, to start again.
+  pl(o,p){if(!Array.isArray(p.rows)||p.rows.length>1000)throw new Bad('That list is too long.');if(!p.rows.length){need(o);delete o.ctn;return}
+    if(o.ctn)throw new Bad('This order already has a buyer list.');const L=[],Z=[];
+    for(const x of p.rows){if(!Array.isArray(x)||!int(x[3]))throw new Bad('A quantity in the list is not a whole number.');const n=text(x[0],'location',20),c=some(x[1],30),s=text(x[2],'size',30);
+      let i=Z.findIndex(z=>z.s===s&&z.c===c);if(i<0){i=Z.push({s,c,per:50})-1;L.forEach(l=>l.q.push(0))}let l=L.find(l=>l.n===n);if(!l)L.push(l={n,g:1,q:z(Z.length)});l.q[i]+=x[3]}
+    if(L.length>40||Z.length>20)throw new Bad('That list has too many locations or sizes.');if(!sum(L.flatMap(l=>l.q)))throw new Bad('The list has no pieces.');
+    const at=Z.map((_,i)=>i).sort((a,b)=>/^\d+$/.test(Z[a].c)&&/^\d+$/.test(Z[b].c)?Z[a].c-Z[b].c||a-b:a-b);L.forEach((l,k)=>{l.q=at.map(i=>l.q[i]);l.g=Math.floor(k/3)+1});
+    o.ctn={L,Z:at.map(i=>Z[i]),i:{style:o.style,po:o.po,big:'58 x 38 x 38',small:'58 x 38 x 30',tare:'1.5',made:'MADE IN INDIA'},c:[],n:0};details(o,p.i);if(p.g||p.per)CT.pli(o,{g:p.g,per:p.per})},
+  pli(o,p){const c=need(o);details(o,p.i);
+    if(p.g!=null){if(!Array.isArray(p.g)||p.g.length!==c.L.length||!p.g.every(n=>int(n)&&n>=1&&n<=20))throw new Bad('Choose the packing list for each location.');c.L.forEach((l,k)=>l.g=p.g[k])}
+    if(p.per!=null){if(!Array.isArray(p.per)||p.per.length!==c.Z.length||!p.per.every(n=>int(n)&&n>=1&&n<=1000))throw new Bad('Type how many pieces fit in one box for each size.');c.Z.forEach((s,k)=>s.per=p.per[k])}},
+  // Makes the cartons of every location that has none yet.
+  cmk(o,p){const c=need(o),L=c.L.map((_,l)=>l).filter(l=>!c.c.some(x=>x.l===l)&&sum(c.L[l].q));CT.pli(o,{per:p.per});if(!L.length)throw new Bad('Every location has cartons already.');
+    L.forEach(l=>boxes(c.Z,c.L[l].q).forEach(q=>c.c.push({k:++c.n,l,q,b:'B',id:'',kg:''})));if(c.c.length>2000)throw new Bad('That is too many cartons.')},
+  // Adds a carton, or changes the one with number k.
+  ctn(o,p){const c=need(o);if(!int(p.l)||!c.L[p.l])throw new Bad('Choose the location.');const q=pcs(c,p.q),b=p.b==='S'?'S':'B';
+    if(p.k==null)return void c.c.push({k:++c.n,l:p.l,q,b,id:'',kg:''});const x=c.c.find(x=>x.k===p.k);if(!x)throw new Bad('This carton is not there any more.');
+    // Other pieces in the box means another weight.
+    if(x.q.join()!==q.join())x.kg='';x.q=q;x.b=b},
+  cdel(o,p){const c=need(o),i=c.c.findIndex(x=>x.k===p.k);if(i<0)throw new Bad('This carton is not there any more.');c.c.splice(i,1)},
+  cset(o,p){const c=need(o);if(!Array.isArray(p.v)||!p.v.length)throw new Bad('Type a carton ID or a weight first.');
+    p.v.forEach(v=>{const x=c.c.find(x=>x.k===(v&&v.k));if(!x)throw new Bad('A carton is not there any more.');if(v.id!=null)x.id=some(v.id,40);if(v.kg!==undefined)x.kg=kilo(v.kg)});
+    const S=new Set();c.c.forEach(x=>{if(x.id&&S.has(x.id))throw new Bad(`Carton ID ${x.id} is used twice.`);S.add(x.id)})}};
+// The cartons of each packing list, numbered from 1 in the order of its locations.
+function packLists(c){return[...new Set(c.L.map(l=>l.g))].sort((a,b)=>a-b).map(g=>{const L=c.L.map((l,i)=>i).filter(i=>c.L[i].g===g),R=L.flatMap(l=>c.c.filter(x=>x.l===l));
+  return{g,L,of:R.length,c:R.map((x,i)=>{const d=dims(x.b==='S'?c.i.small:c.i.big)||[0,0,0];return{...x,no:i+1,of:R.length,n:sum(x.q),d,cbm:d[0]*d[1]*d[2]/1e6,net:x.kg===''?'':Math.round((x.kg-(+c.i.tare||0))*100)/100}})}})}
+
 // The owner changes the details of an order. The cutting limit stays as it is, so
 // the new quantity plus the excess must still cover what is already cut.
 function edit(o,p){
@@ -222,7 +267,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with
@@ -247,4 +292,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
