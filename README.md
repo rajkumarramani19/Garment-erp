@@ -15,7 +15,7 @@ Next.js (App Router) and Supabase.
 - **Dashboard** — monthly turnover (shipped orders), YTD turnover, order counts by status, and rejected/rework pieces for the current month.
 - **Staff attendance** — employee list, daily in/out entry, holidays and shift rules, with two printable reports: the monthly consolidated report (one page per employee) and the late hours report (late minutes and salary deduction).
 
-The app currently runs as an attendance app for two companies (Shree Sai Knits and Sansai): the menu shows only the staff pages, and the order/production/contractor pages remain in the code but are not linked. Every employee belongs to a company, and attendance and reports can be filtered by it.
+The app currently runs as an attendance app for two companies (Shree Sai & Sun Sai): the menu shows only the staff pages, and the order/production/contractor pages remain in the code but are not linked. Every employee belongs to a company, and attendance and reports can be filtered by it.
 
 ### Attendance rules
 

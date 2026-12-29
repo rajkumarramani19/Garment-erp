@@ -6,10 +6,10 @@ create table if not exists public.companies (
   created_at timestamptz not null default now()
 );
 
-insert into public.companies (name) values ('Shree Sai Knits'), ('Sansai') on conflict (name) do nothing;
+insert into public.companies (name) values ('Shree Sai'), ('Sun Sai') on conflict (name) do nothing;
 
 alter table public.employees add column if not exists company_id uuid references public.companies (id) on delete restrict;
-update public.employees set company_id = (select id from public.companies where name = 'Shree Sai Knits')
+update public.employees set company_id = (select id from public.companies where name = 'Shree Sai')
   where company_id is null;
 alter table public.employees alter column company_id set not null;
 
