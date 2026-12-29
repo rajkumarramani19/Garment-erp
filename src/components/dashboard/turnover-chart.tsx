@@ -11,7 +11,7 @@ export function TurnoverChart({ data }: { data: { month: string; value: number }
         <XAxis dataKey="month" tick={{ fontSize: 12 }} />
         <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
         <Tooltip formatter={(value: number) => formatCurrency(value)} />
-        <Bar dataKey="value" fill="#2563eb" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="value" fill="#3a48b0" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

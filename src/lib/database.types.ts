@@ -214,6 +214,7 @@ export interface Database {
           gender: "MALE" | "FEMALE" | "OTHER";
           phone: string | null;
           shift_start: string | null;
+          company_id: string;
           monthly_salary: number;
           joined_on: string | null;
           left_on: string | null;
@@ -224,6 +225,7 @@ export interface Database {
           name: string;
           department: string;
           designation: string;
+          company_id: string;
         };
         Update: Partial<Database["public"]["Tables"]["employees"]["Row"]>;
         Relationships: [];
@@ -346,6 +348,12 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["attendance_punches"]["Row"]>;
         Relationships: [];
       };
+      companies: {
+        Row: { id: string; name: string; address: string; created_at: string };
+        Insert: { name: string; address?: string };
+        Update: { name?: string; address?: string };
+        Relationships: [];
+      };
     };
     Views: {
       stage_entries_payable: {
@@ -402,3 +410,4 @@ export type AttendanceRow = Database["public"]["Tables"]["attendance"]["Row"];
 export type Holiday = Database["public"]["Tables"]["holidays"]["Row"];
 export type AttendanceSettings = Database["public"]["Tables"]["attendance_settings"]["Row"];
 export type WorkLocation = Database["public"]["Tables"]["work_locations"]["Row"];
+export type Company = Database["public"]["Tables"]["companies"]["Row"];

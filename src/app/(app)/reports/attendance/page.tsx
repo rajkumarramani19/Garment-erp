@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CompanySelect } from "@/components/company-select";
 import { PrintButton } from "@/components/print-button";
 import { formatMinutes, formatReportDate, isValidMonth, todayInIndia } from "@/lib/attendance";
 import { getMonthReport } from "@/lib/attendance-data";
@@ -6,19 +7,19 @@ import { getMonthReport } from "@/lib/attendance-data";
 export default async function MonthlyAttendancePage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; employee?: string }>;
+  searchParams: Promise<{ month?: string; employee?: string; company?: string }>;
 }) {
   const params = await searchParams;
   const month = isValidMonth(params.month) ? params.month : todayInIndia().slice(0, 7);
-  const { settings, from, to, rows } = await getMonthReport(month);
+  const { from, to, rows, companies, company } = await getMonthReport(month, params.company);
   const selected = rows.some((r) => r.employee.id === params.employee) ? params.employee : "";
   const pages = selected ? rows.filter((r) => r.employee.id === selected) : rows;
 
   return (
     <div className="space-y-6 print:space-y-0">
       <div className="space-y-4 print:hidden">
-        <h1 className="text-xl font-semibold">Monthly attendance report</h1>
-        <form key={`${month}-${selected}`} className="flex flex-wrap items-end gap-3">
+        <h1 className="text-2xl font-bold">Monthly attendance report</h1>
+        <form key={`${month}-${selected}-${company?.id}`} className="flex flex-wrap items-end gap-3">
           <div>
             <label className="label" htmlFor="month">
               Month
@@ -38,6 +39,7 @@ export default async function MonthlyAttendancePage({
               ))}
             </select>
           </div>
+          <CompanySelect companies={companies} value={company?.id ?? ""} />
           <button type="submit" className="btn-secondary">
             Show
           </button>
@@ -47,11 +49,11 @@ export default async function MonthlyAttendancePage({
 
       {pages.length === 0 && <p className="text-slate-400">No employees for this month.</p>}
 
-      {pages.map(({ employee, summary }) => (
-        <section key={employee.id} className="report-page card max-w-4xl space-y-3 print:border-0 print:p-0 print:shadow-none">
+      {pages.map(({ employee, summary, company: employer }) => (
+        <section key={employee.id} className="report-page card max-w-4xl overflow-x-auto print:overflow-visible space-y-3 print:border-0 print:p-0 print:shadow-none">
           <header className="text-center">
-            <h2 className="text-lg font-bold uppercase">{settings.company_name}</h2>
-            <p className="text-sm font-semibold uppercase">{settings.company_address}</p>
+            <h2 className="text-lg font-bold uppercase">{employer?.name}</h2>
+            <p className="text-sm font-semibold uppercase">{employer?.address}</p>
             <p className="mt-2 text-left text-sm font-semibold">
               Monthly Consolidate Report From {formatReportDate(from)} To {formatReportDate(to)}
             </p>

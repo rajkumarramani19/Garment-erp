@@ -20,6 +20,7 @@ export async function saveEmployee(formData: FormData) {
 
   const values = {
     phone,
+    company_id: text("company_id"),
     code: text("code"),
     name: text("name"),
     department: text("department"),

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getAttendanceSettings } from "@/lib/attendance-data";
+import { getAttendanceSettings, getCompanies } from "@/lib/attendance-data";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resetStaffLogin, saveEmployee } from "./actions";
@@ -12,10 +12,12 @@ export default async function EmployeesPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const [{ data: employees, error }, settings] = await Promise.all([
+  const [{ data: employees, error }, settings, companies] = await Promise.all([
     supabase.from("employees").select("*").order("code"),
     getAttendanceSettings(),
+    getCompanies(),
   ]);
+  const companyName = new Map(companies.map((c) => [c.id, c.name]));
   const defaultStart = settings.shift_start.slice(0, 5);
   const {
     data: { user },
@@ -40,11 +42,23 @@ export default async function EmployeesPage({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Employees</h1>
+      <h1 className="text-2xl font-bold">Employees</h1>
       {(params.error || error) && <p className="text-sm text-red-600">{params.error ?? error?.message}</p>}
 
       <form key={editing?.id ?? "new"} action={saveEmployee} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
         <input type="hidden" name="id" value={editing?.id ?? ""} />
+        <div>
+          <label className="label" htmlFor="company_id">
+            Company
+          </label>
+          <select className="input" id="company_id" name="company_id" defaultValue={editing?.company_id} required>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
         {fields.map((f) => (
           <div key={f.name}>
             <label className="label" htmlFor={f.name}>
@@ -89,6 +103,7 @@ export default async function EmployeesPage({
             <tr>
               <th>Code</th>
               <th>Name</th>
+              <th>Company</th>
               <th>Phone</th>
               <th>Check-in login</th>
               <th>Department</th>
@@ -104,6 +119,7 @@ export default async function EmployeesPage({
               <tr key={e.id}>
                 <td>{e.code}</td>
                 <td>{e.name}</td>
+                <td>{companyName.get(e.company_id)}</td>
                 <td>{e.phone ?? "-"}</td>
                 <td>
                   {hasLogin.has(e.id) ? (
@@ -132,7 +148,7 @@ export default async function EmployeesPage({
             ))}
             {employees?.length === 0 && (
               <tr>
-                <td colSpan={10} className="py-4 text-center text-slate-400">
+                <td colSpan={11} className="py-4 text-center text-slate-400">
                   No employees yet.
                 </td>
               </tr>

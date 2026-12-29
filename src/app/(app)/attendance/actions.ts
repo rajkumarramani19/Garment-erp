@@ -55,8 +55,6 @@ export async function saveSettings(formData: FormData) {
   const { error } = await supabase
     .from("attendance_settings")
     .update({
-      company_name: text("company_name"),
-      company_address: text("company_address"),
       shift_name: text("shift_name"),
       shift_start: text("shift_start"),
       grace_minutes: Number(text("grace_minutes")),
@@ -67,6 +65,16 @@ export async function saveSettings(formData: FormData) {
       salary_hours_per_day: Number(text("salary_hours_per_day")),
     })
     .eq("id", 1);
+  if (error) throw new Error(error.message);
+  revalidateReports();
+}
+
+export async function saveCompany(id: string, formData: FormData) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("companies")
+    .update({ name: String(formData.get("name")).trim(), address: String(formData.get("address") ?? "").trim() })
+    .eq("id", id);
   if (error) throw new Error(error.message);
   revalidateReports();
 }

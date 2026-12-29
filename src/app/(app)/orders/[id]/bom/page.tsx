@@ -21,7 +21,7 @@ export default async function BomPage({ params }: { params: Promise<{ id: string
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold">
+        <h1 className="text-2xl font-bold">
           Fabric & Trims BOM — {order.style_number}
         </h1>
         <p className="text-sm text-slate-500">Order quantity: {order.order_qty} pcs</p>

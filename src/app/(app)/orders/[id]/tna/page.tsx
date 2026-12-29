@@ -22,7 +22,7 @@ export default async function TnaPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">TNA calendar — {order.style_number}</h1>
+      <h1 className="text-2xl font-bold">TNA calendar — {order.style_number}</h1>
 
       <div className="card overflow-x-auto p-0">
         <table className="table-base">

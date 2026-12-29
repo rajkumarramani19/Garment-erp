@@ -19,7 +19,7 @@ export default async function WeeklyPaymentsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold">Weekly contractor payments</h1>
+        <h1 className="text-2xl font-bold">Weekly contractor payments</h1>
         <p className="text-sm text-slate-500">Approved quantity x rate, grouped by week (Mon-Sun).</p>
       </div>
 

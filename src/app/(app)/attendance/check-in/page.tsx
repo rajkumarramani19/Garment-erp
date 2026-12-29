@@ -15,7 +15,7 @@ export default async function CheckinSetupPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold">GPS & QR check-in</h1>
+        <h1 className="text-2xl font-bold">GPS & QR check-in</h1>
         <p className="text-sm text-slate-500">
           Staff check in at{" "}
           <Link href="/checkin" className="text-brand-600 hover:underline">

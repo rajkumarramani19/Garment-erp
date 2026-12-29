@@ -27,7 +27,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold">
+          <h1 className="text-2xl font-bold">
             {order.style_number} {order.lot_number ? `/ ${order.lot_number}` : ""}
           </h1>
           <p className="text-sm text-slate-500">{order.customer}</p>

@@ -14,19 +14,20 @@ export async function getAttendanceSettings() {
 }
 
 /** Everything the monthly reports need: each employee with their computed month. */
-export async function getMonthReport(month: string) {
-  return buildMonthReport(await createClient(), month);
+export async function getMonthReport(month: string, companyId?: string) {
+  return buildMonthReport(await createClient(), month, { companyId });
 }
 
 /** One employee's month for their own phone screen. The caller must pass the signed-in staff member's id. */
 export async function getStaffMonth(month: string, employeeId: string) {
-  const { settings, rows } = await buildMonthReport(createAdminClient(), month, employeeId);
+  const { settings, rows } = await buildMonthReport(createAdminClient(), month, { employeeId });
   return { settings, row: rows[0] };
 }
 
 type Db = ReturnType<typeof createAdminClient>;
 
-async function buildMonthReport(supabase: Db, month: string, employeeId?: string) {
+async function buildMonthReport(supabase: Db, month: string, only: { employeeId?: string; companyId?: string }) {
+  const { employeeId } = only;
   const dates = monthDates(month);
   const from = dates[0];
   const to = dates[dates.length - 1];
@@ -47,15 +48,20 @@ async function buildMonthReport(supabase: Db, month: string, employeeId?: string
   }
 
   const allEmployees = supabase.from("employees").select("*");
-  const [settings, employees, holidays, punches] = await Promise.all([
+  const [settings, employees, holidays, companies, punches] = await Promise.all([
     supabase.from("attendance_settings").select("*").eq("id", 1).single(),
     (employeeId ? allEmployees.eq("id", employeeId) : allEmployees).order("code"),
     supabase.from("holidays").select("*").gte("holiday_date", from).lte("holiday_date", to),
+    supabase.from("companies").select("*").order("created_at").order("name", { ascending: false }),
     fetchPunches(),
   ]);
   if (settings.error) throw new Error(settings.error.message);
   if (employees.error) throw new Error(employees.error.message);
   if (holidays.error) throw new Error(holidays.error.message);
+
+  if (companies.error) throw new Error(companies.error.message);
+  const company = companies.data.find((c) => c.id === only.companyId) ?? null;
+  const companyById = new Map(companies.data.map((c) => [c.id, c]));
 
   const punchesByEmployee = new Map<string, AttendanceRow[]>();
   for (const punch of punches) {
@@ -66,9 +72,10 @@ async function buildMonthReport(supabase: Db, month: string, employeeId?: string
 
   const today = todayInIndia();
   const rows = employees.data
-    .filter((e) => isEmployedInMonth(e, month))
+    .filter((e) => isEmployedInMonth(e, month) && (!company || e.company_id === company.id))
     .map((employee) => ({
       employee,
+      company: companyById.get(employee.company_id),
       summary: summarizeMonth(
         month,
         employee,
@@ -79,5 +86,16 @@ async function buildMonthReport(supabase: Db, month: string, employeeId?: string
       ),
     }));
 
-  return { settings: settings.data, from, to, rows };
+  return { settings: settings.data, from, to, rows, companies: companies.data, company };
+}
+
+export async function getCompanies() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("companies")
+    .select("*")
+    .order("created_at")
+    .order("name", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
 }

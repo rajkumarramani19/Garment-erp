@@ -19,7 +19,7 @@ export default async function ContractorsPage() {
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Contractors & payments</h1>
+        <h1 className="text-2xl font-bold">Contractors & payments</h1>
         <Link href="/contractors/payments" className="btn-secondary">
           Weekly summary
         </Link>

@@ -1,20 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
-import { getAttendanceSettings } from "@/lib/attendance-data";
+import { getAttendanceSettings, getCompanies } from "@/lib/attendance-data";
 import { formatDate } from "@/lib/format";
-import { deleteHoliday, saveHoliday, saveSettings } from "../actions";
+import { deleteHoliday, saveCompany, saveHoliday, saveSettings } from "../actions";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default async function AttendanceSettingsPage() {
   const supabase = await createClient();
-  const [settings, { data: holidays, error }] = await Promise.all([
+  const [settings, companies, { data: holidays, error }] = await Promise.all([
     getAttendanceSettings(),
+    getCompanies(),
     supabase.from("holidays").select("*").order("holiday_date", { ascending: false }),
   ]);
 
   const fields = [
-    { name: "company_name", label: "Company name on reports", type: "text", value: settings.company_name },
-    { name: "company_address", label: "Address on reports", type: "text", value: settings.company_address, optional: true },
     { name: "shift_name", label: "Shift name", type: "text", value: settings.shift_name },
     { name: "shift_start", label: "Default start time", type: "time", value: settings.shift_start.slice(0, 5) },
     { name: "grace_minutes", label: "Grace minutes", type: "number", value: settings.grace_minutes, min: 0, step: 1 },
@@ -26,7 +25,7 @@ export default async function AttendanceSettingsPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-xl font-semibold">Shift & holidays</h1>
+      <h1 className="text-2xl font-bold">Shift & holidays</h1>
 
       <form action={saveSettings} className="card grid grid-cols-1 gap-3 sm:grid-cols-3">
         {fields.map((f) => (
@@ -42,7 +41,7 @@ export default async function AttendanceSettingsPage() {
               defaultValue={f.value}
               min={f.min}
               step={f.step}
-              required={!f.optional}
+              required
             />
           </div>
         ))}
@@ -64,6 +63,20 @@ export default async function AttendanceSettingsPage() {
           </button>
         </div>
       </form>
+
+      <section className="space-y-3">
+        <h2 className="font-medium">Companies</h2>
+        <p className="text-sm text-slate-600">The name and address print at the top of the monthly report.</p>
+        {companies.map((c) => (
+          <form key={c.id} action={saveCompany.bind(null, c.id)} className="card grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+            <input className="input" name="name" aria-label="Company name" defaultValue={c.name} required />
+            <input className="input" name="address" aria-label="Address" placeholder="Address" defaultValue={c.address} />
+            <button type="submit" className="btn-primary">
+              Save
+            </button>
+          </form>
+        ))}
+      </section>
 
       <section className="space-y-3">
         <h2 className="font-medium">Holidays</h2>

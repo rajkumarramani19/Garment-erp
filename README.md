@@ -15,6 +15,8 @@ Next.js (App Router) and Supabase.
 - **Dashboard** — monthly turnover (shipped orders), YTD turnover, order counts by status, and rejected/rework pieces for the current month.
 - **Staff attendance** — employee list, daily in/out entry, holidays and shift rules, with two printable reports: the monthly consolidated report (one page per employee) and the late hours report (late minutes and salary deduction).
 
+The app currently runs as an attendance app for two companies (Shree Sai Knits and Sansai): the menu shows only the staff pages, and the order/production/contractor pages remain in the code but are not linked. Every employee belongs to a company, and attendance and reports can be filtered by it.
+
 ### Attendance rules
 
 Editable under Attendance → Shift & holidays:
@@ -53,7 +55,7 @@ Staff open `/checkin` on their phone and tap Check in / Check out; times go stra
 ## Local setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql`, `0003_staff_checkin.sql` and `0004_employee_shift_start.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
+2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql`, `0003_staff_checkin.sql`, `0004_employee_shift_start.sql` and `0005_companies.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
 3. **Create your login user**: Supabase Dashboard → Authentication → Users → Add user (email + password). This app uses a single login for now; the `profiles.role` column exists so supervisor/accounts/admin roles can be layered on later without a schema rebuild.
 4. **Copy environment variables**:
    ```bash

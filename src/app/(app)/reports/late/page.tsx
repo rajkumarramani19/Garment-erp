@@ -1,11 +1,12 @@
+import { CompanySelect } from "@/components/company-select";
 import { PrintButton } from "@/components/print-button";
 import { isValidMonth, lateDeduction, todayInIndia } from "@/lib/attendance";
 import { getMonthReport } from "@/lib/attendance-data";
 
-export default async function LateHoursPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+export default async function LateHoursPage({ searchParams }: { searchParams: Promise<{ month?: string; company?: string }> }) {
   const params = await searchParams;
   const month = isValidMonth(params.month) ? params.month : todayInIndia().slice(0, 7);
-  const { settings, from, rows } = await getMonthReport(month);
+  const { settings, from, rows, companies, company } = await getMonthReport(month, params.company);
 
   const lines = rows.map(({ employee, summary }) => ({
     employee,
@@ -19,14 +20,15 @@ export default async function LateHoursPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-6">
       <div className="space-y-4 print:hidden">
-        <h1 className="text-xl font-semibold">Late hours report</h1>
-        <form key={month} className="flex flex-wrap items-end gap-3">
+        <h1 className="text-2xl font-bold">Late hours report</h1>
+        <form key={`${month}-${company?.id}`} className="flex flex-wrap items-end gap-3">
           <div>
             <label className="label" htmlFor="month">
               Month
             </label>
             <input className="input" id="month" name="month" type="month" defaultValue={month} required />
           </div>
+          <CompanySelect companies={companies} value={company?.id ?? ""} />
           <button type="submit" className="btn-secondary">
             Show
           </button>
@@ -34,11 +36,33 @@ export default async function LateHoursPage({ searchParams }: { searchParams: Pr
         </form>
       </div>
 
-      <section className="report-page card overflow-x-auto print:overflow-visible print:border-0 print:p-0 print:shadow-none">
+      <section className="space-y-3 md:hidden print:hidden" aria-label="Late hours by person">
+        <p className="rounded-2xl bg-brand-800 p-4 text-white">
+          Total late amount
+          <strong className="block text-3xl tabular-nums">₹{total}</strong>
+        </p>
+        {lines.map((l) => (
+          <div key={l.employee.id} className="card flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">{l.employee.name}</h2>
+              <p className="text-sm text-slate-600">{l.employee.designation}</p>
+            </div>
+            <div className="text-right tabular-nums">
+              <p className="text-xl font-bold">₹{Math.round(l.amount)}</p>
+              <p className={l.lateMinutes > 0 ? "text-sm text-thread-700" : "text-sm text-slate-600"}>
+                {l.lateMinutes} min late
+              </p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="report-page card hidden overflow-x-auto md:block print:!block print:overflow-visible print:border-0 print:p-0 print:shadow-none">
         <table className="report-table">
           <thead>
             <tr>
               <th colSpan={10} className="text-lg uppercase">
+                {company && `${company.name}: `}
                 {title}-{month.slice(0, 4)} - Month of late hours
               </th>
             </tr>

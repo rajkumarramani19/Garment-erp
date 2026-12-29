@@ -11,7 +11,7 @@ export default async function NewStageEntryPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">New production stage entry</h1>
+      <h1 className="text-2xl font-bold">New production stage entry</h1>
       <StageEntryForm orders={orders ?? []} action={createStageEntry} />
     </div>
   );

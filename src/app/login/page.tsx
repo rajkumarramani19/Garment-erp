@@ -1,3 +1,4 @@
+import { APP_COMPANIES, APP_NAME } from "@/lib/constants";
 import { signIn } from "./actions";
 
 export default async function LoginPage({
@@ -8,15 +9,15 @@ export default async function LoginPage({
   const params = await searchParams;
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-brand-800 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <h1 className="text-2xl font-semibold text-slate-900">Garment ERP</h1>
-          <p className="mt-1 text-sm text-slate-500">Sign in to continue</p>
+          <h1 className="text-2xl font-bold !text-white">{APP_NAME}</h1>
+          <p className="mt-1 text-brand-100">{APP_COMPANIES}</p>
         </div>
 
-        <form action={signIn} className="card space-y-4">
-          <input type="hidden" name="redirectTo" value={params.redirectTo ?? "/dashboard"} />
+        <form action={signIn} className="card space-y-4 border-0 p-6">
+          <input type="hidden" name="redirectTo" value={params.redirectTo ?? "/attendance"} />
 
           {params.error && (
             <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{params.error}</p>

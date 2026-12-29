@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { PunchButton } from "@/components/punch-button";
+import { StaffShell } from "@/components/staff-shell";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatReportDate } from "@/lib/attendance";
+import { APP_COMPANIES } from "@/lib/constants";
 import { getStaff } from "@/lib/staff-auth";
 import { getStaffDay } from "@/lib/staff-day";
 import { staffSignIn, staffSignOut } from "./actions";
@@ -16,11 +17,10 @@ export default async function CheckinPage({
 
   if (!staff) {
     return (
-      <>
-        <h1 className="text-center text-2xl font-semibold">Staff attendance</h1>
-        <form action={staffSignIn} className="card space-y-4">
+      <StaffShell title="Welcome" subtitle={APP_COMPANIES}>
+        <form action={staffSignIn} className="space-y-4">
           <input type="hidden" name="qr" value={qr} />
-          {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          {error && <p className="rounded-2xl bg-thread-50 px-4 py-3 text-thread-700">{error}</p>}
           <div>
             <label className="label" htmlFor="phone">
               Phone number
@@ -46,11 +46,11 @@ export default async function CheckinPage({
         </form>
         <Link
           href={qr ? `/checkin/setup?qr=${encodeURIComponent(qr)}` : "/checkin/setup"}
-          className="block text-center text-sm text-brand-600 hover:underline"
+          className="btn-secondary w-full py-3 text-base"
         >
           First time? Create your password
         </Link>
-      </>
+      </StaffShell>
     );
   }
 
@@ -60,35 +60,36 @@ export default async function CheckinPage({
   ]);
   if (settingsError) throw new Error(settingsError.message);
 
-  return (
-    <>
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold">{staff.name}</h1>
-        <p className="mt-1 text-slate-500">{formatReportDate(day.workDate)}</p>
-      </div>
+  const hour = Number(day.time.slice(0, 2));
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const dateLabel = new Date(`${day.workDate}T00:00:00Z`).toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
 
-      <dl className="card grid grid-cols-2 text-center">
-        <div>
-          <dt className="text-sm text-slate-500">In time</dt>
-          <dd className="text-2xl font-semibold">{day.login ?? "--:--"}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-slate-500">Out time</dt>
-          <dd className="text-2xl font-semibold">{day.logout ?? "--:--"}</dd>
-        </div>
+  return (
+    <StaffShell title={staff.name} subtitle={`${greeting}. ${dateLabel}`} tab="today" qr={qr}>
+      <dl className="grid grid-cols-2 divide-x-2 divide-dashed divide-slate-200 text-center">
+        {[
+          ["In time", day.login],
+          ["Out time", day.logout],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-slate-600">{label}</dt>
+            <dd className="text-3xl font-bold tabular-nums">{value ?? <span className="text-slate-400">--:--</span>}</dd>
+          </div>
+        ))}
       </dl>
 
       <PunchButton kind={day.login ? "out" : "in"} again={!!day.logout} mode={settings.checkin_mode} qrToken={qr || null} />
 
-      <Link href="/checkin/salary" className="btn-secondary w-full py-3 text-base">
-        My attendance & salary
-      </Link>
-
       <form action={staffSignOut} className="text-center">
-        <button type="submit" className="text-sm text-slate-500 hover:underline">
+        <button type="submit" className="min-h-11 px-4 text-slate-600 hover:underline">
           Sign out
         </button>
       </form>
-    </>
+    </StaffShell>
   );
 }

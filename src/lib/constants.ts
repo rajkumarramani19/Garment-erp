@@ -1,3 +1,6 @@
+export const APP_NAME = "Staff Attendance";
+export const APP_COMPANIES = "Shree Sai Knits and Sansai";
+
 export const ORDER_STATUSES = ["Booked", "In production", "Shipped"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 

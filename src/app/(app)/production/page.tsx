@@ -20,7 +20,7 @@ export default async function ProductionPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Production stage entries</h1>
+        <h1 className="text-2xl font-bold">Production stage entries</h1>
         <Link href="/production/new" className="btn-primary">
           New entry
         </Link>

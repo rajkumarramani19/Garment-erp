@@ -85,6 +85,15 @@ export function formatReportDate(date: string): string {
   return date.split("-").reverse().join("/");
 }
 
+export function minutesLate(
+  login: string,
+  employee: Pick<Employee, "shift_start">,
+  settings: Pick<AttendanceSettings, "shift_start" | "grace_minutes">
+): number {
+  const late = toMinutes(login) - toMinutes(employee.shift_start ?? settings.shift_start);
+  return late > settings.grace_minutes ? late : 0;
+}
+
 function buildDay(
   date: string,
   employee: Pick<Employee, "joined_on" | "left_on" | "shift_start">,
@@ -113,11 +122,7 @@ function buildDay(
   else if (workedMinutes >= settings.half_day_hours * 60) remark = "/";
   else remark = "A";
 
-  let lateMinutes = 0;
-  if (login && (remark === "X" || remark === "/")) {
-    const late = toMinutes(login) - toMinutes(employee.shift_start ?? settings.shift_start);
-    if (late > settings.grace_minutes) lateMinutes = late;
-  }
+  const lateMinutes = login && (remark === "X" || remark === "/") ? minutesLate(login, employee, settings) : 0;
 
   return {
     date,
