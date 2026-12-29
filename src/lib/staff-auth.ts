@@ -91,11 +91,9 @@ export async function getStaff() {
 
   const { data: employee, error: employeeError } = await db
     .from("employees")
-    .select("id, name, joined_on, left_on, works_outside")
+    .select("id, name, joined_on, left_on")
     .eq("id", session.employee_id)
     .maybeSingle();
   if (employeeError) throw new Error(employeeError.message);
-  return employee && isEmployedOn(employee, todayInIndia())
-    ? { id: employee.id, name: employee.name, worksOutside: employee.works_outside }
-    : null;
+  return employee && isEmployedOn(employee, todayInIndia()) ? { id: employee.id, name: employee.name } : null;
 }

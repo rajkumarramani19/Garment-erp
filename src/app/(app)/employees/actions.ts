@@ -21,7 +21,6 @@ export async function saveEmployee(formData: FormData) {
   const values = {
     phone,
     company_id: text("company_id"),
-    works_outside: formData.get("works_outside") === "on",
     code: text("code"),
     name: text("name"),
     department: text("department"),

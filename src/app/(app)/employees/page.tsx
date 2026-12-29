@@ -85,15 +85,6 @@ export default async function EmployeesPage({
             <option value="OTHER">Other</option>
           </select>
         </div>
-        <label className="flex min-h-11 items-center gap-3 sm:col-span-4">
-          <input
-            type="checkbox"
-            name="works_outside"
-            defaultChecked={editing?.works_outside}
-            className="h-5 w-5 shrink-0 accent-brand-600"
-          />
-          Goes outside for work (checks in at the office, can check out from anywhere)
-        </label>
         <div className="flex gap-2 sm:col-span-4">
           <button type="submit" className="btn-primary">
             {editing ? "Save changes" : "Add employee"}
@@ -144,10 +135,7 @@ export default async function EmployeesPage({
                   )}
                 </td>
                 <td>{e.department}</td>
-                <td>
-                  {e.designation}
-                  {e.works_outside && <span className="badge ml-2 bg-brand-50 text-brand-700">Outside</span>}
-                </td>
+                <td>{e.designation}</td>
                 <td>{e.shift_start?.slice(0, 5) ?? defaultStart}</td>
                 <td>{formatCurrency(e.monthly_salary)}</td>
                 <td>{formatDate(e.left_on)}</td>
