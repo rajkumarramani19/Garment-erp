@@ -1,0 +1,153 @@
+import type { AttendanceRow, AttendanceSettings, Employee, Holiday } from "./database.types";
+
+/** X present, / half day, A absent, WH weekly off, HWP/HOP holiday with/without pay, - not employed */
+export type DayRemark = "X" | "/" | "A" | "WH" | "HWP" | "HOP" | "-" | "";
+
+type Punch = Pick<AttendanceRow, "work_date" | "login_time" | "logout_time">;
+
+export interface ReportDay {
+  date: string;
+  shift: string;
+  login: string | null;
+  logout: string | null;
+  workedMinutes: number | null;
+  lateMinutes: number;
+  remark: DayRemark;
+}
+
+export interface MonthSummary {
+  days: ReportDay[];
+  weeklyOff: number;
+  holidays: number;
+  present: number;
+  absent: number;
+  lateMinutes: number;
+}
+
+/** Today's date at the factory, whatever timezone the server runs in. */
+export function todayInIndia(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+}
+
+export function isValidDate(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+export function isValidMonth(value: string | undefined): value is string {
+  return !!value && isValidDate(`${value}-01`);
+}
+
+export function monthDates(month: string): string[] {
+  const [year, m] = month.split("-").map(Number);
+  const count = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+}
+
+export function isEmployedOn(employee: Pick<Employee, "joined_on" | "left_on">, date: string): boolean {
+  return (!employee.joined_on || employee.joined_on <= date) && (!employee.left_on || employee.left_on >= date);
+}
+
+export function isEmployedInMonth(employee: Pick<Employee, "joined_on" | "left_on">, month: string): boolean {
+  const dates = monthDates(month);
+  return (
+    (!employee.joined_on || employee.joined_on <= dates[dates.length - 1]) &&
+    (!employee.left_on || employee.left_on >= dates[0])
+  );
+}
+
+function toMinutes(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+export function formatMinutes(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** 2026-08-01 -> 01/08/2026 */
+export function formatReportDate(date: string): string {
+  return date.split("-").reverse().join("/");
+}
+
+function buildDay(
+  date: string,
+  employee: Pick<Employee, "joined_on" | "left_on">,
+  punch: Punch | undefined,
+  holiday: Holiday | undefined,
+  settings: AttendanceSettings,
+  today: string
+): ReportDay {
+  const login = punch?.login_time?.slice(0, 5) ?? null;
+  const logout = punch?.logout_time?.slice(0, 5) ?? null;
+  const isWeeklyOff = new Date(`${date}T00:00:00Z`).getUTCDay() === settings.weekly_off_day;
+
+  let workedMinutes: number | null = null;
+  if (login && logout) {
+    workedMinutes = toMinutes(logout) - toMinutes(login);
+    if (workedMinutes < 0) workedMinutes += 24 * 60; // left after midnight
+  }
+
+  let remark: DayRemark;
+  if (!isEmployedOn(employee, date)) remark = "-";
+  else if (holiday) remark = holiday.paid ? "HWP" : "HOP";
+  else if (isWeeklyOff) remark = "WH";
+  else if (date > today || (date === today && workedMinutes === null)) remark = "";
+  else if (workedMinutes === null) remark = "A";
+  else if (workedMinutes >= settings.full_day_hours * 60) remark = "X";
+  else if (workedMinutes >= settings.half_day_hours * 60) remark = "/";
+  else remark = "A";
+
+  let lateMinutes = 0;
+  if (login && (remark === "X" || remark === "/")) {
+    const late = toMinutes(login) - toMinutes(settings.shift_start);
+    if (late > settings.grace_minutes) lateMinutes = late;
+  }
+
+  return {
+    date,
+    shift: isWeeklyOff ? "WH" : settings.shift_name,
+    login,
+    logout,
+    workedMinutes,
+    lateMinutes,
+    remark,
+  };
+}
+
+export function summarizeMonth(
+  month: string,
+  employee: Pick<Employee, "joined_on" | "left_on">,
+  punches: Punch[],
+  holidays: Holiday[],
+  settings: AttendanceSettings,
+  today: string
+): MonthSummary {
+  const punchByDate = new Map(punches.map((p) => [p.work_date, p]));
+  const holidayByDate = new Map(holidays.map((h) => [h.holiday_date, h]));
+  const days = monthDates(month).map((date) =>
+    buildDay(date, employee, punchByDate.get(date), holidayByDate.get(date), settings, today)
+  );
+  const count = (...remarks: DayRemark[]) => days.filter((d) => remarks.includes(d.remark)).length;
+
+  return {
+    days,
+    weeklyOff: count("WH"),
+    holidays: count("HWP", "HOP"),
+    present: count("X") + count("/") / 2,
+    absent: count("A") + count("/") / 2,
+    lateMinutes: days.reduce((sum, d) => sum + d.lateMinutes, 0),
+  };
+}
+
+export function lateDeduction(
+  monthlySalary: number,
+  lateMinutes: number,
+  settings: Pick<AttendanceSettings, "salary_days" | "salary_hours_per_day">
+) {
+  const perDay = monthlySalary / settings.salary_days;
+  const perHour = perDay / settings.salary_hours_per_day;
+  const perMinute = perHour / 60;
+  return { perDay, perHour, perMinute, amount: perMinute * lateMinutes };
+}

@@ -202,6 +202,77 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["whatsapp_log"]["Row"]>;
         Relationships: [];
       };
+      employees: {
+        Row: {
+          id: string;
+          code: string;
+          name: string;
+          department: string;
+          designation: string;
+          gender: "MALE" | "FEMALE" | "OTHER";
+          monthly_salary: number;
+          joined_on: string | null;
+          left_on: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["employees"]["Row"]> & {
+          code: string;
+          name: string;
+          department: string;
+          designation: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["employees"]["Row"]>;
+        Relationships: [];
+      };
+      attendance: {
+        Row: {
+          id: string;
+          employee_id: string;
+          work_date: string;
+          login_time: string | null;
+          logout_time: string | null;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["attendance"]["Row"]> & {
+          employee_id: string;
+          work_date: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["attendance"]["Row"]>;
+        Relationships: [
+          {
+            foreignKeyName: "attendance_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      holidays: {
+        Row: { holiday_date: string; name: string; paid: boolean };
+        Insert: { holiday_date: string; name: string; paid?: boolean };
+        Update: Partial<Database["public"]["Tables"]["holidays"]["Row"]>;
+        Relationships: [];
+      };
+      attendance_settings: {
+        Row: {
+          id: number;
+          company_name: string;
+          company_address: string;
+          shift_name: string;
+          shift_start: string;
+          grace_minutes: number;
+          full_day_hours: number;
+          half_day_hours: number;
+          weekly_off_day: number;
+          salary_days: number;
+          salary_hours_per_day: number;
+        };
+        Insert: Partial<Database["public"]["Tables"]["attendance_settings"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["attendance_settings"]["Row"]>;
+        Relationships: [];
+      };
     };
     Views: {
       stage_entries_payable: {
@@ -253,3 +324,7 @@ export type TnaMilestoneRow = Database["public"]["Tables"]["tna_milestones"]["Ro
 export type WhatsappLogRow = Database["public"]["Tables"]["whatsapp_log"]["Row"];
 export type ContractorPayableSummary = Database["public"]["Views"]["contractor_payable_summary"]["Row"];
 export type ContractorWeeklySummary = Database["public"]["Views"]["contractor_weekly_summary"]["Row"];
+export type Employee = Database["public"]["Tables"]["employees"]["Row"];
+export type AttendanceRow = Database["public"]["Tables"]["attendance"]["Row"];
+export type Holiday = Database["public"]["Tables"]["holidays"]["Row"];
+export type AttendanceSettings = Database["public"]["Tables"]["attendance_settings"]["Row"];

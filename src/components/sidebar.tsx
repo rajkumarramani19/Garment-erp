@@ -12,13 +12,17 @@ const NAV_ITEMS = [
   { href: "/approvals", label: "Approvals" },
   { href: "/contractors", label: "Contractors" },
   { href: "/contractors/payments", label: "Weekly Payments" },
+  { href: "/attendance", label: "Attendance" },
+  { href: "/employees", label: "Employees" },
+  { href: "/reports/attendance", label: "Monthly Attendance" },
+  { href: "/reports/late", label: "Late Hours" },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="flex h-screen w-56 shrink-0 flex-col border-r border-slate-200 bg-white">
+    <aside className="flex h-screen w-56 shrink-0 flex-col border-r border-slate-200 bg-white print:hidden">
       <div className="border-b border-slate-200 px-4 py-4">
         <span className="text-lg font-semibold text-slate-900">Garment ERP</span>
       </div>

@@ -42,4 +42,35 @@
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
+  /* bordered sheets that print like the factory's paper reports */
+  .report-table {
+    @apply w-full border-collapse text-center text-sm;
+  }
+  .report-table th,
+  .report-table td {
+    @apply border border-slate-800 px-2 py-1;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  body {
+    @apply bg-white;
+  }
+  .report-page {
+    break-inside: avoid;
+  }
+  .report-page + .report-page {
+    break-before: page;
+  }
+  .report-table {
+    font-size: 11px;
+  }
+  .report-table th,
+  .report-table td {
+    padding-block: 2px;
+  }
 }
