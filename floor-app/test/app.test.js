@@ -64,6 +64,17 @@ test('cutting stops at the order quantity plus the excess',async()=>{
   for(const bad of [[-1,0,0,0,0,0,0],[1.5,0,0,0,0,0,0],['5',0,0,0,0,0,0],[1]])assert.equal((await put(cu,'cut','T1',{n:bad})).status,400);
   assert.equal((await put(pk,'cut','T1',{n:[1,0,0,0,0,0,0]})).status,403)});
 
+test('extra pieces raise the cutting limit of one size only',async()=>{
+  const {apply,newOrder,may}=await import('../public/rules.js'),set={sizes:convert(seed()).sizes};
+  const o=newOrder({style:'X',ocn:'X1',po:'P',g:'Baby boys',qty:200,q:[100,100,0,0,0,0,0]},set),at=(i,n)=>o.q.map((_,k)=>k===i?n:0),no=(t,p,re)=>assert.throws(()=>apply(o,t,p,set,'2026-12-29'),re),go=(t,p)=>apply(o,t,p,set,'2026-12-29');
+  go('cut',{n:at(0,105)});no('cut',{n:at(0,7)},/only 0 left to cut/);
+  go('xtr',{i:0,v:7});assert.equal(exq(o,0),12);assert.equal(exq(o,1),5);assert.equal(o.ex,5);
+  no('cut',{n:at(0,8)},/only 7 left/);no('cut',{n:at(1,106)},/only 105 left/);go('cut',{n:at(0,5)});
+  no('xtr',{i:0,v:4},/already cut/);no('xtr',{i:0,v:7},/already added/);go('xtr',{i:0,v:5});assert.equal(o.q[0]+exq(o,0)-cutT(o,0),0);
+  for(const p of [{i:7,v:1},{i:0,v:-1},{i:0,v:1.5},{i:'0',v:1},{v:1},{i:0}])no('xtr',p,/one size/);
+  go('xtr',{i:1,v:3});go('xtr',{i:1,v:0});assert.deepEqual(o.xq,[5,0,0,0,0,0,0]);
+  for(const [r,ok] of [['cu',true],['own',true],['pk',false],['me',false],['qm',false],['erp',false],['ac',false]])assert.equal(may(r,'xtr',{}),ok,r)});
+
 test('two people cutting at the same moment cannot pass the limit',async()=>{
   const R=await Promise.all(Array.from({length:8},(_,i)=>put(i%2?cu:cu2,'cut','T1',{n:[0,5,0,0,0,0,0]})));
   const ok=R.filter(r=>r.status===200).length,o=await get(cu,'T1');

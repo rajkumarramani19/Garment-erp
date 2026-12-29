@@ -12,7 +12,8 @@ const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
 const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash',...TM.plan.s],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders',...A,...B,...C,'dash','mail',...TM.plan.s],['carton']],['ac','Accounts team',['dash','carton'],[]],['me','Merchandising team',['orders','neworder','pack','carton','dash',...TM.plan.s],['orders','neworder','carton']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C],['erp','ERP login',ALL.filter(x=>x!=='neworder'),[]],['fab','Fabric manager',['orders','dash',...TM.plan.s],[]]];
 const z=n=>Array(n).fill(0);
 function mk(po,ocn,group,sizes,q,d){const n=sizes.length;return{po,ocn,style:'',group,sizes:[...sizes],q,date:d,ex:5,cut:[],bun:20,pOk:z(n),pD:z(n),pN:z(n),print:true,sent:z(n),rec:z(n),aOk:z(n),aD:z(n),aR:z(n),aN:z(n),feed:[],out:[],chk:[z(n),z(n),z(n),z(n)],fin:[z(n),z(n),z(n),z(n)],iRec:z(n),irn:z(n),pk:z(n)}}
-const exq=(o,i)=>Math.ceil(o.q[i]*o.ex/100-1e-9),cutT=(o,i)=>sum(o.cut.map(c=>c.q[i])),sent=(o,i)=>o.sent[i],good=(o,i)=>o.rec[i],
+// The percentage for every size, and the extra pieces added to one size (o.xq).
+const exq=(o,i)=>Math.ceil(o.q[i]*o.ex/100-1e-9)+(o.xq?o.xq[i]:0),cutT=(o,i)=>sum(o.cut.map(c=>c.q[i])),sent=(o,i)=>o.sent[i],good=(o,i)=>o.rec[i],
   // Two or more printed panels (left and right, front and back) are counted one by one in o.lane.
   // Otherwise the order itself holds the counts. rp: replaced pieces that go to printing again.
   lanes=o=>o.lane?Object.keys(o.lane):[''],lane=(o,k)=>k?o.lane[k]:o,redo=(l,i)=>l.rp?l.rp[i]:0,
@@ -103,7 +104,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
 // The cutting and finishing teams change their own saved quantities on these pages. Everything else is corrected by an owner.
 const MEND=['cut','final','iron','pack'];
@@ -166,9 +167,12 @@ function enter(o,type,p,set){
   // The lowest panel is the number of full garments. Only these go on.
   const close=(b,r)=>{b.r=r;b.ok=b.n-Math.max(...b.s.map((x,k)=>x-r[k]));o.pOk[p.i]+=b.ok;o.pN[p.i]+=b.n-b.ok;lg(o,'pan',b.ok);lg(o,'nr',b.n-b.ok)};
   const T={
-    // The cutting limit is the order quantity plus the allowed excess. Do not change without asking the owner.
-    cut(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.q[i]+exq(o,i)-cutT(o,i),'left to cut. Raise the excess if you cut more.')),t=now(),c=o.cut.find(x=>x.d===t);if(c)add(c.q,V,'n');else o.cut.push({d:t,q:V.map(v=>v.n)})},
+    // The cutting limit is the order quantity plus the allowed excess and any extra pieces added to that size. Do not change without asking the owner.
+    cut(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.q[i]+exq(o,i)-cutT(o,i),'left to cut. If more are really cut, add them as extra pieces on the Cutting page.')),t=now(),c=o.cut.find(x=>x.d===t);if(c)add(c.q,V,'n');else o.cut.push({d:t,q:V.map(v=>v.n)})},
     ex(){if(!(typeof p.v==='number'&&p.v>=0&&p.v<=50))throw new Bad('Type an excess from 0 to 50 percent.');o.ex=p.v},
+    // Extra pieces for one size: v is the total for that size, never less than what is already cut needs.
+    xtr(){if(!int(p.i)||p.i>=o.sizes.length||!int(p.v))throw new Bad('Type the extra pieces for one size.');const x=o.xq?[...o.xq]:z(o.sizes.length),was=x[p.i];if(p.v===was)throw new Bad('These extra pieces are already added.');
+      if(p.v<was&&cutT(o,p.i)>o.q[p.i]+exq(o,p.i)-was+p.v)throw new Bad(`${o.sizes[p.i]}: these extra pieces are already cut.`);x[p.i]=p.v;if(sum(x))o.xq=x;else delete o.xq},
     bun(){if(!int(p.v)||p.v<1||p.v>1000)throw new Bad('Type a number from 1 to 1,000.');if(o.bc&&p.v!==o.bun)throw new Bad('Bundles are already counted, so the bundle size cannot change now.');o.bun=p.v},
     pan(){if(o.bc&&Object.keys(o.bc).length||sum(o.pOk)+sum(o.pD)+sum(o.pN))throw new Bad('Panel check has already started, so this cannot change now.');
       if(!Array.isArray(p.v)||p.v.length<2||p.v.length>16)throw new Bad('A garment has 2 to 16 panels.');
@@ -267,7 +271,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with
