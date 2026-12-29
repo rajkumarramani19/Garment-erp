@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { punch } from "@/app/checkin/actions";
 import type { GpsReading } from "@/lib/checkin";
@@ -36,6 +37,7 @@ export function PunchButton({
   mode: CheckinMode;
   qrToken: string | null;
 }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -46,7 +48,10 @@ export function PunchButton({
     setBusy(true);
     setResult(null);
     try {
-      setResult(await punch(kind, needsGps ? await readGps() : null, qrToken));
+      const outcome = await punch(kind, needsGps ? await readGps() : null, qrToken);
+      setResult(outcome);
+      // One scan, one punch: forget the code so checking out needs a new scan.
+      if (outcome.ok && qrToken) router.replace("/checkin", { scroll: false });
     } catch (e) {
       const fromGps = needsGps && e instanceof Error && /location|GPS/.test(e.message);
       setResult({ ok: false, message: fromGps ? e.message : "Something went wrong. Check your internet and try again." });
