@@ -119,6 +119,19 @@ test('colours: on a new order, for each garment of a set, added once later, then
 
 test('the Order in hand dashboard is for owners and the ERP login',()=>{for(const [r,,see] of RO)assert.equal(see.includes('hand'),['own','own2','erp'].includes(r),r)});
 
+test('delivery date and price: only owners type a price, and it never reaches another login',async()=>{
+  const {may}=await import('../public/rules.js');for(const [r] of RO)assert.equal(may(r,'price',{}),['own','own2'].includes(r),r);
+  const n=[10,0,0,0,0,0,0],N=(ocn,m)=>put(own,'new','',{style:ocn,ocn,po:'1',g:'Baby boys',qty:10,q:n,...m});
+  assert.match((await N('PR1',{ship:'2027-02-30'})).error,/delivery date again/);assert.equal((await N('PR1',{})).status,200);
+  assert.equal((await put(own,'late','PR1',{ship:'2027-02-10'})).status,200);assert.match((await put(own,'late','PR1',{ship:'2027-03-10'})).error,/already/);assert.equal((await get(own,'PR1')).ship,'2027-02-10');
+  assert.equal((await put(own,'edit','PR1',{style:'PR1',po:'1',q:n,ship:'2027-04-01'})).status,200);assert.equal((await get(own,'PR1')).ship,'2027-04-01');
+  assert.equal((await put(cu,'price','PR1',{v:2})).status,403);for(const v of [0,-1,'2',NaN,1e9])assert.equal((await put(own,'price','PR1',{v})).status,400);assert.equal((await put(own,'price','NOPE',{v:2})).status,404);
+  const s=await put(own,'price','PR1',{v:2.35});assert.equal(s.status,200);const seen=await call(own,'state?since=0'),p=seen.prices.find(x=>x.key==='p:PR1');assert.equal(p.data.v,2.35);assert.ok(!seen.docs.some(d=>d.key.startsWith('p:')));assert.equal(p.data.n,(await get(own,'PR1')).n);
+  const other=JSON.stringify(await call(cu,'state?since=0'));assert.ok(!other.includes('p:PR1')&&!other.includes('2.35')&&!other.includes('prices'));assert.ok(!JSON.stringify(await call(cu,'state?since='+(s.entry-1))).includes('2.35'));
+  assert.ok(!JSON.stringify(await call(own,'history?ocn=PR1')).includes('2.35'));
+  assert.equal((await put(own,'undo','',{seq:s.entry})).status,200);assert.equal((await call(own,'state?since='+s.entry)).prices[0].data,null);
+  const c=await put(cu,'cut','PR1',{n});assert.equal(c.status,200);assert.equal((await put(own,'fix','PR1',{seq:c.entry,p:{n:[5,0,0,0,0,0,0]}})).status,200);assert.equal((await get(own,'PR1')).ship,'2027-04-01')});
+
 test('two people cutting at the same moment cannot pass the limit',async()=>{
   const R=await Promise.all(Array.from({length:8},(_,i)=>put(i%2?cu:cu2,'cut','T1',{n:[0,5,0,0,0,0,0]})));
   const ok=R.filter(r=>r.status===200).length,o=await get(cu,'T1');

@@ -1,4 +1,4 @@
-import {undoes,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
@@ -91,9 +91,11 @@ const getDoc=async(env,key)=>{const r=await env.DB.prepare('SELECT ver,data,dele
 const getSet=async env=>JSON.parse((await getDoc(env,'settings')).text||'null')||settings();
 
 // Everything that changed after `since`, so phones only download what is new.
-async function sync(env,since){
-  const {results}=await env.DB.prepare(`SELECT key,seq,data,deleted FROM docs WHERE seq>? ${since?'':'AND deleted=0'} ORDER BY seq`).bind(since).all();
-  return{docs:results.map(r=>({key:r.key,data:r.deleted?null:JSON.parse(r.data)})),seq:results.length?results.at(-1).seq:since}}
+// Prices go only to owners, on their own (d.prices).
+async function sync(env,since,me){
+  const {results}=await env.DB.prepare(`SELECT key,seq,data,deleted FROM docs WHERE seq>? ${since?'':'AND deleted=0'} ORDER BY seq`.replace('WHERE',seesPrice(me.role)?'WHERE':"WHERE key NOT LIKE 'p:%' AND")).bind(since).all();
+  const L=results.map(r=>({key:r.key,data:r.deleted?null:JSON.parse(r.data)})),pr=r=>r.key.startsWith('p:');
+  return{docs:L.filter(r=>!pr(r)),...(seesPrice(me.role)?{prices:L.filter(pr)}:{}),seq:results.length?results.at(-1).seq:since}}
 
 // Every entry ever made on one order, oldest first.
 const chain=async(env,key)=>(await env.DB.prepare('SELECT e.seq,e.ver,e.at,e.type,e.payload,u.name FROM entries e LEFT JOIN users u ON u.id=e.user_id WHERE e.doc=? ORDER BY e.ver').bind(key).all()).results
@@ -124,7 +126,7 @@ async function entry(env,me,b){
   for(let go=0;go<6;go++){
     // The same entry sent twice (weak signal, double tap) is saved only once.
     const dup=await env.DB.prepare('SELECT seq,user_id FROM entries WHERE id=?').bind(id).first();
-    if(dup){if(dup.user_id!==me.id)throw new Fail(409,'Try again.');return json({...await sync(env,since),entry:dup.seq})}
+    if(dup){if(dup.user_id!==me.id)throw new Fail(409,'Try again.');return json({...await sync(env,since,me),entry:dup.seq})}
     let c,extra=[];
     if(type==='undo'){
       const e=await env.DB.prepare('SELECT * FROM entries WHERE seq=?').bind(p.seq|0).first();
@@ -134,10 +136,13 @@ async function entry(env,me,b){
       c={key:e.doc,ver:d.ver,before:d.text,after:e.before,payload:{seq:e.seq}};
     }else{
       const isSet=type==='size'||type==='why',ocn=String((type==='new'?p.ocn:b.ocn)??'').trim();
-      const key=isSet?'settings':'o:'+ocn.toUpperCase(),d=await getDoc(env,key),save={...p};
+      const key=isSet?'settings':(type==='price'?'p:':'o:')+ocn.toUpperCase(),d=await getDoc(env,key),save={...p};
       let after;
       if(isSet)after=applySettings(d.text?JSON.parse(d.text):settings(),type,p);
-      else if(type==='new'){
+      else if(type==='price'){
+        const o=(await getDoc(env,'o:'+ocn.toUpperCase())).text;if(!o)throw new Fail(404,'This order is not there any more.');
+        after=price(JSON.parse(o),p);
+      }else if(type==='new'){
         if(d.text)throw new Fail(409,'OCN '+ocn+' is already entered.');
         after=newOrder(p,await getSet(env));
       }else if(type==='restore'){
@@ -165,7 +170,7 @@ async function entry(env,me,b){
     try{await env.DB.batch([...extra,...write(env,me,{...c,id,type})])}
     catch(e){if(/UNIQUE/.test(e.message))continue;throw e}
     const s=await env.DB.prepare('SELECT seq FROM entries WHERE id=?').bind(id).first();
-    return json({...await sync(env,since),entry:s.seq})}
+    return json({...await sync(env,since,me),entry:s.seq})}
   throw new Fail(503,'The app is busy. Tap save again.')}
 
 // Test version only: clears all orders and puts the sample data (or data from the mock-up) in.
@@ -176,7 +181,7 @@ async function sample(env,me,b){
   for(const key of new Set([...want.keys(),...old.keys()])){const r=old.get(key),w=want.get(key);if(!w&&r.deleted)continue;
     q.push(...write(env,me,{id:rand(16),key,ver:r?r.ver:0,before:r&&!r.deleted?r.data:null,after:w?JSON.stringify(w):null,type:'sample',payload:{}}))}
   await env.DB.batch(q);
-  return json(await sync(env,0))}
+  return json(await sync(env,0,me))}
 
 async function body(req){
   // Only this app's own pages may send changes.
@@ -199,7 +204,7 @@ async function route(req,env){
   if(!post&&path==='me')return json({user:me,test,setup:!me&&!await env.DB.prepare('SELECT 1 FROM users').first()});
   if(!me)throw new Fail(401,'Please log in again.');
   const role=RO.find(r=>r[0]===me.role),owner=()=>{if(!role?.[3].includes('users'))throw new Fail(403,'Only an owner can do this.')};
-  if(!post&&path==='state')return json(await sync(env,Math.max(0,parseInt(url.searchParams.get('since'))||0)));
+  if(!post&&path==='state')return json(await sync(env,Math.max(0,parseInt(url.searchParams.get('since'))||0),me));
   if(!post&&path==='history'){const all=role?.[2].includes('fix');if(!all&&!mender(me.role))throw new Fail(403,'Your login cannot see this.');const h=await past(env,url.searchParams.get('ocn')||'');
     return json(all?h:{list:h.list.filter(r=>mends(me.role,r)),gone:[]})}
   if(!post&&path==='plan'){if(!role?.[2].includes('psum'))throw new Fail(403,'Your login cannot see this.');return json(await plan(env))}

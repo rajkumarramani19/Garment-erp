@@ -106,7 +106,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',late:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',late:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',price:'hand',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 // A saved fabric program is changed, and a change is approved, only by Raj: the login type Owner 1.
 const RAJ=['famd','fyes','fno'];
 // Taking back the first saving would open the program again without approval.
@@ -134,14 +134,21 @@ export function newOrder(p,set){
   if(!int(p.qty)||!p.qty||!later&&sum(p.q)!==p.qty)throw new Bad('The sizes must add up to the order quantity.');
   const o=Object.assign(mk(po,ocn,p.g,s,p.q,today()),{style,img:'',rej:[],log:{},n:Date.now()});
   if(later)o.tq=p.qty;
-  if(p.parts==null)return setCol(setWork(o,p.work),p.col);
+  if(p.parts==null)return setShip(setCol(setWork(o,p.work),p.col),p.ship);
   if(!Array.isArray(p.parts)||!p.parts.length||p.parts.length>6)throw new Bad('A set pack has 1 to 6 garments.');
   const parts=p.parts.map(x=>({name:text(x&&x.name,'garment name',30),each:x.each,work:x.work}));
   if(!parts.every(x=>int(x.each)&&x.each>=1&&x.each<=20))throw new Bad('Pieces in one set must be from 1 to 20.');
   if(new Set(parts.map(x=>x.name.toLowerCase())).size<parts.length)throw new Bad('Two garments have the same name.');
   if(sum(parts.map(x=>x.each))<2)throw new Bad('A set pack needs at least 2 pieces in one set.');
   if(!parts.every(x=>x.each*p.qty<=MAX))throw new Bad('The order quantity is too large.');
-  const pack={...setOrder(o,parts),n:o.n};if(later){pack.tq=p.qty;pack.parts.forEach(g=>g.tq=p.qty*g.each)}pack.parts.forEach((g,i)=>setWork(g,parts[i].work));return setCol(pack,p.col)}
+  const pack={...setOrder(o,parts),n:o.n};if(later){pack.tq=p.qty;pack.parts.forEach(g=>g.tq=p.qty*g.each)}pack.parts.forEach((g,i)=>setWork(g,parts[i].work));return setShip(setCol(pack,p.col),p.ship)}
+// The delivery date of an order (o.ship), such as 2027-02-10, or '' while it is not known.
+function setShip(o,v){if(v==null)return o;if(v===''){delete o.ship;return o}
+  if(typeof v!=='string'||!/^20\d\d-\d\d-\d\d$/.test(v)||!(new Date(v+'T00:00:00Z').toJSON()||'').startsWith(v))throw new Bad('Choose the delivery date again.');o.ship=v;return o}
+// The price for one piece, or one set, in dollars. Only owners type it and see it, so it is never in the order itself:
+// it has its own row, p:<OCN>, which the server sends only to owners. n says which order it belongs to, if an OCN is used again.
+export const seesPrice=role=>role==='own'||role==='own2';
+export function price(o,p){if(p.v==='')return null;if(typeof p.v!=='number'||!(p.v>0&&p.v<=100000))throw new Bad('Type the price in dollars, such as 2.35.');return{v:Math.round(p.v*1e4)/1e4,n:o.n}}
 // The colours of an order (o.col): {n: name, q: pieces or '', g: garment of a set}. They do not change any floor quantity; the fabric program starts from them.
 // Two or more colours in one garment: pieces for all of them, adding up to its quantity, or for none if they are not known yet.
 function setCol(o,L){if(L==null)return o;if(!Array.isArray(L)||L.length>30)throw new Bad('Type the colours again.');
@@ -305,12 +312,13 @@ function program(o,p){const x=p.x,list=(a,max)=>Array.isArray(a)&&a.length>0&&a.
 
 // The PO and the size breakup come about two weeks after the order is confirmed. Merchandising adds them then, together or one by one.
 // What is there already is changed only by an owner. The sizes may add up to another quantity (p.qty) than the one confirmed.
-function addLate(o,p){const po=some(p.po,40),q=p.q,col=p.col&&p.col.length?p.col:null,open=!o.col||o.tq;if(!po&&q==null&&!col)throw new Bad('Type the PO number or the sizes.');
+function addLate(o,p){const po=some(p.po,40),q=p.q,col=p.col&&p.col.length?p.col:null,open=!o.col||o.tq;if(!po&&q==null&&!col&&!p.ship)throw new Bad('Type the PO number or the sizes.');
+  if(p.ship&&o.ship)throw new Bad('This order has a delivery date already. An owner can change it.');
   if(col&&!open)throw new Bad('This order has its colours already. An owner can change them.');
   if(po&&o.po)throw new Bad('This order has a PO number already. An owner can change it.');
   if(q!=null){if(!o.tq)throw new Bad('This order has its sizes already. An owner can change them.');
     if(!Array.isArray(q)||q.length!==o.sizes.length||!q.every(int)||!sum(q)||sum(q)!==p.qty)throw new Bad('The sizes must add up to the order quantity.');setSizes(o,q)}
-  if(col)setCol(o,col);
+  if(col)setCol(o,col);if(p.ship)setShip(o,p.ship);
   if(po){o.po=po;(o.parts||[]).forEach(g=>g.po=po);if(o.ctn&&!o.ctn.i.po)o.ctn.i.po=po}return o}
 function setSizes(o,q){if(!(o.parts||[{each:1}]).every(g=>g.each*sum(q)<=MAX))throw new Bad('The order quantity is too large.');delete o.tq;o.q=[...q];(o.parts||[]).forEach(g=>{delete g.tq;g.q=q.map(n=>n*g.each)})}
 
@@ -324,13 +332,13 @@ function edit(o,p){
   units([o]).forEach(g=>g.sizes.forEach((s,i)=>{const c=cutT(g,i);
     if(g.q[i]>MAX)throw new Bad('The order quantity is too large.');
     if(c>g.q[i]+exq(g,i))throw new Bad(`${s}: ${c} ${g.name?g.name+' pieces ':''}are already cut, more than the new quantity and its excess.`)}));
-  return setCol(o,p.col)}
+  return setShip(setCol(o,p.col),p.ship)}
 
 // ---------- corrections
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',late:'PO, sizes or colours added',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',late:'Missing details added',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with

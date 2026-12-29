@@ -1,6 +1,6 @@
 // Stands in for the server in the one-file preview. It uses the real rules, but
 // everything stays in this one browser. Never used by the real app.
-import {undoes,today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {undoes,price,seesPrice,today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {shape} from '../src/jira.js';
 import {jiraSample} from './jira-sample.js';
 const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+i),role:r[0],active:1,pin:PIN}));
@@ -8,8 +8,8 @@ let docs=new Map(),seq=0,me=users[0],done=new Map(),log=[];
 const copy=x=>JSON.parse(JSON.stringify(x)),put=(key,data)=>docs.set(key,{key,data,seq:++seq});
 const note=(key,type,p,before)=>log.push({seq,ver:seq,key,type,p:copy(p),before,by:me?.id,name:me?.name,at:Date.now()});
 function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant(9),pant(8));S.orders.push(wait());
-  // Invented delivery dates and prices, only to show the Order in hand dashboard. The real app has neither yet.
-  Object.entries({2101:['2027-01-08',210],2102:['2027-01-20',285],2103:['2027-01-28',240],2106:['2027-02-10',460],2107:['2027-02-18',520],2104:['2027-02-25',265],2108:['2027-03-12',310],2109:['2027-03-12',335],2105:['2027-04-15',295],2110:['2027-05-20',320]}).forEach(([k,[d,p]])=>{const o=S.orders.find(o=>o.ocn===k);if(o){o.ship=d;o.price=p}});put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)});teams()}
+  // Invented delivery dates and prices in dollars.
+  const PR=Object.entries({2101:['2027-01-08',2.1],2102:['2027-01-20',2.85],2103:['2027-01-28',2.4],2106:['2027-02-10',4.6],2107:['2027-02-18',5.2],2104:['2027-02-25',2.65],2108:['2027-03-12',3.1],2109:['2027-03-12',3.35],2105:['2027-04-15',2.95]});PR.forEach(([k,[d]])=>{const o=S.orders.find(o=>o.ocn===k);if(o)o.ship=d});put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)});PR.forEach(([k,[,v]])=>{const o=docs.get('o:'+k)?.data;if(o)put('p:'+k,{v,n:o.n})});teams()}
 // Two pants to try the panel check on: a plain one with 4 panels, and cut and sew with 3 in the front alone.
 function pant(k){const set=settings(),q=[50,100,150,100,50,0,0],o=newOrder({style:'SC-10'+k,ocn:'210'+k,po:'450'+k,g:'Younger boys',qty:450,q,work:'no'},set);o.n+=1e6+k;return o}
 // An order that is confirmed, but its PO and sizes have not come yet.
@@ -29,7 +29,7 @@ function carton(go){const c=(t,p)=>go('pk','2101',t,p),Z=docs.get('o:2101').data
 const rowsOf=key=>copy(log.filter(e=>e.key===key).map(({before,...e})=>e.type==='pic'?{...e,p:{img:e.p.pic}}:e));
 const no=(status,error)=>{throw Object.assign(new Error(error),{status})};
 const gone=()=>log.filter((c,i)=>c.type==='cancel'&&!docs.get(c.key).data&&!log.slice(i+1).some(x=>x.key===c.key&&['cancel','sample'].includes(x.type))).reverse();
-const sync=since=>({docs:[...docs.values()].filter(d=>d.seq>since&&(since||d.data)).map(({key,data})=>copy({key,data})),seq});
+const sync=since=>{const L=[...docs.values()].filter(d=>d.seq>since&&(since||d.data)).map(({key,data})=>copy({key,data})),pr=r=>r.key.startsWith('p:');return{docs:L.filter(r=>!pr(r)),...(seesPrice(me.role)?{prices:L.filter(pr)}:{}),seq}};
 const list=()=>({users:users.map(({pin,...u})=>({...u}))});
 function entry({id,type,ocn,p,since}){
   if(done.has(id))return{...sync(since),entry:done.get(id)};
@@ -37,9 +37,10 @@ function entry({id,type,ocn,p,since}){
   if(type==='undo'){const e=log.find(e=>e.seq===p.seq);if(!e||e.by!==me.id||docs.get(e.key).seq!==e.seq||!(e.type==='fix'?mender(me.role):undoes(me.role,e.type,e.p)))no(409,'This entry cannot be undone now.');key=e.key;after=e.before}
   else{
     if(!(type==='fix'?mender(me.role):may(me.role,type,p)))no(403,'Your login can view this screen, but not enter.');
-    const isSet=type==='size'||type==='why';key=isSet?'settings':'o:'+String(type==='new'?p.ocn:ocn).trim().toUpperCase();
+    const isSet=type==='size'||type==='why';key=isSet?'settings':(type==='price'?'p:':'o:')+String(type==='new'?p.ocn:ocn).trim().toUpperCase();
     const old=docs.get(key)?.data;
     if(isSet)after=applySettings(set(),type,p);
+    else if(type==='price'){const o=docs.get('o:'+ocn.trim().toUpperCase())?.data;if(!o)no(404,'This order is not there any more.');after=price(o,p)}
     else if(type==='new'){if(old)no(409,'OCN '+p.ocn+' is already entered.');after=newOrder(p,set())}
     else if(type==='restore'){if(old)no(409,'OCN '+ocn+' is in use again, so the cancelled order cannot come back.');const c=gone().find(c=>c.key===key);if(!c)no(404,'This order is not in the cancelled list.');after=copy(c.before)}
     else if(type==='cancel')after=null;
