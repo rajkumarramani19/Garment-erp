@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isEmployedOn, todayInIndia } from "@/lib/attendance";
-import { nameMatches, normalizePhone, verifyPresence, type GpsReading } from "@/lib/checkin";
+import { nameMatches, normalizePhone, verifyOutsideCheckout, verifyPresence, type GpsReading } from "@/lib/checkin";
 import { checkPassword, endStaffSession, getStaff, hashPassword, startStaffSession } from "@/lib/staff-auth";
 import { getStaffDay } from "@/lib/staff-day";
 
@@ -89,7 +89,10 @@ export async function punch(
   if (kind === "in" && day.login) return { ok: false, message: `You already checked in at ${day.login}.` };
   if (kind === "out" && !day.login) return { ok: false, message: "You have not checked in today." };
 
-  const check = verifyPresence(settings.data.checkin_mode, locations.data, gps, qrToken);
+  const check =
+    kind === "out" && staff.worksOutside
+      ? verifyOutsideCheckout(locations.data, gps)
+      : verifyPresence(settings.data.checkin_mode, locations.data, gps, qrToken);
   if (!check.ok) return check;
 
   const stamp = { updated_by: null, updated_at: new Date().toISOString() };

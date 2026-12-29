@@ -42,6 +42,7 @@ Staff open `/checkin` on their phone and tap Check in / Check out; times go stra
 
 - **Admin registers first.** Add the employee with their phone number under Employees. Only then can they create a login at `/checkin` with that phone number, their registered name and a password they choose. "Reset password" there removes the login so they can set it again.
 - **GPS or QR** is chosen under Attendance → GPS & QR check-in: GPS, QR, either, or both together (the default). Add each work location there and print its QR code. The allowed distance is 10 to 50 m (default 50); phone GPS is often off by 10-20 m, so very small limits refuse people who are really there.
+- **Outside staff** (merchandisers, fabric/quality managers who visit printing units) are ticked "Goes outside for work" under Employees. They check in at the office like everyone, but can check out from anywhere; the distance is recorded on the daily attendance page.
 - Phones share GPS only on `https` sites. A fake-GPS app can defeat GPS and a photo of the QR code can defeat QR; "both together" is the strictest option.
 - Staff are not Supabase users, because every Supabase user can read all data, including salaries. For the same reason, turn off public sign-ups in Supabase (Authentication → Sign In / Providers).
 
@@ -55,7 +56,7 @@ Staff open `/checkin` on their phone and tap Check in / Check out; times go stra
 ## Local setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql`, `0003_staff_checkin.sql`, `0004_employee_shift_start.sql` and `0005_companies.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
+2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql`, `0003_staff_checkin.sql`, `0004_employee_shift_start.sql`, `0005_companies.sql` and `0006_outside_staff.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
 3. **Create your login user**: Supabase Dashboard → Authentication → Users → Add user (email + password). This app uses a single login for now; the `profiles.role` column exists so supervisor/accounts/admin roles can be layered on later without a schema rebuild.
 4. **Copy environment variables**:
    ```bash

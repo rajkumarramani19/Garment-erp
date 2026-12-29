@@ -83,7 +83,13 @@ export default async function CheckinPage({
         ))}
       </dl>
 
-      <PunchButton kind={day.login ? "out" : "in"} again={!!day.logout} mode={settings.checkin_mode} qrToken={qr || null} />
+      <PunchButton
+        kind={day.login ? "out" : "in"}
+        again={!!day.logout}
+        mode={settings.checkin_mode}
+        qrToken={qr || null}
+        anywhere={!!day.login && staff.worksOutside}
+      />
 
       <form action={staffSignOut} className="text-center">
         <button type="submit" className="min-h-11 px-4 text-slate-600 hover:underline">

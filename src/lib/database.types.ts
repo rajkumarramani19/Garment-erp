@@ -215,6 +215,7 @@ export interface Database {
           phone: string | null;
           shift_start: string | null;
           company_id: string;
+          works_outside: boolean;
           monthly_salary: number;
           joined_on: string | null;
           left_on: string | null;

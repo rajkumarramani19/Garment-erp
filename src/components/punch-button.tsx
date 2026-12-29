@@ -30,17 +30,20 @@ export function PunchButton({
   again,
   mode,
   qrToken,
+  anywhere,
 }: {
   kind: "in" | "out";
   again: boolean;
   mode: CheckinMode;
   qrToken: string | null;
+  /** outside staff checking out: only a GPS reading is needed, from any place */
+  anywhere: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const needsQr = (mode === "qr" || mode === "gps_and_qr") && !qrToken;
-  const needsGps = mode === "gps" || mode === "gps_and_qr" || (mode === "gps_or_qr" && !qrToken);
+  const needsQr = !anywhere && (mode === "qr" || mode === "gps_and_qr") && !qrToken;
+  const needsGps = anywhere || mode === "gps" || mode === "gps_and_qr" || (mode === "gps_or_qr" && !qrToken);
 
   async function onClick() {
     setBusy(true);
@@ -55,10 +58,10 @@ export function PunchButton({
     }
   }
 
-  const usesQr = mode !== "gps";
+  const usesQr = !anywhere && mode !== "gps";
   const steps = [
     usesQr && { label: "QR code", state: qrToken ? "Scanned" : "Not scanned yet", done: !!qrToken },
-    needsGps && { label: "Location", state: result?.ok ? "At the factory" : "Checked when you tap", done: !!result?.ok },
+    needsGps && { label: "Location", state: anywhere ? "You can check out from anywhere" : result?.ok ? "At the factory" : "Checked when you tap", done: !!result?.ok },
   ].filter((s) => !!s);
 
   return (

@@ -80,3 +80,20 @@ export function verifyPresence(
     distance: nearest.distance,
   };
 }
+
+/** Check-out for staff who work outside: any place is fine, but where they were is still recorded. */
+export function verifyOutsideCheckout(locations: Place[], gps: GpsReading | null): Verification {
+  if (!gps || ![gps.latitude, gps.longitude, gps.accuracy].every(Number.isFinite)) {
+    return { ok: false, message: "Your location is needed. Turn on GPS and allow location, then try again." };
+  }
+  const nearest = locations
+    .map((place) => ({ place, distance: Math.round(distanceMeters(gps, place)) }))
+    .sort((a, b) => a.distance - b.distance)[0];
+  const atOffice = nearest && nearest.distance <= nearest.place.radius_m;
+  return {
+    ok: true,
+    method: "gps",
+    locationName: atOffice ? nearest.place.name : "Outside",
+    distance: nearest?.distance ?? null,
+  };
+}
