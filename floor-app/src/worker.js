@@ -1,4 +1,4 @@
-import {Bad,RO,apply,applySettings,convert,correct,history,may,newOrder,seed,settings} from '../public/rules.js';
+import {Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
@@ -120,7 +120,7 @@ function picture(v){
 async function entry(env,me,b){
   const {id,type}=b,p=b.p&&typeof b.p==='object'?b.p:{},since=Number.isInteger(b.since)&&b.since>=0?b.since:0;
   if(typeof id!=='string'||!/^[\w-]{16,64}$/.test(id)||typeof type!=='string')throw new Fail(400,'The entry is not complete.');
-  if(type!=='undo'&&!may(me.role,type,p))throw new Fail(403,'Your login can view this screen, but not enter.');
+  if(type!=='undo'&&!(type==='fix'?mender(me.role):may(me.role,type,p)))throw new Fail(403,'Your login can view this screen, but not enter.');
   for(let go=0;go<6;go++){
     // The same entry sent twice (weak signal, double tap) is saved only once.
     const dup=await env.DB.prepare('SELECT seq,user_id FROM entries WHERE id=?').bind(id).first();
@@ -128,7 +128,7 @@ async function entry(env,me,b){
     let c,extra=[];
     if(type==='undo'){
       const e=await env.DB.prepare('SELECT * FROM entries WHERE seq=?').bind(p.seq|0).first();
-      if(!e||e.user_id!==me.id||e.type==='undo'||e.type==='sample'||e.at<Date.now()-6e5||!may(me.role,e.type,JSON.parse(e.payload)))throw new Fail(409,'This entry cannot be undone now.');
+      if(!e||e.user_id!==me.id||e.type==='undo'||e.type==='sample'||e.at<Date.now()-6e5||!(e.type==='fix'?mender(me.role):may(me.role,e.type,JSON.parse(e.payload))))throw new Fail(409,'This entry cannot be undone now.');
       const d=await getDoc(env,e.doc);
       if(d.ver!==e.ver)throw new Fail(409,'Not undone. Someone has made another entry on this order since.');
       c={key:e.doc,ver:d.ver,before:d.text,after:e.before,payload:{seq:e.seq}};
@@ -148,7 +148,7 @@ async function entry(env,me,b){
         if(!d.text)throw new Fail(404,'This order is not there any more.');
         if(type==='cancel')after=null;
         else{
-          const rows=await chain(env,key),{base}=history(rows);if(!base)throw new Bad('This entry cannot be corrected.');
+          const rows=await chain(env,key),{base}=history(rows);if(!mends(me.role,rows.find(r=>r.seq===p.seq)))throw new Fail(403,'Your login cannot change this entry.');if(!base)throw new Bad('This entry cannot be corrected.');
           const nx=await env.DB.prepare('SELECT before FROM entries WHERE doc=? AND ver=?').bind(key,base.ver+1).first();
           const c=correct(rows,nx?nx.before:d.text,d.text,p,await getSet(env));after=c.after;for(const k in save)delete save[k];Object.assign(save,c.p)}
       }else{
@@ -200,7 +200,8 @@ async function route(req,env){
   if(!me)throw new Fail(401,'Please log in again.');
   const role=RO.find(r=>r[0]===me.role),owner=()=>{if(!role?.[3].includes('users'))throw new Fail(403,'Only an owner can do this.')};
   if(!post&&path==='state')return json(await sync(env,Math.max(0,parseInt(url.searchParams.get('since'))||0)));
-  if(!post&&path==='history'){if(!role?.[2].includes('fix'))throw new Fail(403,'Your login cannot see this.');return json(await past(env,url.searchParams.get('ocn')||''))}
+  if(!post&&path==='history'){const all=role?.[2].includes('fix');if(!all&&!mender(me.role))throw new Fail(403,'Your login cannot see this.');const h=await past(env,url.searchParams.get('ocn')||'');
+    return json(all?h:{list:h.list.filter(r=>mends(me.role,r)),gone:[]})}
   if(!post&&path==='plan'){if(!role?.[2].includes('psum'))throw new Fail(403,'Your login cannot see this.');return json(await plan(env))}
   if(post&&path==='entry')return entry(env,me,b);
   // A login that can only view gets the list without the phone numbers.

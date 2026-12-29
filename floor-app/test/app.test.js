@@ -180,8 +180,9 @@ test('an owner corrects old entries, and every later entry still has to fit',asy
   const c1=await put(cu,'cut','F1',{n:z7(30,10)}),c2=await put(cu2,'cut','F1',{n:z7(20,5)});assert.equal(c2.status,200);
   const pn=await put(own,'panel','F1',{g:z7(45,15),d:z7(),r:z7(),n:z7()});assert.equal(pn.status,200,pn.error);
   const hist=async w=>call(w,'history?ocn=f1'),fix=(seq,n,w=own)=>put(w,'fix','F1',{seq,p:n&&{n}});
-  // Only an owner.
-  assert.equal((await hist(cu)).status,403);assert.equal((await fix(c1.entry,z7(1),cu)).status,403);
+  // An owner corrects every entry. The cutting team sees and changes only the cutting.
+  assert.deepEqual((await hist(cu)).list.map(r=>r.type),['cut','cut']);assert.deepEqual((await hist(pk)).list,[]);
+  assert.equal((await fix(c1.entry,z7(1),pk)).status,403);assert.equal((await put(cu,'fix','F1',{seq:pn.entry,p:{g:z7(1),d:z7(),r:z7(),n:z7()}})).status,403);assert.equal((await put(cu,'fix','F1',{seq:999999,p:null})).status,403);
   for(const t of ['edit','cancel','restore'])assert.equal((await put(pk,t,'F1',{})).status,403);
   let h=await hist(own);assert.deepEqual(h.list.map(r=>[r.type,r.name]),[['cut','Cut A'],['cut','Cut B'],['panel','Owner']]);
   // Too little cut for the panel check, too much for the cutting limit, and nonsense.
@@ -349,3 +350,22 @@ test('without separate panels a replaced piece is printed again too, and older e
     if(re){await ok('psend',{n:at(1)});await ok('rec',{n:at(1)});await ok('after',{re,g:at(1),d:z,r:z,n:z});assert.equal(await ready(),9)}
     else assert.equal((await put(cu,'psend',ocn,{n:at(1)})).status,400);
     const c=(await call(own,'history?ocn='+ocn)).list.find(r=>r.type==='cut');assert.equal((await put(own,'fix',ocn,{seq:c.seq,p:{n:at(10)}})).status,200)}});
+
+test('the cutting and finishing teams save as often as they like and change their own quantities',async()=>{
+  const q=(n,m=0)=>[n,m,0,0,0,0,0],z=q(0),who=async(role,phone)=>{assert.equal((await call(own,'users',{name:role,phone,role,pin:'5937'})).status,200);return login(phone,'5937')};
+  const c=await who('cu','9000000061'),io=await who('io','9000000062'),p=await who('pk','9000000063'),fm=await who('fm','9000000064');
+  const ok=async(w,t,x)=>{const r=await put(w,t,'TM1',x);assert.equal(r.status,200,t+': '+r.error);return r},bad=async(w,t,x,s)=>assert.equal((await put(w,t,'TM1',x)).status,s,t),on=()=>get(own,'TM1');
+  await put(own,'new','',{style:'T',ocn:'TM1',po:'P',g:'Baby girls',qty:100,q:q(100),work:'no'});
+  const c1=await ok(c,'cut',{n:q(30)});await ok(c,'cut',{n:q(20)});await ok(c,'cut',{n:q(10)});let o=await on();assert.equal(o.cut.length,1);assert.equal(o.cut[0].q[0],60);
+  await ok(c,'fix',{seq:c1.entry,p:{n:q(40)}});assert.equal((await on()).cut[0].q[0],70);
+  await bad(c,'fix',{seq:c1.entry,p:{n:q(90)}},400);                                    // the cutting limit stays
+  const u=await ok(c,'fix',{seq:c1.entry,p:{n:q(45)}});await ok(c,'undo',{seq:u.entry});assert.equal((await on()).cut[0].q[0],70);
+  await ok(c,'panel',{g:q(70),d:z,r:z,n:z});const fd=await ok(io,'feed',{line:1,n:q(70)});await ok(io,'out',{line:1,n:q(60)});await ok(io,'chk',{a:q(50),b:z,c:z,d:z,why:{}});
+  await bad(io,'fix',{seq:fd.entry,p:{line:1,n:q(65)}},403);                             // line entries still go to an owner
+  const f1=await ok(p,'fin',{a:q(40),b:z,c:z,d:z,why:{}});await ok(p,'irec',{n:q(40)});const i1=await ok(p,'irn',{n:q(30)}),p1=await ok(p,'pk',{n:q(20)});
+  await ok(p,'fix',{seq:p1.entry,p:{n:q(25)}});await ok(p,'fix',{seq:i1.entry,p:{n:q(35)}});await ok(p,'fix',{seq:f1.entry,p:{a:q(45),b:z,c:z,d:z,why:{}}});
+  o=await on();assert.deepEqual([o.fin[0][0],o.irn[0],o.pk[0]],[45,35,25]);
+  await bad(p,'fix',{seq:i1.entry,p:{n:q(10)}},400);await bad(p,'fix',{seq:c1.entry,p:null},403);await bad(c,'fix',{seq:p1.entry,p:null},403);
+  const h=async w=>(await call(w,'history?ocn=TM1'));assert.deepEqual([...new Set((await h(p)).list.map(r=>r.type))],['fin','irec','irn','pk']);
+  assert.equal((await h(io)).status,403);assert.equal((await h(fm)).status,403);await bad(fm,'fix',{seq:p1.entry,p:null},403);
+  for(const t of ['edit','cancel'])await bad(c,t,{},403)});

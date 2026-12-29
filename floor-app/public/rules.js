@@ -95,6 +95,10 @@ const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 // The screen a login must be allowed to enter on, for each kind of entry.
 export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',bun:'stick',panel:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',pk:'pack',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
+// The cutting and finishing teams change their own saved quantities on these pages. Everything else is corrected by an owner.
+const MEND=['cut','final','iron','pack'];
+export const mender=role=>may(role,'fix')||MEND.some(s=>RO.find(r=>r[0]===role)?.[3].includes(s)),
+  mends=(role,r)=>may(role,'fix')||!!r&&!!FIX[r.type]&&MEND.includes(right(r.type,r.was||r.p))&&may(role,r.type,r.was||r.p);
 
 // w: what was chosen, 'no' for none, or nothing at all when it is decided later on Panel check.
 function setWork(o,w){if(w==null)return o;

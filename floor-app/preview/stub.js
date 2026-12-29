@@ -1,6 +1,6 @@
 // Stands in for the server in the one-file preview. It uses the real rules, but
 // everything stays in this one browser. Never used by the real app.
-import {Bad,RO,apply,applySettings,convert,correct,history,may,newOrder,seed,settings} from '../public/rules.js';
+import {Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {shape} from '../src/jira.js';
 import {jiraSample} from './jira-sample.js';
 const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+i),role:r[0],active:1,pin:PIN}));
@@ -19,14 +19,14 @@ function entry({id,type,ocn,p,since}){
   const set=()=>copy(docs.get('settings')?.data||settings());let key,after;
   if(type==='undo'){const e=log.find(e=>e.seq===p.seq);if(!e||e.by!==me.id||docs.get(e.key).seq!==e.seq)no(409,'This entry cannot be undone now.');key=e.key;after=e.before}
   else{
-    if(!may(me.role,type,p))no(403,'Your login can view this screen, but not enter.');
+    if(!(type==='fix'?mender(me.role):may(me.role,type,p)))no(403,'Your login can view this screen, but not enter.');
     const isSet=type==='size'||type==='why';key=isSet?'settings':'o:'+String(type==='new'?p.ocn:ocn).trim().toUpperCase();
     const old=docs.get(key)?.data;
     if(isSet)after=applySettings(set(),type,p);
     else if(type==='new'){if(old)no(409,'OCN '+p.ocn+' is already entered.');after=newOrder(p,set())}
     else if(type==='restore'){if(old)no(409,'OCN '+ocn+' is in use again, so the cancelled order cannot come back.');const c=gone().find(c=>c.key===key);if(!c)no(404,'This order is not in the cancelled list.');after=copy(c.before)}
     else if(type==='cancel')after=null;
-    else if(type==='fix'){const rows=rowsOf(key),{base}=history(rows),nx=log.find(e=>e.key===key&&e.seq>base.seq),c=correct(rows,JSON.stringify(nx?nx.before:old),JSON.stringify(old),p,set());after=c.after;p=c.p}
+    else if(type==='fix'){if(!mends(me.role,rowsOf(key).find(r=>r.seq===p.seq)))no(403,'Your login cannot change this entry.');const rows=rowsOf(key),{base}=history(rows),nx=log.find(e=>e.key===key&&e.seq>base.seq),c=correct(rows,JSON.stringify(nx?nx.before:old),JSON.stringify(old),p,set());after=c.after;p=c.p}
     else{if(!old)no(404,'This order is not there any more.');after=copy(old);if(type!=='pic')apply(after,type,p,set())}
     if(p.pic)after.img=p.pic}
   const before=docs.get(key)?.data??null;put(key,after);note(key,type,p,before);done.set(id,seq);
@@ -46,7 +46,7 @@ function answer(path,b){
   if(path==='logout'){me=null;return{}}
   if(!me)no(401,'Please log in again.');
   if(path.startsWith('state'))return sync(+path.split('=')[1]||0);
-  if(path.startsWith('history'))return{list:history(rowsOf('o:'+decodeURIComponent(path.split('=')[1]).trim().toUpperCase())).live,gone:gone().map(c=>({ocn:c.before.ocn,style:c.before.style,at:c.at,name:c.name}))};
+  if(path.startsWith('history'))return{list:history(rowsOf('o:'+decodeURIComponent(path.split('=')[1]).trim().toUpperCase())).live.filter(r=>RO.find(x=>x[0]===me.role)[2].includes('fix')||mends(me.role,r)),gone:gone().map(c=>({ocn:c.before.ocn,style:c.before.style,at:c.at,name:c.name}))};
   if(path==='plan'){if(!RO.find(r=>r[0]===me.role)[2].includes('psum'))no(403,'Your login cannot see this.');return{connected:true,at:Date.now(),...shape(jiraSample())}}
   if(path==='entry')return entry(b);
   if(path==='users'){const r=RO.find(r=>r[0]===me.role)[3].includes('users');if(b&&!r)no(403,'Only an owner can do this.');return b?saveUser(b):r?list():{users:list().users.map(({phone,...u})=>u)}}
