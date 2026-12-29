@@ -16,7 +16,7 @@ export default async function AttendanceSettingsPage() {
     { name: "company_name", label: "Company name on reports", type: "text", value: settings.company_name },
     { name: "company_address", label: "Address on reports", type: "text", value: settings.company_address, optional: true },
     { name: "shift_name", label: "Shift name", type: "text", value: settings.shift_name },
-    { name: "shift_start", label: "Shift start (late after this)", type: "time", value: settings.shift_start.slice(0, 5) },
+    { name: "shift_start", label: "Default start time", type: "time", value: settings.shift_start.slice(0, 5) },
     { name: "grace_minutes", label: "Grace minutes", type: "number", value: settings.grace_minutes, min: 0, step: 1 },
     { name: "full_day_hours", label: "Hours for full day", type: "number", value: settings.full_day_hours, min: 0.25, step: 0.25 },
     { name: "half_day_hours", label: "Hours for half day", type: "number", value: settings.half_day_hours, min: 0.25, step: 0.25 },

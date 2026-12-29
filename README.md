@@ -21,9 +21,9 @@ Editable under Attendance → Shift & holidays:
 
 - A day needs both a login and a logout to count. With only one of them it is marked `A`, as on the existing paper report.
 - Hours worked decide present (`X`, 8h+), half day (`/`, 4h+) or absent (`A`).
-- Late minutes run from the shift start and are counted only on `X` and `/` days, since `A` days are already unpaid.
+- Late minutes run from the person's own start time (set under Employees; the default start time if empty) and are counted only on `X` and `/` days, since `A` days are already unpaid.
 - Late amount = salary / 30 days / 12 hours / 60 x late minutes. Only the final amount is rounded.
-- The late report uses each employee's current salary, including for past months.
+- Reports use each employee's current salary and start time, including for past months.
 
 ### Salary
 
@@ -53,7 +53,7 @@ Staff open `/checkin` on their phone and tap Check in / Check out; times go stra
 ## Local setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql` and `0003_staff_checkin.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
+2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql`, `0003_staff_checkin.sql` and `0004_employee_shift_start.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
 3. **Create your login user**: Supabase Dashboard → Authentication → Users → Add user (email + password). This app uses a single login for now; the `profiles.role` column exists so supervisor/accounts/admin roles can be layered on later without a schema rebuild.
 4. **Copy environment variables**:
    ```bash

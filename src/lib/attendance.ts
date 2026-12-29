@@ -87,7 +87,7 @@ export function formatReportDate(date: string): string {
 
 function buildDay(
   date: string,
-  employee: Pick<Employee, "joined_on" | "left_on">,
+  employee: Pick<Employee, "joined_on" | "left_on" | "shift_start">,
   punch: Punch | undefined,
   holiday: Holiday | undefined,
   settings: AttendanceSettings,
@@ -115,7 +115,7 @@ function buildDay(
 
   let lateMinutes = 0;
   if (login && (remark === "X" || remark === "/")) {
-    const late = toMinutes(login) - toMinutes(settings.shift_start);
+    const late = toMinutes(login) - toMinutes(employee.shift_start ?? settings.shift_start);
     if (late > settings.grace_minutes) lateMinutes = late;
   }
 
@@ -132,7 +132,7 @@ function buildDay(
 
 export function summarizeMonth(
   month: string,
-  employee: Pick<Employee, "joined_on" | "left_on">,
+  employee: Pick<Employee, "joined_on" | "left_on" | "shift_start">,
   punches: Punch[],
   holidays: Holiday[],
   settings: AttendanceSettings,

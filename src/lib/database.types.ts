@@ -213,6 +213,7 @@ export interface Database {
           designation: string;
           gender: "MALE" | "FEMALE" | "OTHER";
           phone: string | null;
+          shift_start: string | null;
           monthly_salary: number;
           joined_on: string | null;
           left_on: string | null;

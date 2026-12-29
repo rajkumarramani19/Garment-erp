@@ -26,6 +26,7 @@ export async function saveEmployee(formData: FormData) {
     designation: text("designation"),
     gender: text("gender") as Employee["gender"],
     monthly_salary: Number(text("monthly_salary")),
+    shift_start: text("shift_start") || null,
     joined_on: text("joined_on") || null,
     left_on: text("left_on") || null,
   };

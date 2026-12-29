@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getAttendanceSettings } from "@/lib/attendance-data";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resetStaffLogin, saveEmployee } from "./actions";
@@ -11,7 +12,11 @@ export default async function EmployeesPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { data: employees, error } = await supabase.from("employees").select("*").order("code");
+  const [{ data: employees, error }, settings] = await Promise.all([
+    supabase.from("employees").select("*").order("code"),
+    getAttendanceSettings(),
+  ]);
+  const defaultStart = settings.shift_start.slice(0, 5);
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -28,6 +33,7 @@ export default async function EmployeesPage({
     { name: "department", label: "Department", type: "text", value: editing?.department, required: true },
     { name: "designation", label: "Designation", type: "text", value: editing?.designation, required: true },
     { name: "monthly_salary", label: "Monthly salary", type: "number", value: editing?.monthly_salary, required: true },
+    { name: "shift_start", label: `Start time (empty = ${defaultStart})`, type: "time", value: editing?.shift_start?.slice(0, 5) ?? "" },
     { name: "joined_on", label: "Joined on (optional)", type: "date", value: editing?.joined_on ?? "" },
     { name: "left_on", label: "Last working day (if left)", type: "date", value: editing?.left_on ?? "" },
   ];
@@ -87,6 +93,7 @@ export default async function EmployeesPage({
               <th>Check-in login</th>
               <th>Department</th>
               <th>Designation</th>
+              <th>Start time</th>
               <th>Salary</th>
               <th>Last working day</th>
               <th />
@@ -113,6 +120,7 @@ export default async function EmployeesPage({
                 </td>
                 <td>{e.department}</td>
                 <td>{e.designation}</td>
+                <td>{e.shift_start?.slice(0, 5) ?? defaultStart}</td>
                 <td>{formatCurrency(e.monthly_salary)}</td>
                 <td>{formatDate(e.left_on)}</td>
                 <td>
@@ -124,7 +132,7 @@ export default async function EmployeesPage({
             ))}
             {employees?.length === 0 && (
               <tr>
-                <td colSpan={9} className="py-4 text-center text-slate-400">
+                <td colSpan={10} className="py-4 text-center text-slate-400">
                   No employees yet.
                 </td>
               </tr>
