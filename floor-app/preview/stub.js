@@ -14,7 +14,10 @@ function pant(k){const set=settings(),q=[50,100,150,100,50,0,0],o=newOrder({styl
 function teams(){const was=me,d=today();let n=0;const go=(role,ocn,type,p)=>{me=users.find(u=>u.role===role);entry({id:'pre'+seq+'-'+n++,type,ocn,p,since:0})},c=(t,p)=>go('cu','2108',t,p),z7=(...a)=>[...a,...Array(7-a.length).fill(0)];
   c('bun',{v:50});c('cut',{n:z7(50,100,100)});c('cut',{n:z7(0,0,50,100,50)});c('pan',{v:['Front left','Front right','Back left','Back right']});c('bchk',{d,i:0,j:0,n:50,s:[0,0,0,0]});c('bchk',{d,i:1,j:0,n:50,s:[0,1,0,0]});
   const w=(t,p)=>go('cu','2109',t,p);w('bun',{v:50});w('cut',{n:z7(50,100,150,100,50)});w('pan',{v:['Front 1','Front 2','Front 3','Back left','Back right']});
-  go('pk','2101','irn',{n:z7(6,8,10),w:z7(1,2)});go('pk','2101','pk',{n:z7(2,5,6)});carton(go);me=was}
+  go('pk','2101','irn',{n:z7(6,8,10),w:z7(1,2)});go('pk','2101','pk',{n:z7(2,5,6)});carton(go);fabric(go);me=was}
+// An invented fabric program, to try the page on.
+function fabric(go){const R=(k)=>[{p:'BODY',f:0,a:5,k,w:8,s:''},{p:'FOLDING',f:0,a:5,k:.004,w:8,s:''},{p:'RIB',f:1,a:5,k:.01,w:10,s:''}];
+  go('fab','2101','fab',{x:{nm:'Sample T-shirt with print',roll:20,n:0,F:[{t:'S/J',d:'100% cotton single jersey',gsm:'160',cnt:'30',kd:'30',fd:'64'},{t:'1*1 RIB',d:'95% cotton 5% elastane 1*1 rib',gsm:'220',cnt:'30',kd:'32',fd:'34'}],C:[{n:'SKY BLUE',g:null,q:'',R:R(.11),o:['','']},{n:'WHITE',g:null,q:'',R:R(.11),o:['','']}]}})}
 // An invented buyer list, so that the cartons, stickers and reports can be tried.
 function carton(go){const c=(t,p)=>go('pk','2101',t,p),Z=docs.get('o:2101').data.sizes,L={DUBAI:[31,43,49,62,62,31,31],JEDDAH:[26,36,42,52,52,26,26],RIYADH:[23,32,36,46,46,23,23],KUWAIT:[15,22,25,30,30,15,15]};
   c('pl',{rows:Object.entries(L).flatMap(([l,q])=>q.map((n,i)=>[l,String(5001+i),Z[i].replace(/^(\d+) to (\d+) months$/,'$1-$2M'),n])),i:{style:'SC-101',po:'4501',ref:'100200',item:'T-shirt',desc:'Baby T-shirt with front print',color:'Blue',shade:'Light',company:'Sample Buyer Limited',supplier:'000000',brand:'Sample kids',hit:'S1',season:'Summer 27',exporter:'Sunsai Creations',consignee:'Sample Buyer Limited\nSample street 1',buyer:'Sample Trading',notify:'Sample Buyer Limited',gsm:'180',gsm2:'178'}});

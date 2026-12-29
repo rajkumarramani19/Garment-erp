@@ -7,9 +7,9 @@ export const ago=n=>new Date(Date.now()+5.5*3600e3-n*864e5).toISOString().slice(
 const GC={'Baby boys':'#bfe3f5','Baby girls':'#f9cfe0','Younger boys':'#cbe9be','Younger girls':'#fbe3a0','Older boys':'#cbcff6','Older girls':'#f7c6a0'},GN=Object.keys(GC),fam=g=>g.split(' ')[0];
 const yr=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i+' to '+(i+1)+' years');return r};
 const TM={cut:{n:'Cutting',c:'--cut',s:['cut','days','stick','panel','print','after']},inw:{n:'Inward and outward',c:'--inw',s:['feed','out','check']},pack:{n:'Packing',c:'--pack',s:['final','iron','pack','carton']},own:{n:'Reports',c:'--own',s:['dash','mail']},plan:{n:'Planning',c:'--own',s:['psum','pord','ptime','pboard']}};
-const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing or embroidery',print:'Printing or embroidery',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',carton:'Cartons and stickers',dash:'Dashboard',mail:'Morning email',psum:'Plan summary',pord:'Order details',ptime:'Timeline',pboard:'Board',sizes:'Sizes',reasons:'Rejection reasons',fix:'Corrections',users:'Users and logins'};
+const NM={orders:'Order entry',neworder:'New order',cut:'Cutting entry',days:'Day by day',stick:'Stickers',panel:'Panel check',after:'After printing or embroidery',print:'Printing or embroidery',feed:'Feed to line',out:'Line output',check:'Checking',final:'Final checking',iron:'Ironing',pack:'Packing',carton:'Cartons and stickers',dash:'Dashboard',mail:'Morning email',psum:'Plan summary',pord:'Order details',ptime:'Timeline',pboard:'Board',fabric:'Fabric program',sizes:'Sizes',reasons:'Rejection reasons',fix:'Corrections',users:'Users and logins'};
 const ALL=Object.keys(NM),A=TM.cut.s,B=TM.inw.s,C=TM.pack.s;
-const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash',...TM.plan.s],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders',...A,...B,...C,'dash','mail',...TM.plan.s],['carton']],['ac','Accounts team',['dash','carton'],[]],['me','Merchandising team',['orders','neworder','pack','carton','dash',...TM.plan.s],['orders','neworder','carton']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C],['erp','ERP login',ALL.filter(x=>x!=='neworder'),[]],['fab','Fabric manager',['orders','dash',...TM.plan.s],[]]];
+const RO=[['own','Owner 1',ALL,ALL],['own2','Owner 2',ALL,ALL],['pm','Production manager',['orders',...A,...B,'dash',...TM.plan.s,'fabric'],[]],['fm','Finishing manager',['orders',...C,'dash'],[]],['qm','Quality manager',['orders',...A,...B,...C,'dash','mail',...TM.plan.s],['carton']],['ac','Accounts team',['dash','carton'],[]],['me','Merchandising team',['orders','neworder','pack','carton','dash',...TM.plan.s,'fabric'],['orders','neworder','carton']],['cu','Cutting',['orders',...A],A],['io','Inward and outward',['orders',...B],B],['pk','Packing',['orders',...C],C],['erp','ERP login',ALL.filter(x=>x!=='neworder'),[]],['fab','Fabric manager',['orders','dash',...TM.plan.s,'fabric'],['fabric']]];
 const z=n=>Array(n).fill(0);
 function mk(po,ocn,group,sizes,q,d){const n=sizes.length;return{po,ocn,style:'',group,sizes:[...sizes],q,date:d,ex:5,cut:[],bun:20,pOk:z(n),pD:z(n),pN:z(n),print:true,sent:z(n),rec:z(n),aOk:z(n),aD:z(n),aR:z(n),aN:z(n),feed:[],out:[],chk:[z(n),z(n),z(n),z(n)],fin:[z(n),z(n),z(n),z(n)],iRec:z(n),irn:z(n),pk:z(n)}}
 // The percentage for every size, and the extra pieces added to one size (o.xq).
@@ -104,7 +104,7 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',fab:'fabric',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))};
 // The cutting and finishing teams change their own saved quantities on these pages. Everything else is corrected by an owner.
 const MEND=['cut','final','iron','pack'];
@@ -255,6 +255,27 @@ const CT={
 function packLists(c){return[...new Set(c.L.map(l=>l.g))].sort((a,b)=>a-b).map(g=>{const L=c.L.map((l,i)=>i).filter(i=>c.L[i].g===g),R=L.flatMap(l=>c.c.filter(x=>x.l===l));
   return{g,L,of:R.length,c:R.map((x,i)=>{const d=dims(x.b==='S'?c.i.small:c.i.big)||[0,0,0];return{...x,no:i+1,of:R.length,n:sum(x.q),d,cbm:d[0]*d[1]*d[2]/1e6,net:x.kg===''?'':Math.round((x.kg-(+c.i.tare||0))*100)/100}})}})}
 
+// ---------- fabric program, before cutting. All of it is in o.fab, and it changes no floor quantity:
+// nm: style name, roll: kg in one roll, F: the fabrics {t: type, d: details, gsm, cnt: count, kd, fd: knitting and finished dia},
+// C: the colours {n: name, g: garment of a set, q: pieces or '' for the order quantity, o: order kg by fabric or '' for what is required,
+// R: the parts {p: name, f: fabric, a: allowance %, k: kg for one piece, w: wastage %, s: sample kg}}, n: how often it was saved.
+const FT=['S/J','1*1 RIB','2*2 RIB','LOOP KNIT','COLLAR KNIT'];
+const fabBase=(o,c)=>sum(o.q)*(o.parts&&o.parts[c.g]?o.parts[c.g].each:1);
+// The same sums as the owner's Excel sheet: pieces with allowance x kg for one piece, plus wastage, plus sample.
+function fabSum(o,x){const roll=+x.roll||0,C=x.C.map(c=>{const q=c.q===''?fabBase(o,c):+c.q;return{q,R:c.R.map(r=>{const qa=q*(1+(+r.a||0)/100),kg=qa*(+r.k||0),kw=kg*(1+(+r.w||0)/100);return{...r,qa,kg,kw,tot:kw+(+r.s||0)}})}});
+  const L=C.flatMap((c,i)=>x.F.map((_,f)=>{const R=c.R.filter(r=>r.f===f),req=sum(R.map(r=>r.tot)),own=x.C[i].o[f],ord=own===''||own==null?req:+own;return R.length&&{c:i,f,req,ord,rolls:roll?Math.ceil(ord/roll-1e-9):0}}).filter(Boolean));
+  return{C,L,req:sum(L.map(l=>l.req)),ord:sum(L.map(l=>l.ord)),rolls:sum(L.map(l=>l.rolls))}}
+CT.fab=(o,p)=>{const x=p.x,list=(a,max)=>Array.isArray(a)&&a.length>0&&a.length<=max&&a.every(v=>v&&typeof v==='object');
+  if(!x||!list(x.F,10)||!list(x.C,20)||!x.C.every(c=>list(c.R,20)&&Array.isArray(c.o)))throw new Bad('The fabric program needs a fabric, a colour and a part.');
+  if((o.fab?o.fab.n:0)!==x.n)throw new Bad('Someone else saved this fabric program just now. Open the page again and look at it first.');
+  const num=(v,what,max,empty)=>{if(v===''||v==null){if(empty)return'';throw new Bad(`Type the ${what}.`)}if(!['number','string'].includes(typeof v)||!/^\d*\.?\d+$|^\d+\.$/.test(String(v)))throw new Bad(`The ${what} is not a number.`);if(+v>max)throw new Bad(`The ${what} can be ${max} at most.`);return+v};
+  const F=x.F.map((v,i)=>({t:text(v.t,`fabric type of fabric ${i+1}`,30),d:some(v.d,80),gsm:some(v.gsm,20),cnt:some(v.cnt,20),kd:some(v.kd,20),fd:some(v.fd,20)}));
+  const C=x.C.map((c,i)=>{const n=text(c.n,`name of colour ${i+1}`,40);if(o.parts&&!(int(c.g)&&o.parts[c.g]))throw new Bad(`Choose the garment of ${n}.`);const q=num(c.q,`pieces of ${n}`,MAX,true);if(q!==''&&(!int(q)||!q))throw new Bad(`The pieces of ${n} must be a whole number.`);
+    return{n,g:o.parts?c.g:null,q,R:c.R.map(r=>{const p=text(r.p,`part name in ${n}`,30),at=` of ${p}, ${n}`;if(!int(r.f)||!F[r.f])throw new Bad(`Choose the fabric${at}.`);const k=num(r.k,'consumption'+at,20);if(!k)throw new Bad(`Type the consumption${at}.`);
+      return{p,f:r.f,a:num(r.a,'allowance'+at,50,true)||0,k,w:num(r.w,'wastage'+at,50,true)||0,s:num(r.s,'sample weight'+at,1000,true)||''}}),o:F.map((_,f)=>num(c.o[f],`order weight of ${n}`,MAX,true))}});
+  const roll=num(x.roll,'weight of one roll',1000);if(!roll)throw new Bad('Type the weight of one roll.');
+  o.fab={nm:some(x.nm,80),roll,F,C,n:x.n+1}};
+
 // The owner changes the details of an order. The cutting limit stays as it is, so
 // the new quantity plus the excess must still cover what is already cut.
 function edit(o,p){
@@ -271,7 +292,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with
@@ -296,4 +317,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {FT,fabBase,fabSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};

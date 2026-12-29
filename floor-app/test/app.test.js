@@ -313,10 +313,10 @@ test('planning pages read Jira, only for the logins that may see them, and never
   const r=await call(own,'plan');assert.equal(r.status,200);assert.equal(r.connected,false);
   assert.equal((await call(own,'plan',{x:1})).status,404)});
 
-test('the fabric manager views the orders, the dashboard and the planning pages, and nothing else',async()=>{
+test('the fabric manager views the orders, the dashboard and the planning pages, and enters only the fabric program',async()=>{
   assert.equal((await call(own,'users',{name:'Fabric',phone:'9000000077',role:'fab',pin:'5938'})).status,200);
   const u=await login('9000000077','5938'),[,,see,enter]=RO.find(r=>r[0]==='fab');assert.equal(u.user.role,'fab');
-  assert.deepEqual(see,['orders','dash',...TM.plan.s]);assert.deepEqual(enter,[]);
+  assert.deepEqual(see,['orders','dash',...TM.plan.s,'fabric']);assert.deepEqual(enter,['fabric']);
   assert.equal((await call(u,'state')).status,200);assert.equal((await call(u,'plan')).status,200);
   assert.equal((await call(u,'users')).status,403);assert.equal((await call(u,'history?ocn=K1')).status,403);assert.equal((await call(u,'sample',{})).status,403);
   for(const type of ['new','cut','pok','feed','out','chk','fin','pk','fix','edit','cancel','restore','size','why','pic'])assert.equal((await put(u,type,'K1',{})).status,403,type)});
@@ -468,3 +468,21 @@ test('cartons: the buyer list, the cartons, their IDs and weights, without chang
   let o=await on();assert.deepEqual([o.cut[0].q[0],o.pk[0],o.q[0]],[20,0,40]);assert.equal((await put(own,'fix',L,{seq:cut.entry,p:{n:q(21)}})).status,200);o=await on();assert.equal(o.cut[0].q[0],21);assert.equal(o.ctn.c.length,7);
   await ok('pl',{rows:[]});assert.equal((await on()).ctn,undefined);
   await put(own,'new','',{style:'KS',ocn:'CTS',po:'P',g:'Baby girls',qty:4,q:q(4),parts:[{name:'Shirt',each:1},{name:'Pant',each:1}]});assert.equal((await put(own,'pl','CTS',{rows:[['A','1','S',4]]})).status,200);o=await get(own,'CTS');assert.ok(o.ctn&&!o.parts[0].ctn)});
+
+test('fabric program: the same sums as the owner\'s Excel sheet, and only the fabric manager and owners fill it in',async()=>{
+  const {apply,newOrder,may,fabSum}=await import('../public/rules.js'),set={sizes:convert(seed()).sizes},q=[1000,0,0,0,0,0,0];
+  const o=newOrder({style:'X',ocn:'X1',po:'P',g:'Baby boys',qty:1000,q},set),was=JSON.stringify(o);
+  const x=n=>({nm:'Tee',roll:20,n,F:[{t:'S/J',d:'',gsm:'180',cnt:'24',kd:'32',fd:'68'},{t:'1*1 RIB'}],C:[{n:'RED',q:'',o:['',''],R:[{p:'BODY',f:0,a:'5',k:'0.2',w:'10',s:''},{p:'FOLDING',f:0,a:5,k:.01,w:10,s:2},{p:'RIB',f:1,a:5,k:.02,w:'',s:''}]},{n:'WHITE',q:500,o:[120,''],R:[{p:'BODY',f:0,a:0,k:.2,w:0,s:''}]}]});
+  const go=x=>apply(o,'fab',{x},set,'2026-12-29'),no=(change,re)=>{const v=x(o.fab?o.fab.n:0);change(v);assert.throws(()=>go(v),re)};
+  go(x(0));const s=fabSum(o,o.fab),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' '+b);
+  near(s.C[0].R[0].tot,1000*1.05*.2*1.1);near(s.C[0].R[1].tot,1000*1.05*.01*1.1+2);assert.equal(s.L.length,3);near(s.L[0].req,231+13.55);assert.equal(s.L[0].rolls,13);near(s.L[1].req,21);assert.equal(s.L[1].rolls,2);
+  near(s.L[2].req,100);assert.equal(s.L[2].ord,120);assert.equal(s.L[2].rolls,6);near(s.req,365.55);near(s.ord,385.55);assert.equal(s.rolls,21);
+  const {fab,...rest}=o;assert.equal(JSON.stringify(rest),was);assert.equal(fab.n,1);
+  assert.throws(()=>go(x(0)),/Someone else/);go(x(1));assert.equal(o.fab.n,2);
+  no(v=>v.C[0].n='',/colour 1/);no(v=>v.C[0].R[0].k='',/consumption of BODY, RED/);no(v=>v.C[0].R[0].k=0,/consumption/);no(v=>v.C[0].R[0].k='-1',/not a number/);no(v=>v.C[0].R[0].k={},/not a number/);no(v=>v.C[0].R[0].a=51,/50 at most/);no(v=>v.C[0].R[0].f=2,/Choose the fabric/);
+  no(v=>v.F=[],/needs a fabric/);no(v=>v.C=[],/needs a fabric/);no(v=>v.C[1].q=1.5,/whole number/);no(v=>v.roll='',/one roll/);assert.throws(()=>go(null),/needs a fabric/);
+  const k=newOrder({style:'Y',ocn:'X2',po:'P',g:'Baby boys',qty:1000,q,parts:[{name:'Top',each:1},{name:'Pant',each:2}]},set),y=x(0);assert.throws(()=>apply(k,'fab',{x:y},set),/Choose the garment/);y.C[0].g=1;y.C[1].g=0;apply(k,'fab',{x:y},set);near(fabSum(k,k.fab).C[0].q,2000);
+  for(const [r] of RO)assert.equal(may(r,'fab',{}),['own','own2','fab'].includes(r),r);
+  for(const r of ['erp','me','pm'])assert.ok(RO.find(x=>x[0]===r)[2].includes('fabric'),r);
+  assert.equal((await put(own,'new','',{style:'FP',ocn:'FP1',po:'P',g:'Baby boys',qty:1000,q})).status,200);const fm=await login('9000000077','5938');
+  assert.equal((await put(cu,'fab','FP1',{x:x(0)})).status,403);assert.equal((await put(fm,'fab','FP1',{x:x(0)})).status,200);assert.equal((await put(fm,'fab','FP1',{x:x(0)})).status,400);assert.equal((await get(own,'FP1')).fab.C[0].n,'RED')});

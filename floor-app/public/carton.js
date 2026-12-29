@@ -106,4 +106,4 @@ export function cartonPages({esc,bt,f,seg,st,nm,strip,toast,render,send},now){
     catch(x){toast(/^The buyer list/.test(x.message)?x.message:'That file could not be read. Choose the Excel file (.xlsx).')}finally{busy=false}});
   // The accounts team only opens and prints the packing lists.
   const lists=()=>{const w=now().S.orders.filter(x=>x.ctn&&x.ctn.c.length);T='pl';return strip()+(c()&&all().length?V.pl():`<div class="box"><h2>No packing list yet</h2><p>This style has no cartons yet.</p>${w.length?`<div class="fx">${w.map(x=>bt('ctgo',nm(x),'',`data-v="${esc(x.ocn)}"`)).join('')}</div>`:''}</div>`)};
-  return{page(){typed();if(now().only)return lists();if(!c())T='list';return strip()+(c()?`<div class="fx cts">${TABS.map(([k,l])=>bt('cttab',l,k===T?'p':'',`data-v="${k}" aria-pressed="${k===T}"`)).join('')}</div>`:'')+V[T]()},act}}
+  return{page(){typed();if(now().only)return lists();if(!c())T='list';return strip()+(c()?`<div class="fx cts">${TABS.map(([k,l])=>bt('cttab',l,k===T?'p':'',`data-v="${k}" aria-pressed="${k===T}"`)).join('')}</div>`:'')+V[T]()},act,print}}
