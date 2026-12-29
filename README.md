@@ -39,7 +39,7 @@ Reports → Salary works out each month from the monthly salary entered under Em
 Staff open `/checkin` on their phone and tap Check in / Check out; times go straight into the daily attendance.
 
 - **Admin registers first.** Add the employee with their phone number under Employees. Only then can they create a login at `/checkin` with that phone number, their registered name and a password they choose. "Reset password" there removes the login so they can set it again.
-- **GPS or QR** is chosen under Attendance → GPS & QR check-in: GPS, QR, either, or both together. Add each work location there and print its QR code.
+- **GPS or QR** is chosen under Attendance → GPS & QR check-in: GPS, QR, either, or both together (the default). Add each work location there and print its QR code.
 - Phones share GPS only on `https` sites. A fake-GPS app can defeat GPS and a photo of the QR code can defeat QR; "both together" is the strictest option.
 - Staff are not Supabase users, because every Supabase user can read all data, including salaries. For the same reason, turn off public sign-ups in Supabase (Authentication → Sign In / Providers).
 

@@ -5,7 +5,7 @@
 
 alter table public.employees add column if not exists phone text unique check (phone ~ '^[0-9]{10}$');
 
-alter table public.attendance_settings add column if not exists checkin_mode text not null default 'gps'
+alter table public.attendance_settings add column if not exists checkin_mode text not null default 'gps_and_qr'
   check (checkin_mode in ('gps', 'qr', 'gps_or_qr', 'gps_and_qr'));
 
 create table if not exists public.work_locations (
