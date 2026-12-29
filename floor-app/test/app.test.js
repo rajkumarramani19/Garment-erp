@@ -91,7 +91,7 @@ test('the PO and the sizes can come after the order: merchandising adds them onc
   const {may,oq,stage}=await import('../public/rules.js'),n=a=>[a,0,0,0,0,0,0],N=(ocn,more)=>put(own,'new','',{style:ocn,ocn,po:' ',g:'Baby boys',qty:10,q:n(0),...more}),G=[{name:'Top',each:1},{name:'Pant',each:2}];
   for(const [r] of RO)assert.equal(may(r,'late',{}),['own','own2','me'].includes(r),r);
   assert.match((await N('NP1',{})).error,/add up/);assert.match((await N('NP1',{later:true,q:n(4)})).error,/add up/);assert.equal((await N('NP1',{later:true,qty:0})).status,400);
-  assert.equal((await N('NP1',{later:true,parts:G})).status,200);let o=await get(own,'NP1');assert.equal(oq(o),10);assert.equal(oq(o.parts[1]),20);assert.equal(o.po,'');assert.equal(stage(o)[0],'Waiting for sizes');
+  assert.equal((await N('NP1',{later:true,parts:G})).status,200);let o=await get(own,'NP1');assert.equal(oq(o),10);assert.equal(oq(o.parts[1]),20);assert.equal(o.po,'');assert.equal(stage(o)[0],'Waiting for PO');
   for(const [t,p] of [['cut',{part:0,n:n(1)}],['xtr',{part:0,i:0,v:5}]])assert.match((await put(cu,t,'NP1',p)).error,/size breakup is not added/);
   // The fabric program works from the total.
   const x={nm:'',roll:20,n:0,F:[{t:'S/J'}],C:[{n:'RED',g:1,q:'',o:[''],R:[{p:'BODY',f:0,a:0,k:1,w:0,s:''}]}]},{fabSum}=await import('../public/rules.js');assert.equal((await put(own,'fab','NP1',{x})).status,200);o=await get(own,'NP1');assert.equal(fabSum(o,o.fab).req,20);assert.equal(o.fab.b,10);
