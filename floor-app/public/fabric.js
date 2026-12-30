@@ -58,7 +58,7 @@ ${S.C.map((c,i)=>`<table class="fbc"><thead><tr><td colspan="${COLS.length}"><b>
 <table class="fbc"><thead><tr><td colspan="5"><b>FABRIC TO ORDER</b></td></tr><tr>${SUMS.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${S.L.map(l=>`<tr><td>${esc(colour(p.C[l.c],l.c))}${garment(p.C[l.c])?', '+esc(garment(p.C[l.c])):''}</td><td>${esc(p.F[l.f].t)}</td><td>${k1(l.req)}</td><td><b>${k1(l.ord)}</b></td><td>${f(l.rolls)}</td></tr>`).join('')}<tr><td><b>TOTAL</b></td><td></td><td><b>${k1(S.req)}</b></td><td><b>${k1(S.ord)}</b></td><td><b>${f(S.rolls)}</b></td></tr></tbody></table><p>One roll is ${esc(String(p.roll))} kg. Part rolls are counted as full rolls.</p></div>`}
   // The letters are as big as one A4 page allows (7.5 to 10.5 points). A longer sheet takes two pages.
   const paper=()=>{const p=o().fab,S=fabSum(o(),p),L=S.C.reduce((n,c)=>n+c.R.length+2,0)+S.L.length+3+Math.max(4,p.F.length+1),pt=((162-4*(S.C.length+1))/L-2)/.477;
-    return`<div style="--pt:${(pt<7.5?9:Math.min(10.5,pt)).toFixed(1)}pt">${sheet()}</div>`};
+    return`<div class="fbw" style="--pt:${(pt<7.5?9:Math.min(10.5,pt)).toFixed(1)}pt">${sheet()}</div>`};
   // The browser's own print (Ctrl+P) on this page gives the same sheet, not the screen.
   addEventListener('beforeprint',()=>{if(now().on&&T==='sheet'&&o().fab&&!document.querySelector('#labels')){print(paper(),'landscape','8mm',true);const e=document.querySelector('#labels');addEventListener('afterprint',()=>setTimeout(()=>addEventListener('pointerdown',()=>e.remove(),{once:true,capture:true}),300),{once:true})}});
   const book=()=>{const p=o().fab,S=fabSum(o(),p),B=a=>a.map(b=>({b})),r2=n=>typeof n==='number'?Math.round(n*1000)/1000:n;
