@@ -21,6 +21,10 @@ export async function buyerList(buf){const x=await readXlsx(buf),key=s=>String(s
     const P=await x.sheet('PL Group 1'),col=k=>P.slice(2,8).map(r=>v(r||[],k).replace(/\s+/g,' ')).filter(Boolean).join('\n');if(P.length)Object.assign(i,{exporter:col(0),consignee:col(3),buyer:col(8),notify:col(11)})}
   for(const k in i)if(!i[k])delete i[k];return p}
 
+// Opens the print window. Phones and some browsers say "printed" while the window is still open and read the page after that,
+// so the sheet stays (it does not show on the screen) until the person touches the app again.
+export function printOut(e){if(e)addEventListener('afterprint',()=>{const off=()=>{e.remove();removeEventListener('pointerdown',off,true);removeEventListener('keydown',off,true)};
+  setTimeout(()=>{addEventListener('pointerdown',off,true);addEventListener('keydown',off,true)},300)},{once:true});window.print()}
 export function cartonPages({esc,bt,f,seg,st,nm,strip,toast,render,send},now){
   let T='list',D={},busy=false;
   const o=()=>now().o,c=()=>o().ctn,sel=()=>now().sel,ed=()=>now().can;
@@ -74,7 +78,7 @@ export function cartonPages({esc,bt,f,seg,st,nm,strip,toast,render,send},now){
   const facts=()=>{const C=c(),i=C.i,U=[...new Set(all().map(x=>x.d.join(' x ')))];return[['Style',i.style],['PO number',i.po],['Colour',i.color],['Brand',i.brand],['Size range',short(C.Z[0].s)+' to '+short(C.Z.at(-1).s)],...INSP.map(([a,l])=>[l,i[a]]),['Carton size',U.map(u=>u+' cm').join(', ')],['Total cartons',String(C.c.length)]].map(([a,b])=>[a,b||''])};
   // The owner wants only the location and how many cartons here, in one table with the details above; every box size used is in Carton size.
   const report=()=>{const R=byLoc(),t=[c().c.length];return`<div class="pls one"><h2>SUMMARY REPORT, FINAL INSPECTION</h2><table class="fct"><tbody>${facts().map(r=>`<tr><td>${r[0]}</td><td><b>${esc(r[1])||'–'}</b></td></tr>`).join('')}<tr><th>LOCATION</th><th>CARTONS</th></tr>${R.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}<tr><td><b>TOTAL</b></td>${t.map(n=>`<td><b>${n}</b></td>`).join('')}</tr></tbody></table></div>`};
-  function print(html,page,margin='8mm'){document.querySelector('#labels')?.remove();const e=document.createElement('div');e.id='labels';e.className='a4';e.innerHTML=`<style>@page{size:A4 ${page};margin:${margin}}</style>`+html;document.body.append(e);addEventListener('afterprint',()=>setTimeout(()=>e.remove(),1000),{once:true});window.print()}
+  function print(html,page,margin='8mm',quiet){document.querySelector('#labels')?.remove();const e=document.createElement('div');e.id='labels';e.className='a4';e.innerHTML=`<style>@page{size:A4 ${page};margin:${margin}}</style>`+html;document.body.append(e);if(!quiet)printOut(e)}
   const stickers=L=>{const R=L.filter(ready);if(!R.length)return toast('Type the carton ID and the weight first.');print(R.map(x=>`<section>${slip(x).repeat(COPIES)}</section>`).join(''),'portrait','0')};
   const curP=()=>{const P=packLists(c()).filter(p=>p.of);return P.find(p=>p.g===+sel().ctg)||P[0]};
   const book=()=>{const C=c(),B=a=>a.map(b=>({b}));return[...packLists(C).filter(p=>p.of).map(p=>({name:'Packing list '+p.g,wide:[9,22,14,13,10,10,13,14,10,10,11,18,20,12,10,14],rows:[B(['PACKING LIST']),...[['Exporter','exporter'],['Consignee','consignee'],['Buyer other than consignee','buyer'],['Notify party','notify']].map(([h,k])=>[{b:h},'',(C.i[k]||'').replace(/\n/g,', ')]),[{b:'Buyer order no'},'',C.i.po||''],[{b:'Final destination'},'',p.L.map(l=>C.L[l].n).join(' / ')],[],B(HP),...lines(p),[],...T4(p).map(r=>[{b:r[0]},'',r[1],r[2]]),...p.L.flatMap(l=>[[],B([C.L[l].n,...C.Z.map(z=>short(z.s)),'TOTAL']),...bySize(l)])]})),

@@ -56,6 +56,11 @@ ${o().fab&&!now().boss?`<div class="box"><h2>Send for approval</h2><label>Why is
     return`<div class="pls fbs"><h2>FABRIC PROGRAM</h2><div class="fbh"><table>${top(p).map(([a,b])=>`<tr><th>${a}</th><td><b>${esc(b||'–')}</b></td></tr>`).join('')}</table><table><tr>${HEAD.map(([,l])=>`<th>${l.toUpperCase()}</th>`).join('')}</tr>${p.F.map(F=>`<tr>${HEAD.map(([k])=>`<td>${esc(F[k]||'–')}</td>`).join('')}</tr>`).join('')}</table></div>
 ${S.C.map((c,i)=>`<table class="fbc"><thead><tr><td colspan="${COLS.length}"><b>${i+1}. ${esc(colour(p.C[i],i))}${garment(p.C[i])?', '+esc(garment(p.C[i])):''}</b></td></tr><tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${c.R.map(r=>`<tr>${lineOf(p,r,c.q).map((v,k)=>`<td>${show(v,k)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')}
 <table class="fbc"><thead><tr><td colspan="5"><b>FABRIC TO ORDER</b></td></tr><tr>${SUMS.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${S.L.map(l=>`<tr><td>${esc(colour(p.C[l.c],l.c))}${garment(p.C[l.c])?', '+esc(garment(p.C[l.c])):''}</td><td>${esc(p.F[l.f].t)}</td><td>${k1(l.req)}</td><td><b>${k1(l.ord)}</b></td><td>${f(l.rolls)}</td></tr>`).join('')}<tr><td><b>TOTAL</b></td><td></td><td><b>${k1(S.req)}</b></td><td><b>${k1(S.ord)}</b></td><td><b>${f(S.rolls)}</b></td></tr></tbody></table><p>One roll is ${esc(String(p.roll))} kg. Part rolls are counted as full rolls.</p></div>`}
+  // The letters are as big as one A4 page allows (7.5 to 10.5 points). A longer sheet takes two pages.
+  const paper=()=>{const p=o().fab,S=fabSum(o(),p),L=S.C.reduce((n,c)=>n+c.R.length+2,0)+S.L.length+3+Math.max(4,p.F.length+1),pt=((162-4*(S.C.length+1))/L-2)/.477;
+    return`<div style="--pt:${(pt<7.5?9:Math.min(10.5,pt)).toFixed(1)}pt">${sheet()}</div>`};
+  // The browser's own print (Ctrl+P) on this page gives the same sheet, not the screen.
+  addEventListener('beforeprint',()=>{if(now().on&&T==='sheet'&&o().fab&&!document.querySelector('#labels')){print(paper(),'landscape','8mm',true);const e=document.querySelector('#labels');addEventListener('afterprint',()=>setTimeout(()=>addEventListener('pointerdown',()=>e.remove(),{once:true,capture:true}),300),{once:true})}});
   const book=()=>{const p=o().fab,S=fabSum(o(),p),B=a=>a.map(b=>({b})),r2=n=>typeof n==='number'?Math.round(n*1000)/1000:n;
     return[{name:'Fabric program',wide:[24,16,14,10,14,14,12,11,14,12,12],rows:[B(['FABRIC PROGRAM']),...top(p).map(([a,b])=>[{b:a},b||'']),[],B(HEAD.map(h=>h[1].toUpperCase())),...p.F.map(F=>HEAD.map(([k])=>F[k])),...S.C.flatMap((c,i)=>[[],B([`${i+1}. ${colour(p.C[i],i)}${garment(p.C[i])?', '+garment(p.C[i]):''}`]),B(COLS),...c.R.map(r=>lineOf(p,r,c.q).map(r2))]),[],B(SUMS),...S.L.map(l=>[colour(p.C[l.c],l.c),p.F[l.f].t,r2(l.req),r2(l.ord),l.rolls]),B(['TOTAL','',r2(S.req),r2(S.ord),S.rolls])]}]};
   const changed=()=>{D.typed=true;gone='';render()},ask=(k,go)=>{if(gone!==k){gone=k;return render()}go();changed()};
@@ -73,7 +78,7 @@ ${S.C.map((c,i)=>`<table class="fbc"><thead><tr><td colspan="${COLS.length}"><b>
     fbyes(v){send('fyes',{m:+v},'The change is approved. The sheet is new now.',()=>{D={}})},
     fbno(v){send('fno',{m:+v,why:document.getElementById('fb-why')?.value.trim()||''},'The change is not approved. The sheet stays as it was.',()=>{D={}})},
     fbre(){D={};render()},
-    fbprint(){print(sheet(),'landscape')},
+    fbprint(){print(paper(),'landscape')},
     fbxl(){const a=document.createElement('a');a.href=URL.createObjectURL(writeXlsx(book()));a.download=`Fabric program ${o().style||o().ocn}.xlsx`.replace(/[\\/:*?"<>|]/g,'-');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}};
   document.addEventListener('input',e=>{const t=e.target,y=t.dataset&&t.dataset.fb;if(!y||!now().on||!ed())return;const K=y.split('.'),l=K.pop(),at=K.reduce((a,k)=>a[k],x());
     if(t.classList.contains('fbn'))t.value=t.value.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1').slice(0,8);

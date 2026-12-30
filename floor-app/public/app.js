@@ -2,7 +2,7 @@
 // the server (send) and what other people enter comes back (refresh).
 import {seesPrice,oq,irw,P4,bundleList,mends,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,A,ALL,B,C,EN,FIX,GC,GN,QS,RO,ST,TM,NM,ago,all,av,chd,cutT,dmg,exq,fam,fed,good,outT,sent,settings,full,ready,stage,sum,today,units,waiting} from './rules.js';
 import {planPages} from './plan.js';
-import {cartonPages} from './carton.js';
+import{cartonPages,printOut} from './carton.js';
 import {fabricPages} from './fabric.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),f=n=>(+n||0).toLocaleString('en-IN'),dm=s=>s.split('-').reverse().join('-');
 const dayo=(k,o)=>{const t=today();return k==='cut'?sum(o.cut.filter(c=>c.d===t).map(c=>sum(c.q))):k==='out'?sum(o.out.filter(x=>x.d===t).map(x=>sum(x.q))):((o.log||{})[t]||{})[k]||0},day=k=>sum(units(S.orders).map(o=>dayo(k,o)));
@@ -57,7 +57,7 @@ function bundles(o){const d=sel.day==null||sel.day>=o.cut.length?o.cut.length-1:
 function sticker(o,d,s){let qr='';try{const q=qrcode(0,'M');q.addData(`OCN ${o.ocn};PO ${o.po};Style ${o.style};${o.sizes[s.i]};${s.p} pcs;Bundle ${s.no}`);q.make();qr=q.createSvgTag({scalable:true})}catch(e){}
   return`<div class="stk"><b class="sn">Style ${esc(o.style)||'–'}</b><p>OCN ${esc(o.ocn)}, PO ${esc(o.po)}</p><b class="sz">${esc(o.sizes[s.i])}</b><div class="sb"><b>${s.p} pieces</b><span>Bundle ${s.no}</span><span>Cut on ${dm(o.cut[d].d)}</span>${tag(o.group)}</div><div class="qr">${qr||'Scan code goes here'}</div></div>`}
 function printStickers(o,d,R){$('#labels')?.remove();const e=document.createElement('div');e.id='labels';e.innerHTML='<style>@page{size:70mm 50mm;margin:0}</style>'+R.map(s=>sticker(o,d,s)).join('');document.body.append(e);
-  addEventListener('afterprint',()=>setTimeout(()=>e.remove(),1000),{once:true});window.print()}
+  printOut(e)}
 // ---------- the panels of a garment, counted bundle by bundle
 const pnl=(o,k)=>esc((o.pan||[])[k]||'panel '+(k+1)),short4=(o,s)=>s.map((n,k)=>n?`${pnl(o,k)}: ${f(n)}`:'').filter(Boolean).join(', '),takeOut=(o,g,full)=>g.map((x,k)=>x>full?`${f(x-full)} of ${pnl(o,k)}`:'').filter(Boolean).join(', ');
 const side=(n,s)=>n===1?[s]:n===2?[s+' left',s+' right']:Array.from({length:n},(_,k)=>s+' '+(k+1)),started=o=>!!(o.bc&&Object.keys(o.bc).length||sum(o.pOk)+sum(o.pD)+sum(o.pN));
