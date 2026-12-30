@@ -1,6 +1,6 @@
 import { Sidebar } from "@/components/sidebar";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export function OfficeShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="md:flex print:!block">
       <Sidebar />

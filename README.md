@@ -107,7 +107,7 @@ Until `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ALERT_TO_
 ## Project structure
 
 ```
-src/app/                  pages: (app)/ office, checkin/ staff, login/
+src/app/                  pages: attendance/, employees/, reports/ for the office, checkin/ for staff, login/
 src/components/           shared UI
 src/lib/attendance.ts     every present/absent/late/salary rule
 src/lib/checkin.ts        GPS, QR, phone and name checks (used by the server)
