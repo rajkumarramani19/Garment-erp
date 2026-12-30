@@ -2,7 +2,8 @@
 
 A web app for tracking orders, fabric/trims BOM, production stage progress,
 contractor payments, TNA (Time & Action) calendars, and turnover — built with
-Next.js (App Router) and Supabase.
+Next.js (App Router). The attendance app runs entirely on Cloudflare's free plan;
+the hidden factory pages were written for Supabase.
 
 ## Modules
 
@@ -44,53 +45,55 @@ Staff open `/checkin` on their phone and tap Check in / Check out; times go stra
 - **GPS or QR** is chosen under Attendance → GPS & QR check-in: GPS, QR, either, or both together (the default). Add each work location there and print its QR code. The allowed distance is 10 to 50 m (default 50); phone GPS is often off by 10-20 m, so very small limits refuse people who are really there.
 - Checking in and checking out each need their own QR scan. Staff who visit printing units also start and finish at the office; the admin can type a time in on the daily attendance page for exceptions.
 - Phones share GPS only on `https` sites. A fake-GPS app can defeat GPS and a photo of the QR code can defeat QR; "both together" is the strictest option.
-- Staff are not Supabase users, because every Supabase user can read all data, including salaries. For the same reason, turn off public sign-ups in Supabase (Authentication → Sign In / Providers).
+- Changing someone's phone number removes their login, so they set a password again.
 
 ## Tech stack
 
-- Next.js 14 (App Router, Server Actions)
-- Supabase (Postgres + Auth, email/password)
-- Tailwind CSS
-- Recharts
+- Next.js 15 as static files, Tailwind CSS
+- Cloudflare Workers (API in `worker/`) and D1 (SQLite database, schema in `migrations/`)
 
-## Local setup
+## Run it locally
 
-1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql`, `0003_staff_checkin.sql`, `0004_employee_shift_start.sql`, `0005_companies.sql` and `0006_staff_functions.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
-3. **Create your login user**: Supabase Dashboard → Authentication → Users → Add user (email + password). This app uses a single login for now; the `profiles.role` column exists so supervisor/accounts/admin roles can be layered on later without a schema rebuild.
-4. **Copy environment variables**:
-   ```bash
-   cp .env.example .env.local
-   ```
-   Fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Project Settings → API. WhatsApp and cron variables are optional to start.
-5. **Install and run**:
-   ```bash
-   npm install
-   npm run dev
-   ```
-   Visit `http://localhost:3000` and sign in.
+```bash
+npm install
+npm run dev      # builds, creates a local database and serves http://localhost:8787
+```
+
+`npm start` serves the last build again. Create the first office login as described below, with `--local` instead of `--remote`.
 
 ## Deploying to Cloudflare (free plan)
 
-The attendance app is built as plain files (`output: "export"`), served by Cloudflare Workers static assets. Requests for them are free and no server code runs, so the free plan's CPU limit does not apply. The browser talks to Supabase directly:
+```bash
+npm run build
+npm run deploy   # applies new migrations, then uploads
+```
 
-- Office pages use the signed-in user's Supabase session and row level security.
-- Staff pages can only call the functions in `supabase/migrations/0006_staff_functions.sql`, which check the password, session, GPS distance and QR code inside the database.
-- The service role key is not used. Keep it out of Cloudflare.
+- Pages are plain files, which are free to serve. Only `/api/*` runs code, about one request per screen or tap (the free plan has 100,000 a day).
+- The free plan allows about 10 ms of CPU per request. That is why reports are calculated in the browser and the slow part of password hashing runs on the phone (`src/lib/password.ts`).
+- D1 keeps 7 days of history on the free plan (Time Travel), so a mistake can be undone. For longer backups: `npx wrangler d1 export DB --remote --output backup.sql`. That file contains salaries; keep it private.
 
-Steps:
+### Office logins
 
-1. In Cloudflare, **Workers & Pages → Create → Import a repository** and pick this repo. The Worker name must be `staff-attendance` (as in `wrangler.jsonc`).
-2. Build command: `npm run build`. Deploy command: `npm run deploy`.
-3. Add the **build** variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Supabase Project Settings → API). Both are public by design. After changing them, build again.
+Every office login can see and change everything, salaries included. Add and remove them under Shift & holidays.
 
-**Turn off new sign-ups in Supabase** (Authentication): every signed-in office user can see and change everything, salaries included.
+The first one, and a forgotten password when nobody else can sign in, needs a one-time code entered at `/login/setup`. Make one like this; only its hash is stored:
 
-To try the build locally: `npm run build`, then `npm start`.
+```bash
+CODE=$(openssl rand -hex 8 | tr a-f A-F)
+HASH=$(printf %s "$CODE" | sha256sum | cut -d' ' -f1)
+npx wrangler d1 execute DB --remote --command "INSERT INTO setup_codes VALUES ('$HASH', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+2 days'))"
+echo "$CODE"
+```
+
+### Who can do what
+
+- `worker/index.ts` refuses every office call without an office session; staff calls take the person from their own session, never from the request.
+- Sessions are `HttpOnly` cookies that last 90 days; the database holds only their hashes.
+- GPS distance and the QR code are checked on the server. Exact staff coordinates are not stored.
 
 ## The hidden factory pages
 
-Orders, production, contractors, approvals, the dashboard and the daily TNA check are kept in the repo as `*.erp.tsx` / `*.erp.ts` (and `vercel.erp.json`), which Next.js ignores. They need a server, so bringing them back means renaming them, removing `output: "export"` and choosing a host that runs Next.js.
+Orders, production, contractors, approvals, the dashboard and the daily TNA check are kept in the repo as `*.erp.tsx` / `*.erp.ts` (and `vercel.erp.json`), which Next.js ignores. They need a server and a Supabase project (`supabase/migrations/0001_init.sql`, `.env.example`), so bringing them back means renaming them, removing `output: "export"` and choosing a host that runs Next.js.
 
 ## Adding WhatsApp alerts later
 
@@ -104,23 +107,12 @@ Until `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ALERT_TO_
 ## Project structure
 
 ```
-src/
-  app/
-    login/                 sign-in page + auth server actions
-    (app)/                 authenticated shell (sidebar layout)
-      dashboard/
-      orders/               list, new, [id] detail/edit, [id]/bom, [id]/tna
-      production/            stage entry list + new entry form
-      approvals/             pending stage-entry approval queue
-      contractors/            rate setup + all-time payable summary
-      contractors/payments/   weekly payable summary
-    api/cron/tna-check/     daily late-TNA WhatsApp check (Vercel Cron)
-  components/               shared UI (sidebar, status badges, forms, chart)
-  lib/
-    supabase/                browser / server / admin (service-role) clients
-    whatsapp/                self-contained WhatsApp Cloud API module
-    constants.ts              order statuses, stage list, TNA milestone list
-    format.ts                 currency/date formatting, BOM qty + TNA status helpers
-    database.types.ts         hand-written Supabase table/view types
-supabase/migrations/0001_init.sql   full schema, RLS policies, triggers, views
+src/app/                  pages: (app)/ office, checkin/ staff, login/
+src/components/           shared UI
+src/lib/attendance.ts     every present/absent/late/salary rule
+src/lib/checkin.ts        GPS, QR, phone and name checks (used by the server)
+src/lib/api.ts            typed calls to the server
+worker/                   the API: auth.ts, staff.ts, office.ts
+migrations/               D1 schema
+supabase/                 schema of the hidden factory pages
 ```

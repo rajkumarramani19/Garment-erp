@@ -3,11 +3,11 @@
 import { clientPage } from "@/components/client-page";
 import QRCode from "qrcode";
 import { PrintButton } from "@/components/print-button";
-import { createClient } from "@/lib/supabase/client";
+import { api } from "@/lib/api";
 
 export default clientPage(async (params) => {
-  const supabase = createClient();
-  const { data: location } = await supabase.from("work_locations").select("*").eq("id", params.id ?? "").maybeSingle();
+  const { locations } = await api("checkinSetup");
+  const location = locations.find((l) => l.id === params.id);
   if (!location) return <p>This location was removed. Go back and choose another.</p>;
 
   const svg = await QRCode.toString(`${window.location.origin}/checkin?qr=${location.qr_token}`, {

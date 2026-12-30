@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ApiError } from "@/lib/api";
 import { errorText, registerPage, setNotice } from "@/lib/page-store";
 
 export type PageParams = Record<string, string | undefined>;
@@ -24,6 +25,7 @@ function Loading() {
 
 function Loader({ render }: { render: Render }) {
   const router = useRouter();
+  const pathname = usePathname();
   const query = useSearchParams().toString();
   const [content, setContent] = useState<ReactNode>(null);
   const [error, setError] = useState("");
@@ -37,9 +39,13 @@ function Loader({ render }: { render: Render }) {
       setContent(next);
       setError("");
     } catch (e) {
-      if (turn === latest.current) setError(errorText(e));
+      if (turn !== latest.current) return;
+      if (e instanceof ApiError && e.status === 401) {
+        const here = pathname + (query && `?${query}`);
+        router.replace(`/login?redirectTo=${encodeURIComponent(here)}`);
+      } else setError(errorText(e));
     }
-  }, [render, query]);
+  }, [render, query, pathname, router]);
 
   useEffect(() => {
     setNotice("");

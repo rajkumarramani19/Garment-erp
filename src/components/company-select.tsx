@@ -1,4 +1,4 @@
-import type { Company } from "@/lib/database.types";
+import type { Company } from "@/lib/types";
 
 /** Report/attendance filter; empty means both companies. */
 export function CompanySelect({ companies, value }: { companies: Company[]; value: string }) {

@@ -2,25 +2,20 @@
 
 import { clientPage } from "@/components/client-page";
 import { Notice } from "@/components/notice";
-import { createClient } from "@/lib/supabase/client";
-import { getAttendanceSettings, getCompanies } from "@/lib/attendance-data";
+import { api, formFields } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { deleteHoliday, saveCompany, saveHoliday, saveSettings } from "../actions";
+import { saveOfficeLogin } from "@/lib/office-auth";
+import { saveHoliday, saveSettings } from "../actions";
 import { submit } from "@/lib/page-store";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default clientPage(async () => {
-  const supabase = createClient();
-  const [settings, companies, { data: holidays, error }] = await Promise.all([
-    getAttendanceSettings(),
-    getCompanies(),
-    supabase.from("holidays").select("*").order("holiday_date", { ascending: false }),
-  ]);
+  const { settings, companies, holidays, officeLogins, me } = await api("settings");
 
   const fields = [
     { name: "shift_name", label: "Shift name", type: "text", value: settings.shift_name },
-    { name: "shift_start", label: "Default start time", type: "time", value: settings.shift_start.slice(0, 5) },
+    { name: "shift_start", label: "Default start time", type: "time", value: settings.shift_start },
     { name: "grace_minutes", label: "Grace minutes", type: "number", value: settings.grace_minutes, min: 0, step: 1 },
     { name: "full_day_hours", label: "Hours for full day", type: "number", value: settings.full_day_hours, min: 0.25, step: 0.25 },
     { name: "half_day_hours", label: "Hours for half day", type: "number", value: settings.half_day_hours, min: 0.25, step: 0.25 },
@@ -74,7 +69,7 @@ export default clientPage(async () => {
         <h2 className="font-medium">Companies</h2>
         <p className="text-sm text-slate-600">The name and address print at the top of the monthly report.</p>
         {companies.map((c) => (
-          <form key={c.id} onSubmit={submit((data) => saveCompany(c.id, data))} className="card grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+          <form key={c.id} onSubmit={submit((data) => api("saveCompany", { ...formFields(data), id: c.id }))} className="card grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
             <input className="input" name="name" aria-label="Company name" defaultValue={c.name} required />
             <input className="input" name="address" aria-label="Address" placeholder="Address" defaultValue={c.address} />
             <button type="submit" className="btn-primary">
@@ -86,7 +81,6 @@ export default clientPage(async () => {
 
       <section className="space-y-3">
         <h2 className="font-medium">Holidays</h2>
-        {error && <p className="text-sm text-red-600">{error.message}</p>}
         <form onSubmit={submit(saveHoliday)} className="card grid grid-cols-2 gap-3 sm:grid-cols-4">
           <input className="input" name="holiday_date" type="date" aria-label="Holiday date" required />
           <input className="input" name="name" placeholder="Holiday name" required />
@@ -109,13 +103,13 @@ export default clientPage(async () => {
               </tr>
             </thead>
             <tbody>
-              {holidays?.map((h) => (
+              {holidays.map((h) => (
                 <tr key={h.holiday_date}>
                   <td>{formatDate(h.holiday_date)}</td>
                   <td>{h.name}</td>
                   <td>{h.paid ? "With payment" : "Without payment"}</td>
                   <td>
-                    <form onSubmit={submit(() => deleteHoliday(h.holiday_date))}>
+                    <form onSubmit={submit(() => api("deleteHoliday", { holiday_date: h.holiday_date }))}>
                       <button type="submit" className="btn-secondary">
                         Remove
                       </button>
@@ -123,7 +117,7 @@ export default clientPage(async () => {
                   </td>
                 </tr>
               ))}
-              {holidays?.length === 0 && (
+              {holidays.length === 0 && (
                 <tr>
                   <td colSpan={4} className="py-4 text-center text-slate-400">
                     No holidays added yet.
@@ -133,6 +127,38 @@ export default clientPage(async () => {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-medium">Office logins</h2>
+        <p className="text-sm text-slate-600">
+          Everyone listed here can see and change everything, salaries included. Saving an email again changes its
+          password.
+        </p>
+        <form onSubmit={submit(saveOfficeLogin)} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <input className="input" name="email" type="email" placeholder="Email" aria-label="Email" autoComplete="off" required />
+          <input className="input" name="password" type="password" placeholder="Password (8 or more)" aria-label="Password" autoComplete="new-password" minLength={8} required />
+          <input className="input" name="confirm" type="password" placeholder="Password again" aria-label="Password again" autoComplete="new-password" minLength={8} required />
+          <button type="submit" className="btn-primary">
+            Save login
+          </button>
+        </form>
+        <ul className="card divide-y divide-slate-200 py-1">
+          {officeLogins.map((email) => (
+            <li key={email} className="flex min-h-14 items-center justify-between gap-3">
+              <span className="min-w-0 break-all">{email}</span>
+              {email === me ? (
+                <span className="text-sm text-slate-500">You</span>
+              ) : (
+                <form onSubmit={submit(() => api("deleteOfficeLogin", { email }))}>
+                  <button type="submit" className="btn-secondary">
+                    Remove
+                  </button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

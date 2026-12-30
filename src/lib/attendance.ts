@@ -1,4 +1,4 @@
-import type { AttendanceRow, AttendanceSettings, Employee, Holiday } from "./database.types";
+import type { AttendanceRow, AttendanceSettings, Employee, Holiday } from "./types";
 
 /** X present, / half day, A absent, WH weekly off, HWP/HOP holiday with/without pay, - not employed */
 export type DayRemark = "X" | "/" | "A" | "WH" | "HWP" | "HOP" | "-" | "";

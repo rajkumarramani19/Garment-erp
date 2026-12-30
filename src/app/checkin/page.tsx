@@ -53,7 +53,7 @@ export default clientPage(async ({ qr = "" }) => {
 
   const hour = Number(day.time.slice(0, 2));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const dateLabel = new Date(`${day.work_date}T00:00:00Z`).toLocaleDateString("en-IN", {
+  const dateLabel = new Date(`${day.workDate}T00:00:00Z`).toLocaleDateString("en-IN", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -74,7 +74,7 @@ export default clientPage(async ({ qr = "" }) => {
         ))}
       </dl>
 
-      <PunchButton kind={day.login ? "out" : "in"} again={!!day.logout} mode={day.checkin_mode} qrToken={qr || null} />
+      <PunchButton kind={day.login ? "out" : "in"} again={!!day.logout} mode={day.checkinMode} qrToken={qr || null} />
 
       <form onSubmit={submit(staffSignOut)} className="text-center">
         <button type="submit" className="min-h-11 px-4 text-slate-600 hover:underline">

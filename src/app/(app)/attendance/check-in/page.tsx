@@ -4,18 +4,13 @@ import { clientPage } from "@/components/client-page";
 import { Notice } from "@/components/notice";
 import Link from "next/link";
 import { LocationFields } from "@/components/location-fields";
-import { createClient } from "@/lib/supabase/client";
-import { getAttendanceSettings } from "@/lib/attendance-data";
+import { api, formFields } from "@/lib/api";
 import { CHECKIN_MODES } from "@/lib/checkin";
-import { addLocation, deleteLocation, saveCheckinMode } from "./actions";
+import { addLocation } from "./actions";
 import { submit } from "@/lib/page-store";
 
 export default clientPage(async () => {
-  const supabase = createClient();
-  const [settings, { data: locations, error }] = await Promise.all([
-    getAttendanceSettings(),
-    supabase.from("work_locations").select("*").order("name"),
-  ]);
+  const { settings, locations } = await api("checkinSetup");
 
   return (
     <div className="space-y-8">
@@ -31,7 +26,7 @@ export default clientPage(async () => {
       </div>
       <Notice />
 
-      <form key={settings.checkin_mode} onSubmit={submit(saveCheckinMode)} className="card flex flex-wrap items-end gap-3">
+      <form key={settings.checkin_mode} onSubmit={submit((data) => api("saveCheckinMode", formFields(data)))} className="card flex flex-wrap items-end gap-3">
         <div>
           <label className="label" htmlFor="checkin_mode">
             How staff check in
@@ -51,8 +46,7 @@ export default clientPage(async () => {
 
       <section className="space-y-3">
         <h2 className="font-medium">Work locations</h2>
-        {error && <p className="text-sm text-red-600">{error.message}</p>}
-        <form key={locations?.length} onSubmit={submit(addLocation)} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
+        <form key={locations.length} onSubmit={submit(addLocation)} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div>
             <label className="label" htmlFor="name">
               Name
@@ -85,7 +79,7 @@ export default clientPage(async () => {
               </tr>
             </thead>
             <tbody>
-              {locations?.map((l) => (
+              {locations.map((l) => (
                 <tr key={l.id}>
                   <td>{l.name}</td>
                   <td>
@@ -98,7 +92,7 @@ export default clientPage(async () => {
                     </Link>
                   </td>
                   <td>
-                    <form onSubmit={submit(() => deleteLocation(l.id))}>
+                    <form onSubmit={submit(() => api("deleteLocation", { id: l.id }))}>
                       <button type="submit" className="btn-secondary">
                         Remove
                       </button>
@@ -106,7 +100,7 @@ export default clientPage(async () => {
                   </td>
                 </tr>
               ))}
-              {locations?.length === 0 && (
+              {locations.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-4 text-center text-slate-400">
                     Add your factory here. Staff can&apos;t check in until you do.

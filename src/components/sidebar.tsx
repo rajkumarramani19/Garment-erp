@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import clsx from "clsx";
+import { api } from "@/lib/api";
 import { APP_COMPANIES, APP_NAME } from "@/lib/constants";
-import { signOut } from "@/lib/office-auth";
+import { errorText } from "@/lib/page-store";
 
 // The factory pages (orders, production, contractors...) still exist but are not part of this app's menu.
 const NAV_ITEMS = [
@@ -27,7 +28,17 @@ function activeHref(pathname: string) {
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false); // phones only; the menu is always visible from md up
+
+  async function signOut() {
+    try {
+      await api("officeSignOut");
+      router.replace("/login");
+    } catch (e) {
+      window.alert(errorText(e));
+    }
+  }
 
   const current = activeHref(pathname);
 

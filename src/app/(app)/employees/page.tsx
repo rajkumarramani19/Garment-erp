@@ -3,34 +3,26 @@
 import { clientPage } from "@/components/client-page";
 import { Notice } from "@/components/notice";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
-import { getAttendanceSettings, getCompanies } from "@/lib/attendance-data";
+import { api } from "@/lib/api";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { resetStaffLogin, saveEmployee } from "./actions";
+import { saveEmployee } from "./actions";
 import { submit } from "@/lib/page-store";
 
 export default clientPage(async (params) => {
-  const supabase = createClient();
-  const [{ data: employees, error }, settings, companies, logins] = await Promise.all([
-    supabase.from("employees").select("*").order("code"),
-    getAttendanceSettings(),
-    getCompanies(),
-    supabase.rpc("staff_login_ids"),
-  ]);
+  const { employees, settings, companies, logins } = await api("employees");
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
-  const defaultStart = settings.shift_start.slice(0, 5);
-  if (logins.error) throw new Error(logins.error.message);
-  const hasLogin = new Set(logins.data);
-  const editing = employees?.find((e) => e.id === params.edit);
+  const defaultStart = settings.shift_start;
+  const hasLogin = new Set(logins);
+  const editing = employees.find((e) => e.id === params.edit);
 
   const fields = [
     { name: "code", label: "Employee code", type: "text", value: editing?.code, required: true },
     { name: "name", label: "Name", type: "text", value: editing?.name, required: true },
-    { name: "phone", label: "Phone (for check-in login)", type: "tel", value: editing?.phone ?? "" },
+    { name: "phone", label: "Phone (changing it resets their password)", type: "tel", value: editing?.phone ?? "" },
     { name: "department", label: "Department", type: "text", value: editing?.department, required: true },
     { name: "designation", label: "Designation", type: "text", value: editing?.designation, required: true },
     { name: "monthly_salary", label: "Monthly salary", type: "number", value: editing?.monthly_salary, required: true },
-    { name: "shift_start", label: `Start time (empty = ${defaultStart})`, type: "time", value: editing?.shift_start?.slice(0, 5) ?? "" },
+    { name: "shift_start", label: `Start time (empty = ${defaultStart})`, type: "time", value: editing?.shift_start ?? "" },
     { name: "joined_on", label: "Joined on (optional)", type: "date", value: editing?.joined_on ?? "" },
     { name: "left_on", label: "Last working day (if left)", type: "date", value: editing?.left_on ?? "" },
   ];
@@ -39,7 +31,6 @@ export default clientPage(async (params) => {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Employees</h1>
       <Notice />
-      {error && <p className="text-sm text-red-600">{error.message}</p>}
 
       <form key={editing?.id ?? "new"} onSubmit={submit(saveEmployee)} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
         <input type="hidden" name="id" value={editing?.id ?? ""} />
@@ -111,7 +102,7 @@ export default clientPage(async (params) => {
             </tr>
           </thead>
           <tbody>
-            {employees?.map((e) => (
+            {employees.map((e) => (
               <tr key={e.id}>
                 <td>{e.code}</td>
                 <td>{e.name}</td>
@@ -119,7 +110,7 @@ export default clientPage(async (params) => {
                 <td>{e.phone ?? "-"}</td>
                 <td>
                   {hasLogin.has(e.id) ? (
-                    <form onSubmit={submit(() => resetStaffLogin(e.id))}>
+                    <form onSubmit={submit(() => api("resetStaffLogin", { id: e.id }))}>
                       <button type="submit" className="text-brand-600 hover:underline">
                         Reset password
                       </button>
@@ -132,7 +123,7 @@ export default clientPage(async (params) => {
                 </td>
                 <td>{e.department}</td>
                 <td>{e.designation}</td>
-                <td>{e.shift_start?.slice(0, 5) ?? defaultStart}</td>
+                <td>{e.shift_start ?? defaultStart}</td>
                 <td>{formatCurrency(e.monthly_salary)}</td>
                 <td>{formatDate(e.left_on)}</td>
                 <td>
@@ -142,7 +133,7 @@ export default clientPage(async (params) => {
                 </td>
               </tr>
             ))}
-            {employees?.length === 0 && (
+            {employees.length === 0 && (
               <tr>
                 <td colSpan={11} className="py-4 text-center text-slate-400">
                   No employees yet.

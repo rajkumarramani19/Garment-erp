@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import type { GpsReading } from "@/lib/checkin";
-import type { CheckinMode } from "@/lib/database.types";
+import type { CheckinMode } from "@/lib/types";
 import { reloadPage } from "@/lib/page-store";
 import { punch } from "@/lib/staff";
 
