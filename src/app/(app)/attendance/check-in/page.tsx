@@ -1,12 +1,17 @@
+"use client";
+
+import { clientPage } from "@/components/client-page";
+import { Notice } from "@/components/notice";
 import Link from "next/link";
 import { LocationFields } from "@/components/location-fields";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { getAttendanceSettings } from "@/lib/attendance-data";
 import { CHECKIN_MODES } from "@/lib/checkin";
 import { addLocation, deleteLocation, saveCheckinMode } from "./actions";
+import { submit } from "@/lib/page-store";
 
-export default async function CheckinSetupPage() {
-  const supabase = await createClient();
+export default clientPage(async () => {
+  const supabase = createClient();
   const [settings, { data: locations, error }] = await Promise.all([
     getAttendanceSettings(),
     supabase.from("work_locations").select("*").order("name"),
@@ -24,8 +29,9 @@ export default async function CheckinSetupPage() {
           on their phones.
         </p>
       </div>
+      <Notice />
 
-      <form key={settings.checkin_mode} action={saveCheckinMode} className="card flex flex-wrap items-end gap-3">
+      <form key={settings.checkin_mode} onSubmit={submit(saveCheckinMode)} className="card flex flex-wrap items-end gap-3">
         <div>
           <label className="label" htmlFor="checkin_mode">
             How staff check in
@@ -46,7 +52,7 @@ export default async function CheckinSetupPage() {
       <section className="space-y-3">
         <h2 className="font-medium">Work locations</h2>
         {error && <p className="text-sm text-red-600">{error.message}</p>}
-        <form key={locations?.length} action={addLocation} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
+        <form key={locations?.length} onSubmit={submit(addLocation)} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div>
             <label className="label" htmlFor="name">
               Name
@@ -92,7 +98,7 @@ export default async function CheckinSetupPage() {
                     </Link>
                   </td>
                   <td>
-                    <form action={deleteLocation.bind(null, l.id)}>
+                    <form onSubmit={submit(() => deleteLocation(l.id))}>
                       <button type="submit" className="btn-secondary">
                         Remove
                       </button>
@@ -113,4 +119,4 @@ export default async function CheckinSetupPage() {
       </section>
     </div>
   );
-}
+});

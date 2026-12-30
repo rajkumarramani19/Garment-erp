@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { APP_COMPANIES, APP_NAME } from "@/lib/constants";
-import { signOut } from "@/app/login/actions";
+import { signOut } from "@/lib/office-auth";
 
 // The factory pages (orders, production, contractors...) still exist but are not part of this app's menu.
 const NAV_ITEMS = [
@@ -74,11 +74,11 @@ export function Sidebar() {
           ))}
         </nav>
 
-        <form action={signOut} className="p-3">
-          <button type="submit" className="btn w-full bg-white/15 text-white hover:bg-white/25">
+        <div className="p-3">
+          <button type="button" onClick={() => void signOut()} className="btn w-full bg-white/15 text-white hover:bg-white/25">
             Sign out
           </button>
-        </form>
+        </div>
       </div>
     </aside>
   );

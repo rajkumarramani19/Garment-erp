@@ -1,12 +1,17 @@
-import { createClient } from "@/lib/supabase/server";
+"use client";
+
+import { clientPage } from "@/components/client-page";
+import { Notice } from "@/components/notice";
+import { createClient } from "@/lib/supabase/client";
 import { getAttendanceSettings, getCompanies } from "@/lib/attendance-data";
 import { formatDate } from "@/lib/format";
 import { deleteHoliday, saveCompany, saveHoliday, saveSettings } from "../actions";
+import { submit } from "@/lib/page-store";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export default async function AttendanceSettingsPage() {
-  const supabase = await createClient();
+export default clientPage(async () => {
+  const supabase = createClient();
   const [settings, companies, { data: holidays, error }] = await Promise.all([
     getAttendanceSettings(),
     getCompanies(),
@@ -26,8 +31,9 @@ export default async function AttendanceSettingsPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold">Shift & holidays</h1>
+      <Notice />
 
-      <form action={saveSettings} className="card grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <form key={JSON.stringify(settings)} onSubmit={submit(saveSettings)} className="card grid grid-cols-1 gap-3 sm:grid-cols-3">
         {fields.map((f) => (
           <div key={f.name}>
             <label className="label" htmlFor={f.name}>
@@ -68,7 +74,7 @@ export default async function AttendanceSettingsPage() {
         <h2 className="font-medium">Companies</h2>
         <p className="text-sm text-slate-600">The name and address print at the top of the monthly report.</p>
         {companies.map((c) => (
-          <form key={c.id} action={saveCompany.bind(null, c.id)} className="card grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+          <form key={c.id} onSubmit={submit((data) => saveCompany(c.id, data))} className="card grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
             <input className="input" name="name" aria-label="Company name" defaultValue={c.name} required />
             <input className="input" name="address" aria-label="Address" placeholder="Address" defaultValue={c.address} />
             <button type="submit" className="btn-primary">
@@ -81,7 +87,7 @@ export default async function AttendanceSettingsPage() {
       <section className="space-y-3">
         <h2 className="font-medium">Holidays</h2>
         {error && <p className="text-sm text-red-600">{error.message}</p>}
-        <form action={saveHoliday} className="card grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <form onSubmit={submit(saveHoliday)} className="card grid grid-cols-2 gap-3 sm:grid-cols-4">
           <input className="input" name="holiday_date" type="date" aria-label="Holiday date" required />
           <input className="input" name="name" placeholder="Holiday name" required />
           <select className="input" name="paid" aria-label="Payment">
@@ -109,7 +115,7 @@ export default async function AttendanceSettingsPage() {
                   <td>{h.name}</td>
                   <td>{h.paid ? "With payment" : "Without payment"}</td>
                   <td>
-                    <form action={deleteHoliday.bind(null, h.holiday_date)}>
+                    <form onSubmit={submit(() => deleteHoliday(h.holiday_date))}>
                       <button type="submit" className="btn-secondary">
                         Remove
                       </button>
@@ -130,4 +136,4 @@ export default async function AttendanceSettingsPage() {
       </section>
     </div>
   );
-}
+});

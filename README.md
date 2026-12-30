@@ -56,7 +56,7 @@ Staff open `/checkin` on their phone and tap Check in / Check out; times go stra
 ## Local setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql`, `0003_staff_checkin.sql`, `0004_employee_shift_start.sql` and `0005_companies.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
+2. **Run the schema migration**: open the SQL editor in your Supabase project and run the contents of `supabase/migrations/0001_init.sql`, then `0002_attendance.sql`, `0003_staff_checkin.sql`, `0004_employee_shift_start.sql`, `0005_companies.sql` and `0006_staff_functions.sql` from the same folder. This creates all tables, views, RLS policies, and triggers (including auto-seeding the 8 TNA milestones whenever an order is created).
 3. **Create your login user**: Supabase Dashboard → Authentication → Users → Add user (email + password). This app uses a single login for now; the `profiles.role` column exists so supervisor/accounts/admin roles can be layered on later without a schema rebuild.
 4. **Copy environment variables**:
    ```bash
@@ -70,35 +70,27 @@ Staff open `/checkin` on their phone and tap Check in / Check out; times go stra
    ```
    Visit `http://localhost:3000` and sign in.
 
-## Deploying to Cloudflare Workers
+## Deploying to Cloudflare (free plan)
 
-The app runs on Cloudflare through `@opennextjs/cloudflare` (`wrangler.jsonc`, `open-next.config.ts`). Use the **Workers Paid** plan: the free plan allows about 10 ms of CPU per request and checking a staff password takes about 35 ms.
+The attendance app is built as plain files (`output: "export"`), served by Cloudflare Workers static assets. Requests for them are free and no server code runs, so the free plan's CPU limit does not apply. The browser talks to Supabase directly:
 
-1. In Cloudflare, **Workers & Pages → Create → Import a repository** and pick this repo. The Worker name must be `staff-attendance`.
-2. Build command: `npm run cf:build`. Deploy command: `npm run cf:deploy`.
-3. Under the **build** variables add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (they are compiled into the app).
-4. After the first deploy, under the Worker's **Settings → Variables and Secrets**, add `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` (any random string) as **secrets**.
+- Office pages use the signed-in user's Supabase session and row level security.
+- Staff pages can only call the functions in `supabase/migrations/0006_staff_functions.sql`, which check the password, session, GPS distance and QR code inside the database.
+- The service role key is not used. Keep it out of Cloudflare.
 
-The daily TNA check in `vercel.json` does not run on Cloudflare; the attendance app does not use it.
+Steps:
 
-## Deploying to Vercel
+1. In Cloudflare, **Workers & Pages → Create → Import a repository** and pick this repo. The Worker name must be `staff-attendance` (as in `wrangler.jsonc`).
+2. Build command: `npm run build`. Deploy command: `npm run deploy`.
+3. Add the **build** variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Supabase Project Settings → API). Both are public by design. After changing them, build again.
 
-1. Push this repo to GitHub (already done if you're reading this from the repo).
-2. In Vercel, **Import Project** from the GitHub repo. No build configuration is needed — it's a standard Next.js app.
-3. Add environment variables under **Project Settings → Environment Variables**:
+**Turn off new sign-ups in Supabase** (Authentication): every signed-in office user can see and change everything, salaries included.
 
-   | Variable | Required | Notes |
-   |---|---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase Project Settings → API |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase Project Settings → API |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase Project Settings → API. Server-only, used by the daily TNA late-check cron job and staff check-in. |
-   | `WHATSAPP_ACCESS_TOKEN` | Optional | From your WhatsApp Business Cloud API app. Leave unset to skip WhatsApp sends (they're logged as "skipped" instead of failing). |
-   | `WHATSAPP_PHONE_NUMBER_ID` | Optional | WhatsApp Cloud API phone number ID. |
-   | `WHATSAPP_ALERT_TO_NUMBER` | Optional | The number (with country code, no `+`) that should receive alerts — i.e. your own number. |
-   | `CRON_SECRET` | Recommended | Any random string. Vercel Cron sends this automatically as a bearer token to authorize `/api/cron/tna-check`; without it the endpoint is unauthenticated. |
+To try the build locally: `npm run build`, then `npm start`.
 
-4. Redeploy after adding/changing environment variables (Vercel only picks them up on a new build).
-5. The daily TNA late-check runs automatically via `vercel.json` (`/api/cron/tna-check`, 03:00 UTC). Vercel Cron requires a paid plan for schedules more frequent than once/day — the default here is once/day, which works on the Hobby plan too.
+## The hidden factory pages
+
+Orders, production, contractors, approvals, the dashboard and the daily TNA check are kept in the repo as `*.erp.tsx` / `*.erp.ts` (and `vercel.erp.json`), which Next.js ignores. They need a server, so bringing them back means renaming them, removing `output: "export"` and choosing a host that runs Next.js.
 
 ## Adding WhatsApp alerts later
 

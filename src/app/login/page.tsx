@@ -1,12 +1,12 @@
-import { APP_COMPANIES, APP_NAME } from "@/lib/constants";
-import { signIn } from "./actions";
+"use client";
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string; redirectTo?: string }>;
-}) {
-  const params = await searchParams;
+import { clientPage } from "@/components/client-page";
+import { Notice } from "@/components/notice";
+import { APP_COMPANIES, APP_NAME } from "@/lib/constants";
+import { signIn } from "@/lib/office-auth";
+import { submit } from "@/lib/page-store";
+
+export default clientPage(async (params) => {
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-brand-800 px-4">
@@ -16,12 +16,10 @@ export default async function LoginPage({
           <p className="mt-1 text-brand-100">{APP_COMPANIES}</p>
         </div>
 
-        <form action={signIn} className="card space-y-4 border-0 p-6">
+        <form onSubmit={submit(signIn)} className="card space-y-4 border-0 p-6">
           <input type="hidden" name="redirectTo" value={params.redirectTo ?? "/attendance"} />
 
-          {params.error && (
-            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{params.error}</p>
-          )}
+          <Notice />
 
           <div>
             <label className="label" htmlFor="email">
@@ -44,4 +42,4 @@ export default async function LoginPage({
       </div>
     </div>
   );
-}
+});

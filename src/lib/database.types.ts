@@ -391,7 +391,26 @@ export interface Database {
         Relationships: [];
       };
     };
-    Functions: Record<string, never>;
+    Functions: {
+      staff_sign_in: { Args: { p_phone: string; p_password: string }; Returns: StaffSignInResult };
+      staff_set_password: { Args: { p_phone: string; p_name: string; p_password: string }; Returns: StaffSignInResult };
+      staff_sign_out: { Args: { p_token: string }; Returns: undefined };
+      staff_today: { Args: { p_token: string }; Returns: StaffToday | null };
+      staff_punch: {
+        Args: {
+          p_token: string;
+          p_kind: "in" | "out";
+          p_latitude: number | null;
+          p_longitude: number | null;
+          p_accuracy: number | null;
+          p_qr: string | null;
+        };
+        Returns: { ok: boolean; message: string };
+      };
+      staff_month: { Args: { p_token: string; p_month: string }; Returns: StaffMonth | null };
+      staff_login_ids: { Args: Record<string, never>; Returns: string[] };
+      reset_staff_login: { Args: { p_employee: string }; Returns: undefined };
+    };
   };
 }
 
@@ -411,3 +430,21 @@ export type Holiday = Database["public"]["Tables"]["holidays"]["Row"];
 export type AttendanceSettings = Database["public"]["Tables"]["attendance_settings"]["Row"];
 export type WorkLocation = Database["public"]["Tables"]["work_locations"]["Row"];
 export type Company = Database["public"]["Tables"]["companies"]["Row"];
+
+export type StaffSignInResult = { token?: string; error?: string };
+
+export type StaffToday = {
+  name: string;
+  work_date: string;
+  time: string;
+  login: string | null;
+  logout: string | null;
+  checkin_mode: CheckinMode;
+};
+
+export type StaffMonth = {
+  employee: Pick<Employee, "name" | "monthly_salary" | "shift_start" | "joined_on" | "left_on">;
+  settings: AttendanceSettings;
+  holidays: Holiday[];
+  punches: Pick<AttendanceRow, "work_date" | "login_time" | "logout_time">[];
+};

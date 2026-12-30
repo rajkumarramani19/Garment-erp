@@ -1,15 +1,13 @@
+"use client";
+
+import { clientPage } from "@/components/client-page";
 import Link from "next/link";
 import { CompanySelect } from "@/components/company-select";
 import { PrintButton } from "@/components/print-button";
 import { formatMinutes, formatReportDate, isValidMonth, todayInIndia } from "@/lib/attendance";
 import { getMonthReport } from "@/lib/attendance-data";
 
-export default async function MonthlyAttendancePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ month?: string; employee?: string; company?: string }>;
-}) {
-  const params = await searchParams;
+export default clientPage(async (params) => {
   const month = isValidMonth(params.month) ? params.month : todayInIndia().slice(0, 7);
   const { from, to, rows, companies, company } = await getMonthReport(month, params.company);
   const selected = rows.some((r) => r.employee.id === params.employee) ? params.employee : "";
@@ -126,4 +124,4 @@ export default async function MonthlyAttendancePage({
       ))}
     </div>
   );
-}
+});

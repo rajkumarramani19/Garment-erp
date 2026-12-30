@@ -1,31 +1,26 @@
+"use client";
+
+import { clientPage } from "@/components/client-page";
+import { Notice } from "@/components/notice";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { getAttendanceSettings, getCompanies } from "@/lib/attendance-data";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { resetStaffLogin, saveEmployee } from "./actions";
+import { submit } from "@/lib/page-store";
 
-export default async function EmployeesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ edit?: string; error?: string }>;
-}) {
-  const params = await searchParams;
-  const supabase = await createClient();
-  const [{ data: employees, error }, settings, companies] = await Promise.all([
+export default clientPage(async (params) => {
+  const supabase = createClient();
+  const [{ data: employees, error }, settings, companies, logins] = await Promise.all([
     supabase.from("employees").select("*").order("code"),
     getAttendanceSettings(),
     getCompanies(),
+    supabase.rpc("staff_login_ids"),
   ]);
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
   const defaultStart = settings.shift_start.slice(0, 5);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: logins } = user
-    ? await createAdminClient().from("staff_logins").select("employee_id")
-    : { data: null };
-  const hasLogin = new Set(logins?.map((l) => l.employee_id));
+  if (logins.error) throw new Error(logins.error.message);
+  const hasLogin = new Set(logins.data);
   const editing = employees?.find((e) => e.id === params.edit);
 
   const fields = [
@@ -43,9 +38,10 @@ export default async function EmployeesPage({
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Employees</h1>
-      {(params.error || error) && <p className="text-sm text-red-600">{params.error ?? error?.message}</p>}
+      <Notice />
+      {error && <p className="text-sm text-red-600">{error.message}</p>}
 
-      <form key={editing?.id ?? "new"} action={saveEmployee} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <form key={editing?.id ?? "new"} onSubmit={submit(saveEmployee)} className="card grid grid-cols-1 gap-3 sm:grid-cols-4">
         <input type="hidden" name="id" value={editing?.id ?? ""} />
         <div>
           <label className="label" htmlFor="company_id">
@@ -123,7 +119,7 @@ export default async function EmployeesPage({
                 <td>{e.phone ?? "-"}</td>
                 <td>
                   {hasLogin.has(e.id) ? (
-                    <form action={resetStaffLogin.bind(null, e.id)}>
+                    <form onSubmit={submit(() => resetStaffLogin(e.id))}>
                       <button type="submit" className="text-brand-600 hover:underline">
                         Reset password
                       </button>
@@ -158,4 +154,4 @@ export default async function EmployeesPage({
       </div>
     </div>
   );
-}
+});

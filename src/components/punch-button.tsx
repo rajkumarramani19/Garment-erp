@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { punch } from "@/app/checkin/actions";
 import type { GpsReading } from "@/lib/checkin";
 import type { CheckinMode } from "@/lib/database.types";
+import { reloadPage } from "@/lib/page-store";
+import { punch } from "@/lib/staff";
 
 function readGps(): Promise<GpsReading> {
   return new Promise((resolve, reject) => {
@@ -52,6 +53,7 @@ export function PunchButton({
       setResult(outcome);
       // One scan, one punch: forget the code so checking out needs a new scan.
       if (outcome.ok && qrToken) router.replace("/checkin", { scroll: false });
+      else if (outcome.ok) await reloadPage();
     } catch (e) {
       const fromGps = needsGps && e instanceof Error && /location|GPS/.test(e.message);
       setResult({ ok: false, message: fromGps ? e.message : "Something went wrong. Check your internet and try again." });

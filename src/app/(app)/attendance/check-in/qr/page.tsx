@@ -1,20 +1,16 @@
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+"use client";
+
+import { clientPage } from "@/components/client-page";
 import QRCode from "qrcode";
 import { PrintButton } from "@/components/print-button";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 
-export default async function LocationQrPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
-  const { id } = await searchParams;
-  if (!id) notFound();
-  const supabase = await createClient();
-  const { data: location } = await supabase.from("work_locations").select("*").eq("id", id).maybeSingle();
-  if (!location) notFound();
+export default clientPage(async (params) => {
+  const supabase = createClient();
+  const { data: location } = await supabase.from("work_locations").select("*").eq("id", params.id ?? "").maybeSingle();
+  if (!location) return <p>This location was removed. Go back and choose another.</p>;
 
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-  const protocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0] ?? "http";
-  const svg = await QRCode.toString(`${protocol}://${host}/checkin?qr=${location.qr_token}`, {
+  const svg = await QRCode.toString(`${window.location.origin}/checkin?qr=${location.qr_token}`, {
     type: "svg",
     margin: 2,
   });
@@ -29,4 +25,4 @@ export default async function LocationQrPage({ searchParams }: { searchParams: P
       <p className="text-xl">Scan with your phone camera to check in or check out</p>
     </div>
   );
-}
+});

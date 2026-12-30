@@ -1,10 +1,12 @@
-import { redirect } from "next/navigation";
+"use client";
+
 import clsx from "clsx";
+import { clientPage } from "@/components/client-page";
+import { Redirect } from "@/components/redirect";
 import { StaffShell } from "@/components/staff-shell";
-import { calculateSalary, formatReportDate, isValidMonth, todayInIndia } from "@/lib/attendance";
-import { getStaffMonth } from "@/lib/attendance-data";
+import { calculateSalary, formatReportDate, isEmployedInMonth, isValidMonth, todayInIndia } from "@/lib/attendance";
 import { formatCurrency } from "@/lib/format";
-import { getStaff } from "@/lib/staff-auth";
+import { getStaffMonth } from "@/lib/staff";
 
 const DAY_TONE: Record<string, string> = {
   X: "bg-emerald-50 text-emerald-900",
@@ -12,27 +14,24 @@ const DAY_TONE: Record<string, string> = {
   A: "bg-thread-50 text-thread-700",
 };
 
-export default async function MySalaryPage({ searchParams }: { searchParams: Promise<{ month?: string; qr?: string }> }) {
-  const staff = await getStaff();
-  if (!staff) redirect("/checkin");
-
-  const params = await searchParams;
+export default clientPage(async (params) => {
   const current = todayInIndia().slice(0, 7);
   const month = isValidMonth(params.month) && params.month <= current ? params.month : current;
-  // Always the signed-in person's own id: nothing in the URL can choose another employee.
-  const { settings, row } = await getStaffMonth(month, staff.id);
+  const own = await getStaffMonth(month);
+  if (!own) return <Redirect to="/checkin" />;
 
-  const pay = row && calculateSalary(row.employee.monthly_salary, row.summary, settings);
-  const lines = row &&
-    pay && [
-      ["Monthly salary", formatCurrency(row.employee.monthly_salary)],
-      [`Absent, ${row.summary.absent} days`, `- ${formatCurrency(pay.absentAmount)}`],
-      [`Late, ${row.summary.lateMinutes} minutes`, `- ${formatCurrency(pay.lateAmount)}`],
-    ];
+  const { employee, settings, summary } = own;
+  const employed = isEmployedInMonth(employee, month);
+  const pay = calculateSalary(employee.monthly_salary, summary, settings);
+  const lines = [
+    ["Monthly salary", formatCurrency(employee.monthly_salary)],
+    [`Absent, ${summary.absent} days`, `- ${formatCurrency(pay.absentAmount)}`],
+    [`Late, ${summary.lateMinutes} minutes`, `- ${formatCurrency(pay.lateAmount)}`],
+  ];
   const firstWeekday = new Date(`${month}-01T00:00:00Z`).getUTCDay();
 
   return (
-    <StaffShell title={staff.name} subtitle="My attendance and salary" tab="salary" qr={params.qr}>
+    <StaffShell title={employee.name} subtitle="My attendance and salary" tab="salary" qr={params.qr}>
       <form key={month} className="flex gap-2">
         {params.qr && <input type="hidden" name="qr" value={params.qr} />}
         <input className="input text-base" name="month" type="month" aria-label="Month" defaultValue={month} max={current} required />
@@ -41,7 +40,7 @@ export default async function MySalaryPage({ searchParams }: { searchParams: Pro
         </button>
       </form>
 
-      {!row || !pay || !lines ? (
+      {!employed ? (
         <p className="py-8 text-center text-slate-600">No record for this month.</p>
       ) : (
         <>
@@ -59,15 +58,15 @@ export default async function MySalaryPage({ searchParams }: { searchParams: Pro
             </dl>
           </section>
 
-          {row.summary.missingPunch > 0 && (
+          {summary.missingPunch > 0 && (
             <p className="rounded-2xl bg-thread-50 px-4 py-3 text-thread-700">
-              {row.summary.missingPunch} absent day(s) have an in or out time missing. Tell the office if you worked.
+              {summary.missingPunch} absent day(s) have an in or out time missing. Tell the office if you worked.
             </p>
           )}
 
           <section>
             <h2 className="mb-2 text-lg font-bold">
-              Present {row.summary.present}, absent {row.summary.absent}
+              Present {summary.present}, absent {summary.absent}
             </h2>
             <ol className="grid grid-cols-7 gap-1 text-center">
               {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
@@ -75,7 +74,7 @@ export default async function MySalaryPage({ searchParams }: { searchParams: Pro
                   {d}
                 </li>
               ))}
-              {row.summary.days.map((d, i) => (
+              {summary.days.map((d, i) => (
                 <li
                   key={d.date}
                   style={i === 0 ? { gridColumnStart: firstWeekday + 1 } : undefined}
@@ -101,7 +100,7 @@ export default async function MySalaryPage({ searchParams }: { searchParams: Pro
                 </tr>
               </thead>
               <tbody>
-                {row.summary.days
+                {summary.days
                   .filter((d) => d.login || d.logout)
                   .map((d) => (
                     <tr key={d.date}>
@@ -118,4 +117,4 @@ export default async function MySalaryPage({ searchParams }: { searchParams: Pro
       )}
     </StaffShell>
   );
-}
+});

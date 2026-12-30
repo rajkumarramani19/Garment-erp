@@ -1,14 +1,18 @@
+"use client";
+
+import { clientPage } from "@/components/client-page";
+import { Notice } from "@/components/notice";
 import { CompanySelect } from "@/components/company-select";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { getAttendanceSettings, getCompanies } from "@/lib/attendance-data";
 import { isEmployedOn, isValidDate, minutesLate, todayInIndia } from "@/lib/attendance";
 import clsx from "clsx";
 import { saveAttendance } from "./actions";
+import { submit } from "@/lib/page-store";
 
-export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ date?: string; company?: string }> }) {
-  const params = await searchParams;
+export default clientPage(async (params) => {
   const date = isValidDate(params.date) ? params.date : todayInIndia();
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const [employees, attendance, punches, settings, companies] = await Promise.all([
     supabase.from("employees").select("*").order("code"),
@@ -47,6 +51,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Daily attendance</h1>
+      <Notice />
 
       <form className="flex flex-wrap items-end gap-3">
         <div>
@@ -75,7 +80,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       )}
 
       {!error && (
-        <form key={`${date}-${company?.id}`} action={saveAttendance} className="space-y-3">
+        <form key={`${date}-${company?.id}`} onSubmit={submit(saveAttendance)} className="space-y-3">
           <input type="hidden" name="work_date" value={date} />
           <div className="card overflow-x-auto p-0">
             <table className="table-base">
@@ -152,4 +157,4 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       )}
     </div>
   );
-}
+});

@@ -1,26 +1,23 @@
+"use client";
+
 import Link from "next/link";
+import { clientPage } from "@/components/client-page";
+import { Notice } from "@/components/notice";
 import { PunchButton } from "@/components/punch-button";
 import { StaffShell } from "@/components/staff-shell";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { APP_COMPANIES } from "@/lib/constants";
-import { getStaff } from "@/lib/staff-auth";
-import { getStaffDay } from "@/lib/staff-day";
-import { staffSignIn, staffSignOut } from "./actions";
+import { submit } from "@/lib/page-store";
+import { getStaffToday, staffSignIn, staffSignOut } from "@/lib/staff";
 
-export default async function CheckinPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ qr?: string; error?: string }>;
-}) {
-  const { qr = "", error } = await searchParams;
-  const staff = await getStaff();
+export default clientPage(async ({ qr = "" }) => {
+  const day = await getStaffToday();
 
-  if (!staff) {
+  if (!day) {
     return (
       <StaffShell title="Welcome" subtitle={APP_COMPANIES}>
-        <form action={staffSignIn} className="space-y-4">
+        <form onSubmit={submit(staffSignIn)} className="space-y-4">
           <input type="hidden" name="qr" value={qr} />
-          {error && <p className="rounded-2xl bg-thread-50 px-4 py-3 text-thread-700">{error}</p>}
+          <Notice />
           <div>
             <label className="label" htmlFor="phone">
               Phone number
@@ -54,15 +51,9 @@ export default async function CheckinPage({
     );
   }
 
-  const [day, { data: settings, error: settingsError }] = await Promise.all([
-    getStaffDay(staff.id),
-    createAdminClient().from("attendance_settings").select("checkin_mode").eq("id", 1).single(),
-  ]);
-  if (settingsError) throw new Error(settingsError.message);
-
   const hour = Number(day.time.slice(0, 2));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const dateLabel = new Date(`${day.workDate}T00:00:00Z`).toLocaleDateString("en-IN", {
+  const dateLabel = new Date(`${day.work_date}T00:00:00Z`).toLocaleDateString("en-IN", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -70,7 +61,7 @@ export default async function CheckinPage({
   });
 
   return (
-    <StaffShell title={staff.name} subtitle={`${greeting}. ${dateLabel}`} tab="today" qr={qr}>
+    <StaffShell title={day.name} subtitle={`${greeting}. ${dateLabel}`} tab="today" qr={qr}>
       <dl className="grid grid-cols-2 divide-x-2 divide-dashed divide-slate-200 text-center">
         {[
           ["In time", day.login],
@@ -83,13 +74,13 @@ export default async function CheckinPage({
         ))}
       </dl>
 
-      <PunchButton kind={day.login ? "out" : "in"} again={!!day.logout} mode={settings.checkin_mode} qrToken={qr || null} />
+      <PunchButton kind={day.login ? "out" : "in"} again={!!day.logout} mode={day.checkin_mode} qrToken={qr || null} />
 
-      <form action={staffSignOut} className="text-center">
+      <form onSubmit={submit(staffSignOut)} className="text-center">
         <button type="submit" className="min-h-11 px-4 text-slate-600 hover:underline">
           Sign out
         </button>
       </form>
     </StaffShell>
   );
-}
+});

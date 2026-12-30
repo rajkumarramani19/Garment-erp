@@ -1,22 +1,11 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { isValidDate } from "@/lib/attendance";
 
-function revalidateReports() {
-  revalidatePath("/attendance");
-  revalidatePath("/attendance/settings");
-  revalidatePath("/reports/attendance");
-  revalidatePath("/reports/late");
-  revalidatePath("/reports/salary");
-}
-
 export async function saveAttendance(formData: FormData) {
-  const supabase = await createClient();
+  const supabase = createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
   const workDate = String(formData.get("work_date"));
   if (!isValidDate(workDate)) throw new Error("Invalid date");
@@ -37,7 +26,7 @@ export async function saveAttendance(formData: FormData) {
       work_date: workDate,
       login_time: time(`login_${id}`) || null,
       logout_time: time(`logout_${id}`) || null,
-      updated_by: user?.id ?? null,
+      updated_by: session?.user.id ?? null,
       updated_at: updatedAt,
     }));
 
@@ -45,11 +34,10 @@ export async function saveAttendance(formData: FormData) {
     const { error } = await supabase.from("attendance").upsert(rows, { onConflict: "employee_id,work_date" });
     if (error) throw new Error(error.message);
   }
-  revalidateReports();
 }
 
 export async function saveSettings(formData: FormData) {
-  const supabase = await createClient();
+  const supabase = createClient();
   const text = (key: string) => String(formData.get(key) ?? "").trim();
 
   const { error } = await supabase
@@ -66,33 +54,29 @@ export async function saveSettings(formData: FormData) {
     })
     .eq("id", 1);
   if (error) throw new Error(error.message);
-  revalidateReports();
 }
 
 export async function saveCompany(id: string, formData: FormData) {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase
     .from("companies")
     .update({ name: String(formData.get("name")).trim(), address: String(formData.get("address") ?? "").trim() })
     .eq("id", id);
   if (error) throw new Error(error.message);
-  revalidateReports();
 }
 
 export async function saveHoliday(formData: FormData) {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.from("holidays").upsert({
     holiday_date: String(formData.get("holiday_date")),
     name: String(formData.get("name")).trim(),
     paid: formData.get("paid") === "yes",
   });
   if (error) throw new Error(error.message);
-  revalidateReports();
 }
 
 export async function deleteHoliday(date: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.from("holidays").delete().eq("holiday_date", date);
   if (error) throw new Error(error.message);
-  revalidateReports();
 }

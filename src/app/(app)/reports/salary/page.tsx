@@ -1,11 +1,13 @@
+"use client";
+
+import { clientPage } from "@/components/client-page";
 import { CompanySelect } from "@/components/company-select";
 import { PrintButton } from "@/components/print-button";
 import { calculateSalary, isValidMonth, todayInIndia } from "@/lib/attendance";
 import { getMonthReport } from "@/lib/attendance-data";
 import { formatNumber } from "@/lib/format";
 
-export default async function SalaryPage({ searchParams }: { searchParams: Promise<{ month?: string; company?: string }> }) {
-  const params = await searchParams;
+export default clientPage(async (params) => {
   const month = isValidMonth(params.month) ? params.month : todayInIndia().slice(0, 7);
   const { settings, from, to, rows, companies, company } = await getMonthReport(month, params.company);
   const lines = rows.map(({ employee, summary }) => ({
@@ -121,4 +123,4 @@ export default async function SalaryPage({ searchParams }: { searchParams: Promi
       </section>
     </div>
   );
-}
+});

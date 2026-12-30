@@ -29,6 +29,6 @@ yarn-error.log*
 next-env.d.ts
 
 # cloudflare
-.open-next/
+out/
 .wrangler/
 .dev.vars*

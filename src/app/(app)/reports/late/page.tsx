@@ -1,10 +1,12 @@
+"use client";
+
+import { clientPage } from "@/components/client-page";
 import { CompanySelect } from "@/components/company-select";
 import { PrintButton } from "@/components/print-button";
 import { isValidMonth, lateDeduction, todayInIndia } from "@/lib/attendance";
 import { getMonthReport } from "@/lib/attendance-data";
 
-export default async function LateHoursPage({ searchParams }: { searchParams: Promise<{ month?: string; company?: string }> }) {
-  const params = await searchParams;
+export default clientPage(async (params) => {
   const month = isValidMonth(params.month) ? params.month : todayInIndia().slice(0, 7);
   const { settings, from, rows, companies, company } = await getMonthReport(month, params.company);
 
@@ -110,4 +112,4 @@ export default async function LateHoursPage({ searchParams }: { searchParams: Pr
       </section>
     </div>
   );
-}
+});

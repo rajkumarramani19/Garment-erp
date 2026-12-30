@@ -1,6 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { clientPage } from "@/components/client-page";
+import { Notice } from "@/components/notice";
 import { StaffShell } from "@/components/staff-shell";
-import { staffSetup } from "../actions";
+import { submit } from "@/lib/page-store";
+import { staffSetup } from "@/lib/staff";
 
 const FIELDS = [
   { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel" },
@@ -9,19 +14,13 @@ const FIELDS = [
   { name: "confirm", label: "Type the password again", type: "password", autoComplete: "new-password" },
 ];
 
-export default async function StaffSetupPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ qr?: string; error?: string }>;
-}) {
-  const { qr = "", error } = await searchParams;
-
+export default clientPage(async ({ qr = "" }) => {
   return (
     <StaffShell title="Create your password" subtitle="First time here">
       <p className="text-slate-600">Use the phone number and name the office registered for you.</p>
-      <form action={staffSetup} className="space-y-4">
+      <form onSubmit={submit(staffSetup)} className="space-y-4">
         <input type="hidden" name="qr" value={qr} />
-        {error && <p className="rounded-2xl bg-thread-50 px-4 py-3 text-thread-700">{error}</p>}
+        <Notice />
         {FIELDS.map((f) => (
           <div key={f.name}>
             <label className="label" htmlFor={f.name}>
@@ -50,4 +49,4 @@ export default async function StaffSetupPage({
       </Link>
     </StaffShell>
   );
-}
+});

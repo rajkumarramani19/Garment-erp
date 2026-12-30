@@ -1,11 +1,8 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+"use client";
 
-export default async function Home() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+import { Redirect } from "@/components/redirect";
 
-  redirect(user ? "/attendance" : "/login");
+/** The attendance page asks for an office login when there isn't one. */
+export default function Home() {
+  return <Redirect to="/attendance" />;
 }

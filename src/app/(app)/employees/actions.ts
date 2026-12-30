@@ -1,19 +1,15 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/client";
 import { normalizePhone } from "@/lib/checkin";
 import type { Employee } from "@/lib/database.types";
 
 export async function saveEmployee(formData: FormData) {
-  const supabase = await createClient();
+  const supabase = createClient();
   const text = (key: string) => String(formData.get(key) ?? "").trim();
   const id = text("id");
 
-  const fail = (message: string): never =>
-    redirect(`/employees?${new URLSearchParams({ ...(id && { edit: id }), error: message })}`);
+  const fail = (message: string): never => {
+    throw new Error(message);
+  };
 
   const phone = text("phone") ? normalizePhone(text("phone")) : null;
   if (text("phone") && !phone) fail("Enter a 10-digit mobile number.");
@@ -41,23 +37,11 @@ export async function saveEmployee(formData: FormData) {
     fail(error.message.includes("phone") ? "That phone number belongs to another employee." : `Employee code ${values.code} is already used.`);
   }
 
-  revalidatePath("/employees");
-  revalidatePath("/attendance");
-  revalidatePath("/reports/attendance");
-  revalidatePath("/reports/late");
-  revalidatePath("/reports/salary");
-  redirect("/employees");
+  return "/employees";
 }
 
 /** Removes the login, signing the person out; they can then set a new password from the check-in page. */
 export async function resetStaffLogin(employeeId: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not signed in");
-
-  const { error } = await createAdminClient().from("staff_logins").delete().eq("employee_id", employeeId);
+  const { error } = await createClient().rpc("reset_staff_login", { p_employee: employeeId });
   if (error) throw new Error(error.message);
-  revalidatePath("/employees");
 }
