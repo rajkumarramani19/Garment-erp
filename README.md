@@ -70,6 +70,17 @@ Staff open `/checkin` on their phone and tap Check in / Check out; times go stra
    ```
    Visit `http://localhost:3000` and sign in.
 
+## Deploying to Cloudflare Workers
+
+The app runs on Cloudflare through `@opennextjs/cloudflare` (`wrangler.jsonc`, `open-next.config.ts`). Use the **Workers Paid** plan: the free plan allows about 10 ms of CPU per request and checking a staff password takes about 35 ms.
+
+1. In Cloudflare, **Workers & Pages → Create → Import a repository** and pick this repo. The Worker name must be `staff-attendance`.
+2. Build command: `npm run cf:build`. Deploy command: `npm run cf:deploy`.
+3. Under the **build** variables add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (they are compiled into the app).
+4. After the first deploy, under the Worker's **Settings → Variables and Secrets**, add `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` (any random string) as **secrets**.
+
+The daily TNA check in `vercel.json` does not run on Cloudflare; the attendance app does not use it.
+
 ## Deploying to Vercel
 
 1. Push this repo to GitHub (already done if you're reading this from the repo).
