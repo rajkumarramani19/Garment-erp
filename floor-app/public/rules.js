@@ -106,11 +106,11 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',late:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',price:'hand',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',rope:'rope',rask:'rope',ramd:'rope',ryes:'rope',rno:'rope',size:'sizes',why:'reasons',fix:'fix',edit:'fix',cancel:'fix',restore:'fix'})[type];
-// A saved fabric or rope program is changed, and a change is approved, only by Raj: the login type Owner 1.
-const RAJ=['famd','fyes','fno','ramd','ryes','rno'];
-// Taking back the first saving would open the program again without approval.
-export const undoes=(role,type,p)=>may(role,({fab:'famd',rope:'ramd'})[type]||type,p);
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',late:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',price:'hand',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',rope:'rope',rask:'rope',ramd:'rope',ryes:'rope',rno:'rope',size:'sizes',why:'reasons',fix:'fix',edit:'fix',ocn:'fix',cancel:'fix',restore:'fix'})[type];
+// A saved fabric or rope program is changed, a change is approved, and an OCN number is changed only by Raj: the login type Owner 1.
+const RAJ=['famd','fyes','fno','ramd','ryes','rno','ocn'];
+// Taking back the first saving would open the program again without approval. A changed OCN number is changed again, not undone.
+export const undoes=(role,type,p)=>type!=='ocn'&&may(role,({fab:'famd',rope:'ramd'})[type]||type,p);
 export const may=(role,type,p)=>{const r=RO.find(r=>r[0]===role);return !!r&&r[3].includes(right(type,p))&&(!RAJ.includes(type)||role==='own')};
 // The cutting and finishing teams change their own saved quantities on these pages. Everything else is corrected by an owner.
 const MEND=['cut','final','iron','pack'];
@@ -167,6 +167,7 @@ export function apply(o,type,p,set,day){clock=day||null;try{return enter(o,type,
 function enter(o,type,p,set){
   if(type==='edit')return edit(o,p);
   if(type==='late')return addLate(o,p);
+  if(type==='ocn'){const v=text(p.v,'OCN number');if(v===o.ocn)throw new Bad('That is already the OCN number.');o.ocn=v;(o.parts||[]).forEach(g=>g.ocn=v);return o}
   if(o.tq&&(type==='cut'||type==='xtr'))throw new Bad('The size breakup is not added yet, so cutting cannot start.');
   if(Object.hasOwn(CT,type)){CT[type](o,p);return o}
   if(o.parts){
@@ -356,7 +357,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',late:'Missing details added',edit:'Order details',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',rope:'Rope program',rask:'Rope change asked',ramd:'Rope program changed',ryes:'Rope change approved',rno:'Rope change not approved',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',late:'Missing details added',edit:'Order details',ocn:'OCN number',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',rope:'Rope program',rask:'Rope change asked',ramd:'Rope program changed',ryes:'Rope change approved',rno:'Rope change not approved',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with

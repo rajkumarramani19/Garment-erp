@@ -113,6 +113,19 @@ const write=(env,me,c)=>[
   env.DB.prepare(`INSERT INTO docs(key,ver,seq,data,deleted) VALUES(?1,?2,(SELECT seq FROM entries WHERE id=?3),?4,?5)
     ON CONFLICT(key) DO UPDATE SET ver=excluded.ver,seq=excluded.seq,data=excluded.data,deleted=excluded.deleted`).bind(c.key,c.ver+1,c.id,c.after??'null',c.after==null?1:0)];
 
+// Changes the OCN number. Orders are kept under this number, so the order, its entries and its price
+// all move to the new one, together. The entry left under the old number stops anyone who is
+// saving there at the same moment. c: the change, still under the old number.
+async function renumber(env,me,c,to){
+  const no=k=>k.slice(2),t=await getDoc(env,to),del=x=>({...x,id:rand(16),type:'ocn',after:null});
+  if(t.text)throw new Fail(409,'OCN '+no(to)+' is already used by another order.');
+  if(await env.DB.prepare("SELECT 1 FROM entries WHERE doc=? AND type<>'ocn'").bind(to).first())throw new Fail(409,'OCN '+no(to)+' belongs to a cancelled order. Choose another number.');
+  const extra=[...write(env,me,del(c)),env.DB.prepare('UPDATE entries SET doc=?,ver=ver+? WHERE doc=? AND ver<=?').bind(to,t.ver,c.key,c.ver)];
+  const pk='p:'+no(c.key),pr=await getDoc(env,pk);
+  if(pr.text){const np=await getDoc(env,'p:'+no(to)),x={key:pk,ver:pr.ver,before:pr.text,payload:c.payload};
+    extra.push(...write(env,me,del(x)),...write(env,me,{...x,id:rand(16),type:'ocn',key:'p:'+no(to),ver:np.ver,before:np.text,after:pr.text}))}
+  return{extra,c:{...c,key:to,ver:t.ver+c.ver}}}
+
 function picture(v){
   const m=typeof v==='string'&&v.length<6e5&&v.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/);
   let b;try{b=m&&Uint8Array.from(atob(m[1]),c=>c.charCodeAt())}catch{}
@@ -166,6 +179,7 @@ async function entry(env,me,b){
         extra=[env.DB.prepare('INSERT INTO pics(id,data) VALUES(?,?)').bind(pid,data)];
         after.img='/api/pic/'+pid;save.pic=pid}
       c={key,ver:d.ver,before:d.text,after:after&&JSON.stringify(after),payload:save};
+      if(type==='ocn'){c.payload={v:after.ocn,was:JSON.parse(d.text).ocn};const to='o:'+after.ocn.toUpperCase();if(to!==key)({c,extra}=await renumber(env,me,c,to))}
     }
     try{await env.DB.batch([...extra,...write(env,me,{...c,id,type})])}
     catch(e){if(/UNIQUE/.test(e.message))continue;throw e}

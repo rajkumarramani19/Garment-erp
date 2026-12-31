@@ -50,6 +50,9 @@ function entry({id,type,ocn,p,since}){
     else if(type==='fix'){if(!mends(me.role,rowsOf(key).find(r=>r.seq===p.seq)))no(403,'Your login cannot change this entry.');const rows=rowsOf(key),{base}=history(rows),nx=log.find(e=>e.key===key&&e.seq>base.seq),c=correct(rows,JSON.stringify(nx?nx.before:old),JSON.stringify(old),p,set());after=c.after;p=c.p}
     else{if(!old)no(404,'This order is not there any more.');after=copy(old);if(type!=='pic')apply(after,type,p,set())}
     if(p.pic)after.img=p.pic}
+  if(type==='ocn'){p={v:after.ocn,was:docs.get(key).data.ocn};const to='o:'+after.ocn.toUpperCase();
+    if(to!==key){if(docs.get(to)?.data)no(409,'OCN '+after.ocn+' is already used by another order.');if(log.some(e=>e.key===to&&e.type!=='ocn'))no(409,'OCN '+after.ocn+' belongs to a cancelled order. Choose another number.');
+      const mv=(a,b)=>{const d=docs.get(a);log.forEach(e=>{if(e.key===a)e.key=b});put(b,d.data);put(a,null)};mv(key,to);const q=k=>'p:'+k.slice(2);if(docs.get(q(key))?.data)mv(q(key),q(to));key=to}}
   const before=docs.get(key)?.data??null;put(key,after);note(key,type,p,before);done.set(id,seq);
   return{...sync(since),entry:seq}}
 load(seed());

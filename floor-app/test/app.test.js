@@ -292,6 +292,39 @@ test('an owner changes order details, cancels an order and brings it back',async
   assert.equal((await put(own,'new','',{style:'N',ocn:'F1',po:'P',g:'Baby boys',qty:5,q:q(5,0)})).status,200);
   assert.equal((await put(own,'restore','F1',{})).status,409);assert.deepEqual((await call(own,'history?ocn=F1')).list,[])});
 
+test('only Owner 1 changes an OCN number, and everything of the order moves with it',async()=>{
+  const q=(a,b)=>[a,b,0,0,0,0,0],ren=(who,o,v)=>put(who,'ocn',o,{v}),mk=(ocn,x={})=>put(own,'new','',{style:'R'+ocn,ocn,po:'P',g:'Baby boys',qty:100,q:q(60,40),...x}),hist=async o=>(await call(own,'history?ocn='+o)).list;
+  assert.equal((await mk('R1')).status,200);assert.equal((await mk('R2')).status,200);
+  assert.equal((await put(cu,'cut','R1',{n:q(20,10)})).status,200);assert.equal((await put(cu,'cut','R1',{n:q(10,0)})).status,200);assert.equal((await put(own,'price','R1',{v:4.5})).status,200);
+  // Nobody else, not even Owner 2.
+  assert.equal((await call(own,'users',{name:'O2',phone:'9000000051',role:'own2',pin:'5937'})).status,200);const o2=await login('9000000051','5937');
+  for(const u of [o2,cu,pk])assert.equal((await ren(u,'R1','R9')).status,403);
+  for(const [v,m] of [['',/Type the OCN/],['R1',/already the OCN/],['r2',/already used/],['x'.repeat(41),/too long/]])assert.match((await ren(own,'R1',v)).error,m);
+  const was=await get(own,'R1'),n=(await hist('R1')).length,id=nid(),r=await put(own,'ocn','R1',{v:' Rx/7 '},id);assert.equal(r.status,200);
+  assert.equal((await put(own,'ocn','R1',{v:' Rx/7 '},id)).status,200); // the same entry sent twice
+  assert.ok(!await get(own,'R1'));assert.deepEqual(await get(own,'RX/7'),{...was,ocn:'Rx/7'});
+  // Other phones are told that the old number is gone and get the new one.
+  const s=await call(cu,'state?since='+(r.seq-6));assert.ok(s.docs.some(d=>d.key==='o:R1'&&d.data===null)&&s.docs.some(d=>d.key==='o:RX/7'&&d.data));assert.ok(!s.prices);
+  const P=(await call(own,'state')).prices;assert.ok(P.some(p=>p.key==='p:RX/7'&&p.data.v===4.5)&&!P.some(p=>p.key==='p:R1'));
+  const h=await hist('Rx/7');assert.equal(h.length,n+1);assert.deepEqual(h.at(-1).p,{v:'Rx/7',was:'R1'});assert.deepEqual((await hist('R1')).map(x=>x.type),['ocn']);assert.ok(!(await call(own,'history?ocn=')).gone.some(g=>/^R/.test(g.ocn)));
+  assert.equal((await put(own,'undo','Rx/7',{seq:h.at(-1).seq})).status,409);assert.equal((await put(cu,'cut','R1',{n:q(1,0)})).status,404);
+  // Old entries can still be corrected, the limit holds, and work goes on.
+  assert.equal((await put(own,'fix','Rx/7',{seq:h.find(x=>x.type==='cut').seq,p:{n:q(25,10)}})).status,200);assert.equal((await put(cu,'cut','Rx/7',{n:q(60,0)})).status,400);assert.equal((await put(cu,'cut','Rx/7',{n:q(5,5)})).status,200);
+  assert.equal(cutT(await get(own,'RX/7'),0),40);
+  // Only the letters change; back to the first number; the old number is free for a new order.
+  assert.equal((await ren(own,'Rx/7','RX/7')).status,200);assert.equal((await ren(own,'RX/7','R1')).status,200);assert.equal((await ren(own,'R1','R3')).status,200);
+  assert.equal((await mk('R1')).status,200);assert.match((await ren(own,'R3','R1')).error,/already used/);
+  const l=(await hist('R3')).find(x=>x.type==='cut');assert.equal((await put(own,'fix','R3',{seq:l.seq,p:{n:q(24,10)}})).status,200);assert.equal(cutT(await get(own,'R3'),0),39);
+  // A cancelled order keeps its number; a renumbered order can be cancelled and brought back.
+  assert.equal((await put(own,'cancel','R2',{})).status,200);assert.match((await ren(own,'R3','R2')).error,/cancelled order/);assert.equal((await put(own,'restore','R2',{})).status,200);
+  const k=await get(own,'R3');assert.equal((await put(own,'cancel','R3',{})).status,200);assert.equal((await put(own,'restore','R3',{})).status,200);assert.deepEqual(await get(own,'R3'),k);
+  // Two people at the same moment: nothing is lost and the old number does not come back.
+  const [a,b]=await Promise.all([ren(own,'R3','R4'),put(cu,'cut','R3',{n:q(1,0)})]);assert.equal(a.status,200);assert.ok([200,404].includes(b.status));assert.ok(!await get(own,'R3'));assert.equal(cutT(await get(own,'R4'),0),b.status===200?40:39);
+  // A set pack: every garment follows.
+  assert.equal((await mk('RS',{qty:10,q:q(6,4),parts:[{name:'Top',each:1},{name:'Pant',each:1}]})).status,200);assert.equal((await put(cu,'cut','RS',{part:1,n:q(3,0)})).status,200);assert.equal((await ren(own,'RS','RT')).status,200);
+  const st=await get(own,'RT');assert.deepEqual(st.parts.map(p=>p.ocn),['RT','RT']);assert.equal((await put(own,'fix','RT',{seq:(await hist('RT')).find(x=>x.type==='cut').seq,p:{n:q(4,0)}})).status,200);
+  for(const o of ['R1','R2','R4','RT'])assert.equal((await put(own,'cancel',o,{})).status,200)});
+
 test('corrections in a set pack and in every kind of entry',async()=>{
   const row=(a,b)=>[a,b,0,0,0,0,0],no=row(0,0);
   let h=await call(own,'history?ocn=K1');assert.equal(h.list.length,20);
