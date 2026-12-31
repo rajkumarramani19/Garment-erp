@@ -210,7 +210,7 @@ async function route(req,env){
   if(!post&&path==='plan'){if(!role?.[2].includes('psum'))throw new Fail(403,'Your login cannot see this.');return json(await plan(env))}
   if(post&&path==='entry')return entry(env,me,b);
   // A login that can only view gets the list without the phone numbers.
-  if(!post&&path==='users'&&role?.[2].includes('users')&&!role[3].includes('users'))return json({users:(await listUsers(env)).map(({phone,...u})=>u)});
+  if(!post&&path==='users'&&role?.[2].includes('users')&&!role[3].includes('users'))return json({users:(await listUsers(env)).map(({phone,...u})=>me.role==='own3'?{phone,...u}:u)});
   if(path==='users'){owner();return post?saveUser(env,req,me,b):json({users:await listUsers(env)})}
   if(post&&path==='sample'){owner();return sample(env,me,b)}
   const pic=!post&&path.match(/^pic\/([0-9a-f]{32})$/);

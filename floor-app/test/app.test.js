@@ -117,7 +117,7 @@ test('colours: on a new order, for each garment of a set, added once later, then
   assert.equal((await put(own,'late','CL3',{col:[{n:'Red',q:''},{n:'Blue',q:''}]})).status,200);assert.equal((await put(own,'late','CL3',{q:n(12),qty:12,col:[{n:'Red',q:5},{n:'Blue',q:7}]})).status,200);
   const c=await put(cu,'cut','CL3',{n:n(12)});assert.equal(c.status,200);assert.equal((await put(own,'fix','CL3',{seq:c.entry,p:{n:n(3)}})).status,200);const o=await get(own,'CL3');assert.equal(cutT(o,0),3);assert.equal(o.col[1].q,7)});
 
-test('the Order in hand dashboard is for owners and the ERP login',()=>{for(const [r,,see] of RO)assert.equal(see.includes('hand'),['own','own2','erp'].includes(r),r)});
+test('the Order in hand dashboard is for owners and the ERP login',()=>{for(const [r,,see] of RO)assert.equal(see.includes('hand'),['own','own2','own3','erp'].includes(r),r)});
 
 test('delivery date and price: only owners type a price, and it never reaches another login',async()=>{
   const {may}=await import('../public/rules.js');for(const [r] of RO)assert.equal(may(r,'price',{}),['own','own2'].includes(r),r);
@@ -316,6 +316,14 @@ test('the ERP login sees everything and changes nothing',async()=>{
   assert.equal((await call(e,'users',{name:'x',phone:'9000000032',role:'own',pin:'5937'})).status,403);assert.equal((await call(e,'sample',{})).status,403);
   assert.deepEqual(await get(own,'K1'),was)});
 
+test('Owner 3 sees everything, also prices and phone numbers, and changes nothing',async()=>{
+  const {seesPrice,NM,may,EN}=await import('../public/rules.js'),[,,see,enter]=RO.find(r=>r[0]==='own3');assert.deepEqual(enter,[]);for(const s of Object.keys(NM))assert.equal(see.includes(s),s!=='neworder',s);for(const t of Object.keys(EN))assert.ok(!may('own3',t,{}),t);
+  assert.equal((await call(own,'users',{name:'O3',phone:'9000000041',role:'own3',pin:'5937'})).status,200);const v=await login('9000000041','5937'),was=await get(own,'K1');assert.equal(v.user.role,'own3');assert.deepEqual(await get(v,'K1'),was);assert.ok((await call(v,'history?ocn=K1')).list.length);
+  assert.equal((await put(own,'price','K1',{v:3.5})).status,200);assert.ok(seesPrice('own3')&&(await call(v,'state')).prices.some(p=>p.key==='p:K1'&&p.data.v===3.5));
+  const u=await call(v,'users');assert.equal(u.status,200);assert.ok(u.users.every(x=>x.phone));assert.ok(!/salt|"pin"/.test(JSON.stringify(u)));
+  for(const t of Object.keys(EN))assert.equal((await put(v,t,'K1',{part:0,n:[1,0,0,0,0,0,0],v:1})).status,403,t);
+  assert.equal((await call(v,'users',{name:'x',phone:'9000000042',role:'own',pin:'5937'})).status,403);assert.equal((await call(v,'sample',{})).status,403);assert.equal((await put(own,'price','K1',{v:''})).status,200);assert.deepEqual(await get(own,'K1'),was)});
+
 test('the quality manager views every order at every stage, and enters only the cartons',async()=>{
   const [,,see,enter]=RO.find(r=>r[0]==='qm');assert.deepEqual(enter,['carton']);
   for(const s of [...TM.cut.s,...TM.inw.s,...TM.pack.s,'orders','dash','mail'])assert.ok(see.includes(s),s);
@@ -352,7 +360,7 @@ test('planning pages read Jira, only for the logins that may see them, and never
     assert.ok(!JSON.stringify(d).includes('viewer'));
     assert.deepEqual(shape([]),{orders:[],loose:[],cols:[]});
   }finally{jira.close()}
-  for(const [id,,see,enter] of RO){const may=['own','own2','erp','qm','me','pm','fab'].includes(id);for(const s of TM.plan.s){assert.equal(see.includes(s),may,id+' '+s);if(!['own','own2'].includes(id))assert.ok(!enter.includes(s))}}
+  for(const [id,,see,enter] of RO){const may=['own','own2','own3','erp','qm','me','pm','fab'].includes(id);for(const s of TM.plan.s){assert.equal(see.includes(s),may,id+' '+s);if(!['own','own2'].includes(id))assert.ok(!enter.includes(s))}}
   assert.equal((await call(null,'plan')).status,401);
   assert.equal((await call(cu,'plan')).status,403);
   const r=await call(own,'plan');assert.equal(r.status,200);assert.equal(r.connected,false);

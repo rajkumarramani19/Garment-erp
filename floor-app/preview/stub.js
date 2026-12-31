@@ -71,8 +71,8 @@ function answer(path,b){
   if(path.startsWith('history'))return{list:history(rowsOf('o:'+decodeURIComponent(path.split('=')[1]).trim().toUpperCase())).live.filter(r=>RO.find(x=>x[0]===me.role)[2].includes('fix')||mends(me.role,r)),gone:gone().map(c=>({ocn:c.before.ocn,style:c.before.style,at:c.at,name:c.name}))};
   if(path==='plan'){if(!RO.find(r=>r[0]===me.role)[2].includes('psum'))no(403,'Your login cannot see this.');return{connected:true,at:Date.now(),...shape(jiraSample())}}
   if(path==='entry')return entry(b);
-  if(path==='users'){const r=RO.find(r=>r[0]===me.role)[3].includes('users');if(b&&!r)no(403,'Only an owner can do this.');return b?saveUser(b):r?list():{users:list().users.map(({phone,...u})=>u)}}
-  if(path==='sample'){if(!me.role.startsWith('own'))no(403,'Only an owner can do this.');load(seed());return sync(0)}
+  if(path==='users'){const r=RO.find(r=>r[0]===me.role)[3].includes('users');if(b&&!r)no(403,'Only an owner can do this.');return b?saveUser(b):r?list():{users:list().users.map(({phone,...u})=>me.role==='own3'?{phone,...u}:u)}}
+  if(path==='sample'){if(!['own','own2'].includes(me.role))no(403,'Only an owner can do this.');load(seed());return sync(0)}
   no(404,'Not found.')}
 // An example of the new version bar, a few seconds after opening.
 let etag='1';setTimeout(()=>{etag='2';document.dispatchEvent(new Event('visibilitychange'))},4000);
