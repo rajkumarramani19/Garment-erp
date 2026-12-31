@@ -38,7 +38,7 @@ Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a p
 - Later, perhaps, floor entries marking Jira steps Done. Ask first.
 - Real start: `TEST_MODE` is off already. Some orders may be only for trying; the owner will say which ones to cancel. Never clear orders without asking.
 - A weekly backup copy, kept outside Cloudflare. Place not decided.
-- Morning email at 9:30 through Resend. Recipients are not decided.
+- Morning email at 9:30 through Resend: built (`public/report.js` makes the message for the page and the mail, `src/mail.js` sends it, cron `0 4 * * *`), in the test copy, not live yet. It needs two secrets on Cloudflare, `MAIL_KEY` and `MAIL_TO`, from a Resend account of the owner. From Resend's own address, so no DNS change; that way it reaches only the mail address of that account. The finished day: daily output, what was done, orders and programs, lines, styles, quality, attention; no prices. Other recipients would need a domain on Resend: ask first.
 - floor.sun-sai.com comes later. Do not move or change DNS for sun-sai.com: the company's Microsoft 365 email depends on it.
 
 ## Not to change without asking

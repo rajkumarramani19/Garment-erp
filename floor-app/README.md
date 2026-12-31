@@ -48,7 +48,7 @@ To take it offline: `npx wrangler delete`.
 
 ## Not done yet
 
-The morning email, the weekly backup copy.
+The weekly backup copy. The morning email is built but not live: it needs the secrets `MAIL_KEY` (a Resend key) and `MAIL_TO`, and the cron in `wrangler.jsonc`.
 
 Stickers print through the browser's own print window, one 70 x 50 mm label each. Not yet tried on the real sticker printer.
 

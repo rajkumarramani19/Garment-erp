@@ -5,17 +5,20 @@ import {spawn,execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import http from 'node:http';
 import {bundleList,RO,TM,convert,seed,cutT,exq,workName,av,okay,sum} from '../public/rules.js';
 
 const dir=mkdtempSync(join(tmpdir(),'floor-')),root=new URL('..',import.meta.url).pathname,port=8799,U=`http://localhost:${port}`;
 const wrangler=join(root,'node_modules/wrangler/bin/wrangler.js');
-let server;
+let server;const mails=[];let mailCode=200;
+const post=http.createServer((q,r)=>{let b='';q.on('data',d=>b+=d).on('end',()=>{mails.push({h:q.headers,b:JSON.parse(b)});r.writeHead(mailCode,{'Content-Type':'application/json'}).end('{"name":"x"}')})});
 before(async()=>{
+  await new Promise(r=>post.listen(8798,'127.0.0.1',r));
   execFileSync('node',[wrangler,'d1','migrations','apply','DB','--local','--persist-to',dir],{cwd:root,stdio:'ignore'});
-  server=spawn('node',[wrangler,'dev','--port',port,'--persist-to',dir,'--var','PEPPER:test-pepper','--var','SETUP_CODE:first','--var','TEST_MODE:1'],{cwd:root,stdio:'ignore',detached:true});
+  server=spawn('node',[wrangler,'dev','--port',port,'--persist-to',dir,'--var','PEPPER:test-pepper','--var','SETUP_CODE:first','--var','TEST_MODE:1','--test-scheduled','--var','MAIL_KEY:k-test','--var','MAIL_TO:boss@example.com','--var','MAIL_URL:http://127.0.0.1:8798'],{cwd:root,stdio:'ignore',detached:true});
   for(let i=0;i<60;i++){try{if((await fetch(U+'/api/me')).ok)return}catch{}await new Promise(r=>setTimeout(r,500))}
   throw new Error('server did not start')});
-after(()=>{try{process.kill(-server.pid)}catch{}rmSync(dir,{recursive:true,force:true})});
+after(()=>{post.close();try{process.kill(-server.pid)}catch{}rmSync(dir,{recursive:true,force:true})});
 
 let n=0;const nid=()=>'test-entry-'+String(++n).padStart(8,'0');
 async function call(who,path,b,h={}){
@@ -356,6 +359,22 @@ test('Owner 3 sees everything, also prices and phone numbers, and changes nothin
   const u=await call(v,'users');assert.equal(u.status,200);assert.ok(u.users.every(x=>x.phone));assert.ok(!/salt|"pin"/.test(JSON.stringify(u)));
   for(const t of Object.keys(EN))assert.equal((await put(v,t,'K1',{part:0,n:[1,0,0,0,0,0,0],v:1})).status,403,t);
   assert.equal((await call(v,'users',{name:'x',phone:'9000000042',role:'own',pin:'5937'})).status,403);assert.equal((await call(v,'sample',{})).status,403);assert.equal((await put(own,'price','K1',{v:''})).status,200);assert.deepEqual(await get(own,'K1'),was)});
+
+test('the morning email goes out at the set time, with yesterday, and never holds prices',async()=>{
+  const {report,holds,lineList}=await import('../public/report.js'),{ago}=await import('../public/rules.js'),run=()=>fetch(U+'/cdn-cgi/handler/scheduled?cron=0+4+*+*+*');
+  assert.deepEqual([(await call(own,'mail')).ready,(await call(own,'mail')).last],[true,null]);
+  assert.equal((await run()).status,200);const m=mails.at(-1);assert.equal(mails.length,1);assert.deepEqual(m.b.to,['boss@example.com']);assert.equal(m.h.authorization,'Bearer k-test');assert.equal(m.h['idempotency-key'],'floor-'+ago(1));
+  assert.match(m.b.subject,new RegExp('^Floor report '+ago(1).split('-').reverse().join('-')));assert.ok(!/\$|price/i.test(m.b.html+m.b.text));
+  const s=await call(own,'mail');assert.deepEqual([s.last.ok,s.last.day],[true,ago(1)]);
+  assert.ok(s.desk[0].some(d=>d[0]==='new'&&d[2].includes('K1')));assert.match(report([],ago(0),[['new',2,['A1','<b>']],['price',1,['A1']]]).text,/New orders entered\nOCN A1, <b>: 2/);
+  // Only Owner 1 can ask for one now, once a minute; others who see the page see how it went.
+  assert.equal((await call(own,'mail',{})).status,429);assert.equal((await call(cu,'mail')).status,403);assert.equal((await call(cu,'mail',{})).status,403);
+  // A refused address is told on the page.
+  mailCode=403;await run();mailCode=200;assert.match((await call(own,'mail')).last.error,/refused this address/);
+  // What it says: the day's work by department, by line and by style.
+  const S=convert(seed()).orders,T=report(S,ago(0));assert.match(T.text,/What was done/);assert.match(T.text,/Line 1/);assert.ok(T.text.includes('SC-101'));assert.ok(holds(S,lineList(S,ago(0)),'x').length);
+  assert.match(report(S,'2020-01-01').subject,/no entries/);assert.match(report([],ago(0)).text,/No entries were made/);
+  assert.ok(!report([{...S[0],style:'<img src=x>'}],ago(0)).html.includes('<img'))});
 
 test('the quality manager views every order at every stage, and enters only the cartons',async()=>{
   const [,,see,enter]=RO.find(r=>r[0]==='qm');assert.deepEqual(enter,['carton']);

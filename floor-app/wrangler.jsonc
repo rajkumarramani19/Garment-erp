@@ -8,6 +8,8 @@
   "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  // The morning email: 4:00 UTC is 9:30 in India.
+  "triggers": { "crons": ["0 4 * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "floor-app", "database_id": "427d0982-ca53-44f0-afa5-9ef068f8488d", "migrations_dir": "migrations" }
   ]

@@ -1,4 +1,5 @@
-import {undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import * as mail from './mail.js';
+import {ago,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
@@ -222,6 +223,10 @@ async function route(req,env){
   if(!post&&path==='history'){const all=role?.[2].includes('fix');if(!all&&!mender(me.role))throw new Fail(403,'Your login cannot see this.');const h=await past(env,url.searchParams.get('ocn')||'');
     return json(all?h:{list:h.list.filter(r=>mends(me.role,r)),gone:[]})}
   if(!post&&path==='plan'){if(!role?.[2].includes('psum'))throw new Fail(403,'Your login cannot see this.');return json(await plan(env))}
+  if(path==='mail'){if(!role?.[2].includes('mail'))throw new Fail(403,'Your login cannot see this.');
+    if(post){if(me.role!=='own')throw new Fail(403,'Only Owner 1 can do this.');if(!mail.ready(env))throw new Fail(409,'Sending is not set up yet.');
+      const l=await mail.last(env);if(l&&l.at>Date.now()-6e4)throw new Fail(429,'An email was just sent. Wait a minute.');await mail.send(env,me.id)}
+    return json({ready:mail.ready(env),last:await mail.last(env),desk:{1:await mail.desk(env,ago(1)),0:await mail.desk(env,ago(0))}})}
   if(post&&path==='entry')return entry(env,me,b);
   // A login that can only view gets the list without the phone numbers.
   if(!post&&path==='users'&&role?.[2].includes('users')&&!role[3].includes('users'))return json({users:(await listUsers(env)).map(({phone,...u})=>me.role==='own3'?{phone,...u}:u)});
@@ -232,7 +237,8 @@ async function route(req,env){
     if(r)return new Response(new Uint8Array(r.data),{headers:{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff','Cache-Control':'private, max-age=31536000, immutable'}})}
   throw new Fail(404,'Not found.')}
 
-export default{async fetch(req,env){
+// 9:30 in the morning in India, set in wrangler.jsonc.
+export default{async scheduled(_,env){if(mail.ready(env))await mail.send(env)},async fetch(req,env){
   try{return await route(req,env)}
   catch(e){
     if(e instanceof Fail)return json({error:e.message},e.status);
