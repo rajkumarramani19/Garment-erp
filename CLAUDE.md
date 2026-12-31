@@ -3,7 +3,7 @@
 Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a programmer: explain in plain words, and ask before anything goes live, costs money or changes a domain.
 
 ## What exists
-- `floor-app/` is the shared test version (Cloudflare Worker and D1, real logins). A trial is online at https://floor-app.sunsai-creations.workers.dev (since 28 December 2026, sample orders only, `TEST_MODE` on). Ask before each update of it. See `floor-app/README.md`. Run `npm test` there after any change.
+- `floor-app/` is the shared test version (Cloudflare Worker and D1, real logins). A trial is online at https://floor-app.sunsai-creations.workers.dev (since 28 December 2026). `TEST_MODE` is off since 31 December 2026: the owner had the test line and Load sample data removed and kept all orders, because their own orders are in there now. Treat the live data as real, and never turn `TEST_MODE` on there again. Ask before each update of it. See `floor-app/README.md`. Run `npm test` there after any change.
 - The rest of this repository is an older, separate app (Next.js, Supabase). Leave it alone unless asked.
 - `floor-app/mock-up/floor-app.html` is the original working mock-up in one file (HTML, CSS and JavaScript). There is no server or real login.
 - In the mock-up, entries are saved only in each person's browser, in localStorage under the key `floor1`. Keep that format, or convert it, so test entries still load.
@@ -35,7 +35,7 @@ Garment floor tracking app for Sunsai Creations. The owner, Rajkumar, is not a p
 
 ## Direction discussed, not yet done
 - Later, perhaps, floor entries marking Jira steps Done. Ask first.
-- Real start after the trial week: clear the trial orders and turn off `TEST_MODE`. Ask first.
+- Real start: `TEST_MODE` is off already. Some orders may be only for trying; the owner will say which ones to cancel. Never clear orders without asking.
 - A weekly backup copy, kept outside Cloudflare. Place not decided.
 - Morning email at 9:30 through Resend. Recipients are not decided.
 - floor.sun-sai.com comes later. Do not move or change DNS for sun-sai.com: the company's Microsoft 365 email depends on it.
