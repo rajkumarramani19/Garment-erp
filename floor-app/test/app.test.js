@@ -523,6 +523,12 @@ test('rope in the fabric program: added or removed, counted in metres, and part 
   // A change of only the rope waits for approval, and the approved one counts. Without ropes it is a program like before.
   assert.throws(()=>apply(o,'fask',{x:x(o.fab.n,[R(),R({c:1,q:100,a:0,w:0,s:'',l:50,g:20})],100)},set),/Nothing is changed/);apply(o,'fask',{x:x(o.fab.n,[R({l:120})])},set);near(ropeSum(o,o.fab).P[0].l,110);apply(o,'fyes',{m:o.fab.ask.m},set);assert.equal(o.fab.P.length,1);assert.equal(o.fab.P[0].l,120);
   apply(o,'fask',{x:x(o.fab.n)},set);apply(o,'fyes',{m:o.fab.ask.m},set);assert.ok(!('P' in o.fab)&&!('pr' in o.fab));
+  // The same on the server.
+  assert.equal((await put(own,'new','',{style:'RP',ocn:'ROPE1',po:'P',g:'Baby girls',qty:4,q:[4,0,0,0,0,0,0]})).status,200);const y=(n,m)=>x(n,[R({q:4,...m})],50);
+  assert.match((await put(own,'fab','ROPE1',{x:y(0,{l:''})})).error,/rope length of WAIST, RED/);assert.match((await put(own,'fab','ROPE1',{x:y(0,{c:5})})).error,/colour of WAIST/);assert.match((await put(own,'fab','ROPE1',{x:x(0,{})})).error,/40 ropes/);
+  assert.equal((await put(own,'fab','ROPE1',{x:y(0)})).status,200);let F=(await get(own,'ROPE1')).fab;assert.deepEqual(F.P,[{p:'WAIST',c:0,d:'8 mm',q:4,a:5,l:110,w:4,s:3,g:''}]);assert.equal(F.pr,50);
+  assert.match((await put(own,'fask','ROPE1',{x:y(1)})).error,/Nothing is changed/);assert.equal((await put(own,'fask','ROPE1',{x:y(1,{l:90})})).status,200);F=(await get(own,'ROPE1')).fab;assert.equal(F.P[0].l,110);assert.equal(F.ask.P[0].l,90);
+  assert.equal((await put(own,'fyes','ROPE1',{m:F.ask.m})).status,200);F=(await get(own,'ROPE1')).fab;assert.equal(F.P[0].l,90);assert.equal((await put(own,'famd','ROPE1',{x:x(F.n)})).status,200);assert.equal((await get(own,'ROPE1')).fab.P,undefined);
 });
 
 test('fabric program: the same sums as the owner\'s Excel sheet, and only the fabric manager and owners fill it in',async()=>{
