@@ -361,7 +361,7 @@ test('planning pages read Jira, only for the logins that may see them, and never
 test('the fabric manager views the orders, the dashboard and the planning pages, and enters only the fabric program',async()=>{
   assert.equal((await call(own,'users',{name:'Fabric',phone:'9000000077',role:'fab',pin:'5938'})).status,200);
   const u=await login('9000000077','5938'),[,,see,enter]=RO.find(r=>r[0]==='fab');assert.equal(u.user.role,'fab');
-  assert.deepEqual(see,['orders','dash',...TM.plan.s,'fabric']);assert.deepEqual(enter,['fabric']);
+  assert.deepEqual(see,['orders','dash',...TM.plan.s,'fabric','rope']);assert.deepEqual(enter,['fabric','rope']);
   assert.equal((await call(u,'state')).status,200);assert.equal((await call(u,'plan')).status,200);
   assert.equal((await call(u,'users')).status,403);assert.equal((await call(u,'history?ocn=K1')).status,403);assert.equal((await call(u,'sample',{})).status,403);
   for(const type of ['new','cut','pok','feed','out','chk','fin','pk','fix','edit','cancel','restore','size','why','pic'])assert.equal((await put(u,type,'K1',{})).status,403,type)});
@@ -514,21 +514,24 @@ test('cartons: the buyer list, the cartons, their IDs and weights, without chang
   await ok('pl',{rows:[]});assert.equal((await on()).ctn,undefined);
   await put(own,'new','',{style:'KS',ocn:'CTS',po:'P',g:'Baby girls',qty:4,q:q(4),parts:[{name:'Shirt',each:1},{name:'Pant',each:1}]});assert.equal((await put(own,'pl','CTS',{rows:[['A','1','S',4]]})).status,200);o=await get(own,'CTS');assert.ok(o.ctn&&!o.parts[0].ctn)});
 
-test('rope in the fabric program: added or removed, counted in metres, and part of the approval',async()=>{
-  const {apply,newOrder,ropeSum,fabSum}=await import('../public/rules.js'),set={sizes:convert(seed()).sizes},q=[1000,0,0,0,0,0,0],o=newOrder({style:'X',ocn:'X1',po:'P',g:'Baby boys',qty:1000,q},set),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' '+b);
-  const R=(m={})=>({p:'WAIST',c:0,d:'8 mm',q:'',a:5,l:'110',w:4,s:3,g:'',...m}),x=(n,P,pr='')=>({nm:'',roll:20,n,F:[{t:'S/J'}],C:[{n:'RED',q:600,o:[''],R:[{p:'BODY',f:0,a:0,k:.2,w:0,s:''}]},{n:'BLUE',q:'',o:[''],R:[{p:'BODY',f:0,a:0,k:.2,w:0,s:''}]}],...(P?{P,pr}:{})});
-  apply(o,'fab',{x:x(0)},set);assert.ok(!('P' in o.fab));assert.equal(ropeSum(o,o.fab).tot,0);const kg=fabSum(o,o.fab).req,go=(P,pr)=>apply(o,'famd',{x:x(o.fab.n,P,pr)},set);
-  go([R(),R({c:1,q:100,a:0,w:0,s:'',l:50,g:20})],100);const s=ropeSum(o,o.fab);near(s.P[0].tot,600*1.05*1.1*1.04+3);assert.equal(s.P[0].rolls,8);near(s.P[1].tot,50);near(s.P[1].kg,1);assert.equal(s.P[1].rolls,1);near(s.tot,s.P[0].tot+50);near(fabSum(o,o.fab).req,kg);
-  for(const[m,re]of[[{p:''},/name of rope 1/],[{l:''},/length of WAIST, RED/],[{l:0},/rope length/],[{c:2},/colour of WAIST/],[{q:1.5},/whole number/],[{a:51},/50 at most/],[{l:{}},/not a number/]])assert.throws(()=>go([R(m)]),re);assert.throws(()=>go({}),/40 ropes/);assert.throws(()=>go(Array(41).fill(R())),/40 ropes/);
-  // A change of only the rope waits for approval, and the approved one counts. Without ropes it is a program like before.
-  assert.throws(()=>apply(o,'fask',{x:x(o.fab.n,[R(),R({c:1,q:100,a:0,w:0,s:'',l:50,g:20})],100)},set),/Nothing is changed/);apply(o,'fask',{x:x(o.fab.n,[R({l:120})])},set);near(ropeSum(o,o.fab).P[0].l,110);apply(o,'fyes',{m:o.fab.ask.m},set);assert.equal(o.fab.P.length,1);assert.equal(o.fab.P[0].l,120);
-  apply(o,'fask',{x:x(o.fab.n)},set);apply(o,'fyes',{m:o.fab.ask.m},set);assert.ok(!('P' in o.fab)&&!('pr' in o.fab));
+test('rope program: apart from the fabric program, counted in metres, with its own approval',async()=>{
+  const {apply,newOrder,ropeSum,ropeCols,undoes,may}=await import('../public/rules.js'),set={sizes:convert(seed()).sizes},q=[1000,0,0,0,0,0,0],make=m=>newOrder({style:'X',ocn:'X1',po:'P',g:'Baby boys',qty:1000,q,...m},set),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' '+b);
+  const R=(m={})=>({p:'WAIST',n:'RED',u:null,d:'8 mm',q:'',a:5,l:'110',w:4,s:3,g:'',...m}),x=(n,P,pr='')=>({n,P,pr}),o=make({col:[{n:'RED',q:600},{n:'BLUE',q:400}]}),go=(P,pr)=>apply(o,o.rope?'ramd':'rope',{x:x(o.rope?o.rope.n:0,P,pr)},set);
+  assert.throws(()=>go([]),/1 to 40/);go([R(),R({n:'BLUE',q:100,a:0,w:0,s:'',l:50,g:20})],100);assert.equal(o.fab,undefined);let s=ropeSum(o,o.rope);near(s.P[0].tot,600*1.05*1.1*1.04+3);assert.equal(s.P[0].rolls,8);near(s.P[1].tot,50);near(s.P[1].kg,1);assert.equal(s.P[1].rolls,1);near(s.tot,s.P[0].tot+50);
+  for(const[m,re]of[[{p:''},/name of rope 1/],[{l:''},/length of WAIST, RED/],[{l:0},/length of/],[{q:1.5},/whole number/],[{a:51},/50 at most/],[{l:{}},/not a number/]])assert.throws(()=>go([R(m)]),re);assert.throws(()=>go({}),/1 to 40/);assert.throws(()=>go(Array(41).fill(R())),/1 to 40/);
+  // The colours and pieces of the fabric program count when there is one. A colour that is gone counts the full quantity.
+  apply(o,'fab',{x:{nm:'',roll:20,n:0,F:[{t:'S/J'}],C:[{n:'RED',q:700,o:[''],R:[{p:'BODY',f:0,a:0,k:.2,w:0,s:''}]}]}},set);assert.deepEqual(ropeCols(o),[{n:'RED',u:null,q:700}]);assert.equal(ropeSum(o,{P:[R(),R({n:'PINK'})]}).P.map(r=>r.q).join(),'700,1000');
+  // In a set, each rope belongs to a garment.
+  const k=make({parts:[{name:'Top',each:1},{name:'Pant',each:2}]});assert.throws(()=>apply(k,'rope',{x:x(0,[R()])},set),/garment of WAIST/);apply(k,'rope',{x:x(0,[R({n:'',u:1})])},set);assert.equal(ropeSum(k,k.rope).P[0].q,2000);
+  assert.throws(()=>apply(o,'rask',{x:x(o.rope.n,[R(),R({n:'BLUE',q:100,a:0,w:0,s:'',l:50,g:20})],100)},set),/Nothing is changed/);apply(o,'rask',{x:x(o.rope.n,[R({l:120})])},set);near(o.rope.P[0].l,110);assert.throws(()=>go([R()]),/is waiting/);apply(o,'rno',{m:o.rope.ask.m,why:'no'},set);assert.equal(o.rope.no.why,'no');
+  apply(o,'rask',{x:x(o.rope.n,[])},set);apply(o,'ryes',{m:o.rope.ask.m},set);assert.equal(o.rope.P.length,0);assert.equal(ropeSum(o,o.rope).tot,0);
+  for(const [r] of RO){for(const t of ['rope','rask'])assert.equal(may(r,t,{}),['own','own2','fab'].includes(r),r+t);for(const t of ['ramd','ryes','rno'])assert.equal(may(r,t,{}),r==='own',r+t);assert.equal(undoes(r,'rope',{}),r==='own',r)}
+  for(const r of ['erp','me','pm'])assert.ok(RO.find(x=>x[0]===r)[2].includes('rope'),r);for(const r of ['cu','io','pk','fm','ac','qm'])assert.ok(!RO.find(x=>x[0]===r)[2].includes('rope'),r);
   // The same on the server.
-  assert.equal((await put(own,'new','',{style:'RP',ocn:'ROPE1',po:'P',g:'Baby girls',qty:4,q:[4,0,0,0,0,0,0]})).status,200);const y=(n,m)=>x(n,[R({q:4,...m})],50);
-  assert.match((await put(own,'fab','ROPE1',{x:y(0,{l:''})})).error,/rope length of WAIST, RED/);assert.match((await put(own,'fab','ROPE1',{x:y(0,{c:5})})).error,/colour of WAIST/);assert.match((await put(own,'fab','ROPE1',{x:x(0,{})})).error,/40 ropes/);
-  assert.equal((await put(own,'fab','ROPE1',{x:y(0)})).status,200);let F=(await get(own,'ROPE1')).fab;assert.deepEqual(F.P,[{p:'WAIST',c:0,d:'8 mm',q:4,a:5,l:110,w:4,s:3,g:''}]);assert.equal(F.pr,50);
-  assert.match((await put(own,'fask','ROPE1',{x:y(1)})).error,/Nothing is changed/);assert.equal((await put(own,'fask','ROPE1',{x:y(1,{l:90})})).status,200);F=(await get(own,'ROPE1')).fab;assert.equal(F.P[0].l,110);assert.equal(F.ask.P[0].l,90);
-  assert.equal((await put(own,'fyes','ROPE1',{m:F.ask.m})).status,200);F=(await get(own,'ROPE1')).fab;assert.equal(F.P[0].l,90);assert.equal((await put(own,'famd','ROPE1',{x:x(F.n)})).status,200);assert.equal((await get(own,'ROPE1')).fab.P,undefined);
+  assert.equal((await put(own,'new','',{style:'RP',ocn:'ROPE1',po:'P',g:'Baby girls',qty:4,q:[4,0,0,0,0,0,0]})).status,200);const y=(n,m)=>x(n,[R({n:'',...m})],50),F=async()=>(await get(own,'ROPE1')).rope;
+  assert.match((await put(own,'rope','ROPE1',{x:y(0,{l:''})})).error,/length of WAIST/);assert.match((await put(own,'rope','ROPE1',{x:x(0,[])})).error,/1 to 40/);assert.equal((await put(own,'rope','ROPE1',{x:y(0)})).status,200);
+  assert.deepEqual((await F()).P,[{p:'WAIST',n:'',u:null,d:'8 mm',q:'',a:5,l:110,w:4,s:3,g:''}]);assert.match((await put(own,'rope','ROPE1',{x:y(1)})).error,/needs approval/);assert.equal((await put(own,'rask','ROPE1',{x:y(1,{l:90})})).status,200);let r=await F();assert.equal(r.P[0].l,110);assert.equal(r.ask.P[0].l,90);
+  assert.equal((await put(own,'ryes','ROPE1',{m:r.ask.m})).status,200);r=await F();assert.equal(r.P[0].l,90);assert.equal((await put(own,'ramd','ROPE1',{x:y(r.n)})).status,200);assert.equal((await F()).P[0].l,110);assert.equal((await get(own,'ROPE1')).fab,undefined);
 });
 
 test('fabric program: the same sums as the owner\'s Excel sheet, and only the fabric manager and owners fill it in',async()=>{
