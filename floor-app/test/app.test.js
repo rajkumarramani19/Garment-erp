@@ -514,6 +514,17 @@ test('cartons: the buyer list, the cartons, their IDs and weights, without chang
   await ok('pl',{rows:[]});assert.equal((await on()).ctn,undefined);
   await put(own,'new','',{style:'KS',ocn:'CTS',po:'P',g:'Baby girls',qty:4,q:q(4),parts:[{name:'Shirt',each:1},{name:'Pant',each:1}]});assert.equal((await put(own,'pl','CTS',{rows:[['A','1','S',4]]})).status,200);o=await get(own,'CTS');assert.ok(o.ctn&&!o.parts[0].ctn)});
 
+test('rope in the fabric program: added or removed, counted in metres, and part of the approval',async()=>{
+  const {apply,newOrder,ropeSum,fabSum}=await import('../public/rules.js'),set={sizes:convert(seed()).sizes},q=[1000,0,0,0,0,0,0],o=newOrder({style:'X',ocn:'X1',po:'P',g:'Baby boys',qty:1000,q},set),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' '+b);
+  const R=(m={})=>({p:'WAIST',c:0,d:'8 mm',q:'',a:5,l:'110',w:4,s:3,g:'',...m}),x=(n,P,pr='')=>({nm:'',roll:20,n,F:[{t:'S/J'}],C:[{n:'RED',q:600,o:[''],R:[{p:'BODY',f:0,a:0,k:.2,w:0,s:''}]},{n:'BLUE',q:'',o:[''],R:[{p:'BODY',f:0,a:0,k:.2,w:0,s:''}]}],...(P?{P,pr}:{})});
+  apply(o,'fab',{x:x(0)},set);assert.ok(!('P' in o.fab));assert.equal(ropeSum(o,o.fab).tot,0);const kg=fabSum(o,o.fab).req,go=(P,pr)=>apply(o,'famd',{x:x(o.fab.n,P,pr)},set);
+  go([R(),R({c:1,q:100,a:0,w:0,s:'',l:50,g:20})],100);const s=ropeSum(o,o.fab);near(s.P[0].tot,600*1.05*1.1*1.04+3);assert.equal(s.P[0].rolls,8);near(s.P[1].tot,50);near(s.P[1].kg,1);assert.equal(s.P[1].rolls,1);near(s.tot,s.P[0].tot+50);near(fabSum(o,o.fab).req,kg);
+  for(const[m,re]of[[{p:''},/name of rope 1/],[{l:''},/length of WAIST, RED/],[{l:0},/rope length/],[{c:2},/colour of WAIST/],[{q:1.5},/whole number/],[{a:51},/50 at most/],[{l:{}},/not a number/]])assert.throws(()=>go([R(m)]),re);assert.throws(()=>go({}),/40 ropes/);assert.throws(()=>go(Array(41).fill(R())),/40 ropes/);
+  // A change of only the rope waits for approval, and the approved one counts. Without ropes it is a program like before.
+  assert.throws(()=>apply(o,'fask',{x:x(o.fab.n,[R(),R({c:1,q:100,a:0,w:0,s:'',l:50,g:20})],100)},set),/Nothing is changed/);apply(o,'fask',{x:x(o.fab.n,[R({l:120})])},set);near(ropeSum(o,o.fab).P[0].l,110);apply(o,'fyes',{m:o.fab.ask.m},set);assert.equal(o.fab.P.length,1);assert.equal(o.fab.P[0].l,120);
+  apply(o,'fask',{x:x(o.fab.n)},set);apply(o,'fyes',{m:o.fab.ask.m},set);assert.ok(!('P' in o.fab)&&!('pr' in o.fab));
+});
+
 test('fabric program: the same sums as the owner\'s Excel sheet, and only the fabric manager and owners fill it in',async()=>{
   const {apply,newOrder,may,fabSum}=await import('../public/rules.js'),set={sizes:convert(seed()).sizes},q=[1000,0,0,0,0,0,0];
   const o=newOrder({style:'X',ocn:'X1',po:'P',g:'Baby boys',qty:1000,q},set),was=JSON.stringify(o);

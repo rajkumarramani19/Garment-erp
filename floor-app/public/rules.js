@@ -289,6 +289,10 @@ const fabBase=(o,c)=>oq(o)*(o.parts&&o.parts[c.g]?o.parts[c.g].each:1);
 function fabSum(o,x){const roll=+x.roll||0,C=x.C.map(c=>{const q=c.q===''?fabBase(o,c):+c.q;return{q,R:c.R.map(r=>{const qa=q*(1+(+r.a||0)/100),kg=qa*(+r.k||0),kw=kg*(1+(+r.w||0)/100);return{...r,qa,kg,kw,tot:kw+(+r.s||0)}})}});
   const L=C.flatMap((c,i)=>x.F.map((_,f)=>{const R=c.R.filter(r=>r.f===f),req=sum(R.map(r=>r.tot)),own=x.C[i].o[f],ord=own===''||own==null?req:+own;return R.length&&{c:i,f,req,ord,rolls:roll?Math.ceil(ord/roll-1e-9):0}}).filter(Boolean));
   return{C,L,req:sum(L.map(l=>l.req)),ord:sum(L.map(l=>l.ord)),rolls:sum(L.map(l=>l.rolls))}}
+// Rope (drawcord) of the same program, in metres: x.P, only there when a rope is added. Each rope belongs to one colour (c) and takes its
+// pieces, unless it has its own (q). Pieces with allowance x cm for one piece / 100, plus wastage, plus sample. g is grams for one metre.
+function ropeSum(o,x){const Q=fabSum(o,x).C,roll=+x.pr||0,P=(x.P||[]).map(r=>{const q=r.q===''?Q[r.c].q:+r.q,qa=q*(1+(+r.a||0)/100),m=qa*(+r.l||0)/100,mw=m*(1+(+r.w||0)/100),tot=mw+(+r.s||0);return{...r,q,qa,m,mw,tot,kg:tot*(+r.g||0)/1000,rolls:roll?Math.ceil(tot/roll-1e-9):0}});
+  return{P,tot:sum(P.map(r=>r.tot)),kg:sum(P.map(r=>r.kg)),rolls:sum(P.map(r=>r.rolls))}}
 // The first saving (fab) counts at once. After that a change is asked for (fask) and waits in o.fab.ask, with its number m and the
 // reason why, until Raj approves it (fyes) or not (fno). Raj can also change the program directly (famd). The saved sheet stays until then.
 CT.fab=(o,p)=>{if(o.fab)throw new Bad('This fabric program is already saved. A change needs approval.');o.fab=program(o,p)};
@@ -298,7 +302,7 @@ CT.famd=(o,p)=>{if(saved(o).ask)throw new Bad('A change is waiting. Approve it o
 CT.fask=(o,p)=>{const F=saved(o),{n,...x}=program(o,p),m=(F.m||0)+1;if(same(x,F))throw new Bad('Nothing is changed yet.');delete F.no;F.m=m;F.ask={...x,m,why:some(p.why,200),d:now()}};
 CT.fyes=(o,p)=>{const{m,why,d,...x}=asked(o,p);o.fab={...x,n:o.fab.n+1,m}};
 CT.fno=(o,p)=>{asked(o,p);o.fab.no={why:some(p.why,200),d:now()};delete o.fab.ask};
-const same=(a,b)=>['nm','roll','F','C'].every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]));
+const same=(a,b)=>['nm','roll','F','C','P','pr'].every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]));
 function program(o,p){const x=p.x,list=(a,max)=>Array.isArray(a)&&a.length>0&&a.length<=max&&a.every(v=>v&&typeof v==='object');
   if(!x||!list(x.F,10)||!list(x.C,20)||!x.C.every(c=>list(c.R,20)&&Array.isArray(c.o)))throw new Bad('The fabric program needs a fabric, a colour and a part.');
   if((o.fab?o.fab.n:0)!==x.n)throw new Bad('Someone else saved this fabric program just now. Open the page again and look at it first.');
@@ -308,7 +312,10 @@ function program(o,p){const x=p.x,list=(a,max)=>Array.isArray(a)&&a.length>0&&a.
     return{n,g:o.parts?c.g:null,q,R:c.R.map(r=>{const p=text(r.p,`part name in ${n}`,30),at=` of ${p}, ${n}`;if(!int(r.f)||!F[r.f])throw new Bad(`Choose the fabric${at}.`);const k=num(r.k,'consumption'+at,20);if(!k)throw new Bad(`Type the consumption${at}.`);
       return{p,f:r.f,a:num(r.a,'allowance'+at,50,true)||0,k,w:num(r.w,'wastage'+at,50,true)||0,s:num(r.s,'sample weight'+at,1000,true)||''}}),o:F.map((_,f)=>num(c.o[f],`order weight of ${n}`,MAX,true))}});
   const roll=num(x.roll,'weight of one roll',1000);if(!roll)throw new Bad('Type the weight of one roll.');
-  return{nm:some(x.nm,80),roll,F,C,b:oq(o),n:x.n+1}}
+  if(x.P!=null&&!(Array.isArray(x.P)&&x.P.length<=40&&x.P.every(v=>v&&typeof v==='object')))throw new Bad('There can be 40 ropes at most.');
+  const P=(x.P||[]).map((r,i)=>{const p=text(r.p,`name of rope ${i+1}`,30);if(!int(r.c)||!C[r.c])throw new Bad(`Choose the colour of ${p}.`);const at=` of ${p}, ${C[r.c].n}`,q=num(r.q,'pieces'+at,MAX,true),l=num(r.l,'rope length'+at,1000);if(q!==''&&(!int(q)||!q))throw new Bad(`The pieces${at} must be a whole number.`);if(!l)throw new Bad(`Type the rope length${at}.`);
+    return{p,c:r.c,d:some(r.d,80),q,a:num(r.a,'allowance'+at,50,true)||0,l,w:num(r.w,'wastage'+at,50,true)||0,s:num(r.s,'sample metres'+at,10000,true)||'',g:num(r.g,'weight'+at,1000,true)||''}});
+  return{nm:some(x.nm,80),roll,F,C,...(P.length?{P,pr:num(x.pr,'metres in one roll of rope',MAX,true)||''}:{}),b:oq(o),n:x.n+1}}
 
 // The PO and the size breakup come about two weeks after the order is confirmed. Merchandising adds them then, together or one by one.
 // What is there already is changed only by an owner. The sizes may add up to another quantity (p.qty) than the one confirmed.
@@ -363,4 +370,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {oq,FT,fabBase,fabSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {oq,FT,fabBase,fabSum,ropeSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
