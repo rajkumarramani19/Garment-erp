@@ -232,3 +232,9 @@ textarea{font:inherit;color:inherit;width:100%;border:1.5px solid transparent;bo
 /* The morning email, shown as it arrives: always a white sheet. */
 .mailp{background:#fff;border-radius:16px;border:1px solid var(--line);max-width:700px;overflow:hidden}
 .mailp td{font-weight:400!important}.mailp td::before{content:none}.mailp b{font-weight:700}.mailp td b{font-size:16px!important}.mailp td b[style]{font-size:34px!important}
+
+/* ===== Floor agent ===== */
+.ag{display:grid;gap:18px;max-width:820px}.agl{display:grid;gap:18px}.agt{display:grid;gap:10px;scroll-margin-top:90px}.agq{justify-self:end;max-width:85%;margin:0;padding:10px 16px;border-radius:18px 18px 4px 18px;background:var(--pill);color:var(--onp);overflow-wrap:anywhere}
+.aga{justify-self:start;max-width:100%;display:grid;gap:8px;padding:16px 18px;border-radius:4px 20px 20px 20px;background:var(--glass);border:1px solid var(--rim);overflow-wrap:anywhere}.aga p{margin:0}.aga pre{margin:4px 0;padding:14px;border-radius:14px;background:var(--well);font:inherit;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+@media(max-width:400px){body .dock .dk:not(.pc){width:13.6vw}.dock>i{margin-inline:2px}.nm{letter-spacing:-.02em}}
+.agf label{display:block;margin-bottom:6px}.agf input{flex:1 1 260px;min-width:0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

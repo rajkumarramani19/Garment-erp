@@ -621,3 +621,12 @@ test('fabric program: the same sums as the owner\'s Excel sheet, and only the fa
   assert.match((await put(own,'fyes','FP1',{m:1})).error,/not waiting any more/);assert.equal((await put(own,'fyes','FP1',{m:2})).status,200);v=await F();assert.equal(v.nm,'B');assert.equal(v.n,2);assert.equal(v.ask,undefined);assert.equal(v.why,undefined);
   assert.equal((await put(fm,'fask','FP1',{x:nw(2,'C')})).status,200);assert.equal((await put(own,'fno','FP1',{m:3,why:'Too much'})).status,200);v=await F();assert.equal(v.nm,'B');assert.equal(v.no.why,'Too much');assert.equal(v.ask,undefined);
   assert.equal((await put(own,'famd','FP1',{x:nw(2,'D')})).status,200);assert.equal((await F()).nm,'D');assert.equal((await put(fm,'fask','FP1',{x:nw(2,'E')})).status,400);assert.equal((await put(fm,'fask','FP1',{x:nw(3,'E')})).status,200);assert.equal((await F()).ask.m,4)});
+
+test('the Floor agent answers from the orders, only with what it knows, and changes nothing',async()=>{
+  const {answer,behind,spoken}=await import('../public/agent.js'),{seed,RO,ago}=await import('../public/rules.js'),L=seed().orders,was=JSON.stringify(L),say=(q,p)=>answer(q,L,p).lines.join('\n');
+  for(const [r,,see] of RO)assert.equal(see.includes('agent'),['own','own2','own3','erp'].includes(r),r);
+  assert.match(say('Where is 2101?'),/OCN 2101.*ordered/);assert.match(say('where is 21 01'),/OCN 2101/);assert.match(say('How is line 2?'),/^Line 2/);assert.equal(answer('how are the lines',L).lines.length,4);
+  assert.match(say('daily briefing'),/open[\s\S]*Yesterday[\s\S]*Today so far/);assert.ok(answer('what is the weather',L).lost);assert.match(answer('Write a message to Lines',L).msg,/Hello Lines team/);assert.ok(answer('write a message to the team',L).teams.length);
+  const o=L.find(o=>o.ocn==='2101');o.ship=ago(3);assert.equal(behind(L,null)[0].o,o);assert.match(say('what is delayed'),/3 days ago/);delete o.ship;
+  assert.match(say('what is delayed',{connected:true,orders:[{no:'2101',steps:[{name:'CUTTING',cat:'new',due:ago(4)}]}]}),/CUTTING by 4 days/);
+  assert.equal(spoken('OCN 2101: 1,040 pieces'),', O C N 2 1 0 1,: 1040 pieces');assert.equal(JSON.stringify(L),was);assert.deepEqual(answer('daily briefing',[]).lines,['There are no orders in the app yet.'])});
