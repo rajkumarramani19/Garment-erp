@@ -2,15 +2,10 @@
 // It works by itself, without an outside AI service: it knows the questions below and nothing else, and it changes nothing.
 import {all,av,cutT,chd,fed,full,irw,lane,lanes,oq,outT,stage,sum,today,units,ago} from './rules.js';
 import {dayOn,holds,lineList} from './report.js';
-import {late as lateDays} from './plan.js';
-const f=n=>(+n||0).toLocaleString('en-IN'),MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const date=s=>+s.slice(8)+' '+MO[+s.slice(5,7)-1],days=n=>n+(n===1?' day':' days'),gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
-const and=L=>L.length>1?L.slice(0,-1).join(', ')+' and '+L.at(-1):L[0]||'',un=s=>s.replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(n));
-const name=o=>o.style?`${o.style} (OCN ${o.ocn})`:'OCN '+o.ocn,what=o=>o.parts?'sets':'pieces',open=o=>stage(o)[2]!=='Packed';
+import {and,date,days,f,gap,lastWork,lateLines,MEANS,missing,name,open,what} from './behind.js';
+export {behind} from './behind.js';
+const un=s=>s.replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(n));
 const some=(L,n)=>L.length>n?[...L.slice(0,n),`And ${L.length-n} more.`]:L;
-// The last day with floor work on an order, or '' before cutting has started.
-export const lastWork=o=>units([o]).concat(o).flatMap(u=>[...u.cut||[],...u.feed||[],...u.out||[]].map(x=>x.d).concat(Object.keys(u.log||{}))).sort().at(-1)||'';
-const missing=o=>[!o.po&&'the PO',o.tq&&'the sizes',!o.ship&&'the delivery date'].filter(Boolean);
 
 // What is still to do in each department, from the pieces that have reached it.
 export const TEAMS=[
@@ -27,16 +22,6 @@ const todo=(t,o)=>t[5]?sum(units([o]).map(t[5])):o.parts?all(o,full):all(o,(o,i)
 export const pending=(t,L)=>L.filter(open).map(o=>({o,n:todo(t,o)})).filter(x=>x.n>0).sort((a,b)=>(a.o.ship||'9')<(b.o.ship||'9')?-1:1);
 const teamOf=q=>/final/.test(q)?TEAMS[6]:/panel/.test(q)?TEAMS[1]:TEAMS.find(t=>t[2].test(q));
 
-// Orders that are behind, each with the reasons, the most urgent first.
-export function behind(L,plan){const t=today();
-  return L.filter(open).map(o=>{const why=[],w=lastWork(o),left=o.ship?gap(t,o.ship):null,jira=plan&&plan.connected&&plan.orders.find(x=>x.no&&x.no.toUpperCase()===o.ocn.trim().toUpperCase());let hot=0;
-    if(left!==null&&left<0){why.push(`the delivery date was ${date(o.ship)}, ${days(-left)} ago`);hot=1000-left}
-    else if(left!==null&&left<=7){why.push(`delivery is ${left?'in '+days(left):'today'} and ${f(oq(o)-sum(o.pk))} ${what(o)} are not packed`);hot=500-left}
-    if(w&&gap(w,t)>=2){why.push(`no floor entry for ${days(gap(w,t))}`);hot+=gap(w,t)}
-    if(!w&&missing(o).length&&o.date&&gap(o.date,t)>14){why.push(`still waiting for ${and(missing(o))} after ${days(gap(o.date,t))}`);hot+=50}
-    const s=jira?jira.steps.filter(lateDays).sort((a,b)=>lateDays(b)-lateDays(a)):[];if(s.length){why.push(`${s.length} TNA ${s.length>1?'steps are':'step is'} late, the longest is ${s[0].name} by ${days(lateDays(s[0]))}`);hot+=100+lateDays(s[0])}
-    return{o,why,hot}}).filter(x=>x.why.length).sort((a,b)=>b.hot-a.hot)}
-const lateLines=(L,plan)=>behind(L,plan).map(x=>`${name(x.o)}: ${x.why.join(', and ')}.`);
 
 const DONE=[['cut','cut'],['sent','sent to printing or embroidery'],['rec','received back'],['feed','fed to the lines'],['out','came off the lines'],['chk','passed checking'],['fin','passed final checking'],['irn','ironed']];
 function dayWork(L,t,word){const U=units(L),n=k=>sum(U.map(o=>dayOn(o,k,t))),P=L.filter(o=>!o.parts),S=L.filter(o=>o.parts),pk=sum(P.map(o=>dayOn(o,'pk',t))),ps=sum(S.map(o=>dayOn(o,'pk',t)));
@@ -70,7 +55,7 @@ export function answer(text,L,plan){const q=' '+text.toLowerCase().replace(/[’
   if(O.length)return{lines:O.slice(0,3).flatMap(one).concat(O.length>3?[`${O.length-3} more orders have this name. Say the OCN number.`]:[])};
   if(has(/brief|summary|report|good morning|status of (the )?(floor|factory)/)){const y=dayWork(L,ago(1),'Yesterday'),t=dayWork(L,today(),'Today so far'),l=lateLines(L,plan),a=attention(L);
     return{lines:[`${live.length} ${live.length===1?'order is':'orders are'} open.`,...y,...t,l.length?`${l.length} ${l.length===1?'order is':'orders are'} behind:`:'No order is behind.',...l.slice(0,3),...(l.length>3?[`Ask "What is delayed" for the other ${l.length-3}.`]:[]),...(a.length?['Needs your attention:',...a.slice(0,3),...(a.length>3?[`Ask "What needs my attention" for the other ${a.length-3}.`]:[])]:[])]}}
-  if(has(/delay|late\b|behind|stuck|urgent|slow|problem/)){const l=lateLines(L,plan);return{lines:l.length?[`${l.length} ${l.length===1?'order is':'orders are'} behind. The most urgent is first.`,...some(l,8)]:['No order is behind.'],note:'Behind means: the delivery date is past or within 7 days, no floor entry for 2 days or more, the PO or sizes are missing after 14 days, or a TNA step is late.'}}
+  if(has(/delay|late\b|behind|stuck|urgent|slow|problem/)){const l=lateLines(L,plan);return{lines:l.length?[`${l.length} ${l.length===1?'order is':'orders are'} behind. The most urgent is first.`,...some(l,8)]:['No order is behind.'],note:MEANS}}
   if(has(/attention|held|hold|approv|decide|pending for me/)){const a=attention(L);return{lines:a.length?some(a,8):['Nothing needs your attention now.']}}
   if(has(/rework|reject|quality|damage|\boil\b/)){const U=units(L),s=(k,i)=>sum(U.map(o=>sum(o[k][i])));return{lines:['In all orders so far:',`${f(s('chk',1)+s('fin',1)+sum(U.map(o=>sum(o.iRw||[]))))} pieces are in rework.`,`${f(s('chk',2)+s('fin',2))} pieces have oil.`,`${f(s('chk',3)+s('fin',3))} pieces are rejected.`]}}
   if(has(/deliver|ship|dispatch/)){const s=live.filter(o=>o.ship).sort((a,b)=>a.ship<b.ship?-1:1),n=live.length-s.length;return{lines:[...some(s.map(o=>`${date(o.ship)}: ${name(o)}, ${f(oq(o)-sum(o.pk))} ${what(o)} still to pack. Now in: ${stage(o)[0]}.`),6),...(n?[`${n} open ${n===1?'order has':'orders have'} no delivery date.`]:[])]}}
@@ -84,26 +69,53 @@ export function answer(text,L,plan){const q=' '+text.toLowerCase().replace(/[’
 // Numbers of orders are read digit by digit.
 export const spoken=s=>s.replace(/\(?OCN ([\w-]+)\)?/g,(_,n)=>', O C N '+(/^\d+$/.test(n)?[...n].join(' '):n)+',').replace(/TNA/g,'T N A').replace(/PO\b/g,'P O').replace(/(\d),(?=\d)/g,'$1');
 
-// h: small helpers of app.js, get(): {S, plan, me, on}
+// The star and its panel. They sit outside the page, so a page change does not touch them.
+// h: small helpers of app.js, get(): {S, plan, me}
 export function agentPages(h,get){
-  const{esc,bt,toast,render}=h,Rec=window.SpeechRecognition||window.webkitSpeechRecognition,voice=window.speechSynthesis;let log=[],typed='',who=null,rec=null,aloud=true;try{aloud=localStorage.getItem('floor-speak')!=='0'}catch(e){}
+  const{esc,bt,toast,load}=h,Rec=window.SpeechRecognition||window.webkitSpeechRecognition,voice=window.speechSynthesis,$=q=>box.querySelector(q);
+  const saved=k=>{try{return localStorage.getItem(k)!=='0'}catch(e){return true}},keep=(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch(e){}};
+  let log=[],typed='',who=null,rec=null,aloud=saved('floor-speak'),roam=saved('floor-star'),open=false,on=false;
+  const box=document.createElement('div');box.id='zua';box.hidden=true;document.body.append(box);
+  const STAR='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="zg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe89a"/><stop offset="1" stop-color="#f7b21b"/></linearGradient></defs><path d="M32 6 39.6 22.6 57.7 24.7 44.3 37 47.9 54.9 32 45.9 16.1 54.9 19.7 37 6.3 24.7 24.4 22.6Z" fill="url(#zg)" stroke="#d98e04" stroke-width="3" stroke-linejoin="round"/><g class="ze" fill="#4a3200"><circle cx="26.5" cy="31" r="2.6"/><circle cx="37.5" cy="31" r="2.6"/></g><path d="M27.5 37q4.5 4 9 0" fill="none" stroke="#4a3200" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  box.innerHTML=`<button type="button" class="zs" data-a="zopen" aria-label="Ask Zua" aria-haspopup="dialog"><i>${STAR}</i><span>Zua</span></button><section class="zp" role="dialog" aria-label="Zua" hidden></section>`;
+  const star=$('.zs'),pane=$('.zp');
   const hush=()=>{if(rec){const r=rec;rec=null;r.abort()}if(voice&&voice.speaking)voice.cancel()};
   // Short sentences one after another: some browsers stop in the middle of a long text.
   const say=L=>{if(!voice)return;voice.cancel();const v=voice.getVoices(),own=v.find(x=>/en[-_]IN/i.test(x.lang));L.forEach(s=>{const u=new SpeechSynthesisUtterance(spoken(s));u.lang='en-IN';if(own)u.voice=own;voice.speak(u)})};
   const first=()=>get().me.name.trim().split(/\s+/)[0];
-  const ask=t=>{t=t.trim().slice(0,300);if(!t)return toast('Type or say a question first.');const{S,plan}=get(),a=answer(t,S.orders,plan);log=[...log,{q:t,...a}].slice(-12);typed='';render();if(aloud)say([a.lost?`Sorry, ${first()}.`:`Okay, ${first()}.`,...a.lines]);const e=document.querySelector('.agl>:last-child');if(e)e.scrollIntoView({block:'start'})};
-  return{hush,ask:()=>ask(typed),
-  page(){const{me,S}=get();if(who!==me.id){who=me.id;log=[];typed=''}
-    const turn=(x,i)=>`<div class="agt"><p class="agq"><span class="sr">You: </span>${esc(x.q)}</p><div class="aga">${x.lines.map(l=>`<p>${esc(l)}</p>`).join('')}${x.msg?`<pre>${esc(x.msg)}</pre>`:''}${x.teams?`<div class="fx">${x.teams.map(t=>bt('agq',esc(t),'',`data-v="Write a message to ${esc(t)}"`)).join('')||'<p>No team has pending work.</p>'}</div>`:''}${x.note?`<p class="note">${esc(x.note)}</p>`:''}<div class="fx">${x.msg?bt('agcopy','Copy the message','p',`data-v="${i}"`):''}${voice?bt('agsay','Read it to me','',`data-v="${i}"`):''}</div></div></div>`;
-    return`<div class="ag"><div class="box"><h2>Hello ${esc(first())}, I am Zua</h2><p>Ask me about the floor. I answer from the entries in this app. I change nothing and send nothing.</p><div class="fx">${QUICK.map(x=>bt('agq',x[1],'',`data-v="${x[2]}"`)).join('')}</div></div>
-<div class="agl" aria-live="polite">${log.map(turn).join('')}</div>
-<form id="ag" class="box agf"><label for="agi">Your question</label><div class="fx"><input id="agi" data-ag="1" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Where is ${esc(S.orders[0]?S.orders[0].ocn:'2101')}?" value="${esc(typed)}">${bt('agask','Ask','p','type="button"')}${Rec?bt('agmic',rec?'Listening, tap to stop':'Speak','','type="button" aria-pressed="'+!!rec+'"'):''}${voice?bt('agvoice',aloud?'Voice is on':'Voice is off','',`type="button" aria-pressed="${aloud}"`):''}</div></form></div>`},
-  type(v){typed=v},
-  act:{agask(){ask(typed)},agq(v){ask(v)},
+  const turn=(x,i)=>`<div class="agt"><p class="agq"><span class="sr">You: </span>${esc(x.q)}</p><div class="aga">${x.lines.map(l=>`<p>${esc(l)}</p>`).join('')}${x.msg?`<pre>${esc(x.msg)}</pre>`:''}${x.teams?`<div class="fx">${x.teams.map(t=>bt('agq',esc(t),'',`data-v="Write a message to ${esc(t)}"`)).join('')||'<p>No team has pending work.</p>'}</div>`:''}${x.note?`<p class="note">${esc(x.note)}</p>`:''}<div class="fx">${x.msg?bt('agcopy','Copy the message','p',`data-v="${i}"`):''}${voice?bt('agsay','Read it to me','',`data-v="${i}"`):''}</div></div></div>`;
+  function draw(){const{S}=get();pane.innerHTML=`<header><i>${STAR}</i><h2>Zua</h2>${bt('zclose','Close','','type="button"')}</header>
+<div class="agl" aria-live="polite"><div class="aga"><p><b>Hello ${esc(first())}, I am Zua.</b></p><p>Ask me about the floor. I answer from the entries in this app. I change nothing and send nothing.</p><div class="fx">${QUICK.map(x=>bt('agq',x[1],'',`data-v="${x[2]}"`)).join('')}</div>${matchMedia('(prefers-reduced-motion:reduce)').matches?'':`<div class="fx">${bt('zroam',roam?'Star: moves around':'Star: stays still','',`aria-pressed="${roam}"`)}</div>`}</div>${log.map(turn).join('')}</div>
+<form id="ag"><label for="agi" class="sr">Your question</label><input id="agi" data-ag="1" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Where is ${esc(S.orders[0]?S.orders[0].ocn:'2101')}?" value="${esc(typed)}"><div class="fx">${bt('agask','Ask','p','type="button"')}${Rec?bt('agmic',rec?'Listening, tap to stop':'Speak','','type="button" aria-pressed="'+!!rec+'"'):''}${voice?bt('agvoice',aloud?'Voice is on':'Voice is off','',`type="button" aria-pressed="${aloud}"`):''}</div></form>`;
+    if(log.length){const l=$('.agl'),e=l.lastElementChild;l.scrollTop=e.offsetTop-l.offsetTop-8}}
+  const ask=t=>{t=t.trim().slice(0,300);if(!t)return toast('Type or say a question first.');const{S,plan}=get(),a=answer(t,S.orders,plan);log=[...log,{q:t,...a}].slice(-12);typed='';draw();if(aloud)say([a.lost?`Sorry, ${first()}.`:`Okay, ${first()}.`,...a.lines])};
+  const close=()=>{if(!open)return;open=false;hush();pane.hidden=true;star.hidden=false;place(0);star.focus({preventScroll:true})};
+  // ----- the star goes here and there. It looks for a free place and keeps off buttons and boxes.
+  const still=()=>!roam||matchMedia('(prefers-reduced-motion:reduce)').matches,W=64,H=80;let pos=null,near=false,step=0;
+  const cost=(x,y)=>{let n=0;for(const[a,b]of[[8,8],[56,8],[32,36],[8,72],[56,72]]){const e=document.elementsFromPoint(x+a,y+b).find(e=>!box.contains(e));if(!e)continue;if(e.closest('button,a,input,select,textarea,label,.dock,#upd,.sav,.drop'))n+=9;else if([...e.childNodes].some(c=>c.nodeType===3&&c.data.trim()))n+=2}return n};
+  function spot(){const w=document.documentElement.clientWidth,h=innerHeight,x1=w-W-10,y0=90,y1=h-H-104;let best=null;
+    if(still())return{x:x1,y:Math.max(y0,y1)};
+    for(let i=0;i<30;i++){const x=10+Math.random()*(x1-10),y=y0+Math.random()*Math.max(1,y1-y0),far=pos?Math.hypot(x-pos.x,y-pos.y):999,c=cost(x,y)+(far<150?4:0);if(!best||c<best.c)best={x,y,c};if(!c)break}return best}
+  const place=ms=>{pos=spot();star.style.transition=ms?`translate ${ms}ms ease-in-out,opacity .5s,scale .5s`:'opacity .5s,scale .5s';star.style.translate=`${pos.x}px ${pos.y}px`};
+  const away=v=>star.classList.toggle('away',v),typing=()=>{const e=document.activeElement;return e&&!box.contains(e)&&e.matches('input:not([type=file]),textarea,select')};
+  const idle=()=>!on||open||document.hidden||near||star.matches(':focus-visible')||document.documentElement.classList.contains('loading');
+  // One time it glides, the next time it goes away and comes back somewhere else.
+  setInterval(()=>{if(idle()||still()||typing())return;if(step++%2)place(3200);else{away(true);setTimeout(()=>{place(0);setTimeout(()=>{if(!typing())away(false)},250)},700)}},7000);
+  // It waits when the mouse comes near, hides while someone types, and moves off a button after scrolling.
+  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!on||open)return;const r=star.getBoundingClientRect(),n=Math.hypot(e.clientX-r.x-W/2,e.clientY-r.y-H/2)<110;if(n&&!near){star.style.transition='opacity .5s,scale .5s';star.style.translate=`${r.x}px ${r.y}px`;pos={x:r.x,y:r.y}}near=n},{passive:true});
+  document.addEventListener('focusin',()=>away(typing()));document.addEventListener('focusout',()=>setTimeout(()=>away(typing()),50));
+  let sc;const settle=()=>{clearTimeout(sc);sc=setTimeout(()=>{if(!idle()&&pos&&(still()||cost(pos.x,pos.y)>8||pos.x>document.documentElement.clientWidth-W||pos.y>innerHeight-H))place(900)},350)};addEventListener('scroll',settle,{passive:true});addEventListener('resize',settle);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&open)close()});addEventListener('popstate',close);
+  return{ask:()=>ask(typed),type(v){typed=v},
+  // Called at each drawing of a page: v is true only for the Owner 1 login.
+  show(v){const id=v?get().me.id:null;if(id!==who){who=id;log=[];typed='';open=false;pane.hidden=true;pane.innerHTML='';star.hidden=false;hush()}if(v===on)return;on=v;box.hidden=!v;if(v){away(false);setTimeout(()=>place(0),0)}},
+  act:{zopen(){load();open=true;star.hidden=true;pane.hidden=false;near=false;draw();if(matchMedia('(pointer:fine)').matches)$('#agi').focus({preventScroll:true})},zclose:close,
+    zroam(){roam=!roam;keep('floor-star',roam);draw()},
+    agask(){ask(typed)},agq(v){ask(v)},
     agsay(v){const x=log[+v];if(!x)return;if(voice.speaking)return hush();say(x.msg?[...x.lines,...x.msg.split('\n')]:x.lines)},
-    agvoice(){aloud=!aloud;if(!aloud)hush();try{localStorage.setItem('floor-speak',aloud?'1':'0')}catch(e){}render()},
-    async agcopy(v){const m=log[+v].msg;try{await navigator.clipboard.writeText(m);toast('The message is copied. Paste it in WhatsApp or an email.')}catch(e){const p=document.querySelectorAll('.agl>*')[+v].querySelector('pre');getSelection().selectAllChildren(p);toast(document.execCommand('copy')?'The message is copied. Paste it in WhatsApp or an email.':'Hold the message with your finger and choose Copy.')}},
-    agmic(){if(rec){hush();return render()}if(voice){voice.cancel();if(aloud)voice.speak(new SpeechSynthesisUtterance(' '))}
+    agvoice(){aloud=!aloud;if(!aloud)hush();keep('floor-speak',aloud);draw()},
+    async agcopy(v){const ok='The message is copied. Paste it in WhatsApp or an email.';try{await navigator.clipboard.writeText(log[+v].msg);toast(ok)}catch(e){getSelection().selectAllChildren(box.querySelectorAll('.agt')[+v].querySelector('pre'));toast(document.execCommand('copy')?ok:'Hold the message with your finger and choose Copy.')}},
+    agmic(){if(rec){hush();return draw()}if(voice){voice.cancel();if(aloud)voice.speak(new SpeechSynthesisUtterance(' '))}
       const r=rec=new Rec();r.lang='en-IN';r.onresult=e=>{if(rec!==r)return;rec=null;ask(e.results[0][0].transcript)};
-      r.onerror=e=>{if(rec!==r)return;rec=null;render();toast(e.error==='no-speech'?'I did not hear anything. Tap Speak and try again.':e.error==='not-allowed'||e.error==='service-not-allowed'?'The microphone is not allowed here. Allow it in the browser, or type the question.':'The microphone did not work. Type the question.')};
-      r.onend=()=>{if(rec===r){rec=null;render()}};try{r.start();render()}catch(e){rec=null;render();toast('The microphone did not work. Type the question.')}}}}}
+      r.onerror=e=>{if(rec!==r)return;rec=null;draw();toast(e.error==='no-speech'?'I did not hear anything. Tap Speak and try again.':e.error==='not-allowed'||e.error==='service-not-allowed'?'The microphone is not allowed here. Allow it in the browser, or type the question.':'The microphone did not work. Type the question.')};
+      r.onend=()=>{if(rec===r){rec=null;draw()}};try{r.start();draw()}catch(e){rec=null;draw();toast('The microphone did not work. Type the question.')}}}}}

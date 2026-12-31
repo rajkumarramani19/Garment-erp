@@ -353,7 +353,7 @@ test('the ERP login sees everything and changes nothing',async()=>{
   assert.deepEqual(await get(own,'K1'),was)});
 
 test('Owner 3 sees everything, also prices and phone numbers, and changes nothing',async()=>{
-  const {seesPrice,NM,may,EN}=await import('../public/rules.js'),[,,see,enter]=RO.find(r=>r[0]==='own3');assert.deepEqual(enter,[]);for(const s of Object.keys(NM))assert.equal(see.includes(s),!['neworder','agent'].includes(s),s);for(const t of Object.keys(EN))assert.ok(!may('own3',t,{}),t);
+  const {seesPrice,NM,may,EN}=await import('../public/rules.js'),[,,see,enter]=RO.find(r=>r[0]==='own3');assert.deepEqual(enter,[]);for(const s of Object.keys(NM))assert.equal(see.includes(s),s!=='neworder',s);for(const t of Object.keys(EN))assert.ok(!may('own3',t,{}),t);
   assert.equal((await call(own,'users',{name:'O3',phone:'9000000041',role:'own3',pin:'5937'})).status,200);const v=await login('9000000041','5937'),was=await get(own,'K1');assert.equal(v.user.role,'own3');assert.deepEqual(await get(v,'K1'),was);assert.ok((await call(v,'history?ocn=K1')).list.length);
   assert.equal((await put(own,'price','K1',{v:3.5})).status,200);assert.ok(seesPrice('own3')&&(await call(v,'state')).prices.some(p=>p.key==='p:K1'&&p.data.v===3.5));
   const u=await call(v,'users');assert.equal(u.status,200);assert.ok(u.users.every(x=>x.phone));assert.ok(!/salt|"pin"/.test(JSON.stringify(u)));
@@ -365,6 +365,8 @@ test('the morning email goes out at the set time, with yesterday, and never hold
   assert.deepEqual([(await call(own,'mail')).ready,(await call(own,'mail')).last],[true,null]);
   assert.equal((await run()).status,200);const m=mails.at(-1);assert.equal(mails.length,1);assert.deepEqual(m.b.to,['boss@example.com']);assert.equal(m.h.authorization,'Bearer k-test');assert.equal(m.h['idempotency-key'],'floor-'+ago(1));
   assert.match(m.b.subject,new RegExp('^Floor report '+ago(1).split('-').reverse().join('-')));assert.ok(!/\$|price/i.test(m.b.html+m.b.text));
+  assert.match(m.b.text,/Orders that are behind/);{const {seed}=await import('../public/rules.js'),L=seed().orders,o=L.find(o=>o.ocn==='2101');o.style='<i>x';o.ship=ago(3);
+    const p={connected:true,orders:[{no:'2102',steps:[{name:'CUTTING',cat:'new',due:ago(4)}]}]},r=report(L,ago(1),[],p);assert.match(r.text,/- <i>x \(OCN 2101\): the delivery date was .*3 days ago/);assert.ok(!r.html.includes('<i>x'));assert.match(r.text,/OCN 2102\): .*CUTTING by 4 days/);assert.ok(!/could not be read/.test(r.text));assert.match(report(L,ago(1)).text,/TNA steps could not be read/)}
   const s=await call(own,'mail');assert.deepEqual([s.last.ok,s.last.day],[true,ago(1)]);
   assert.ok(s.desk[0].some(d=>d[0]==='new'&&d[2].includes('K1')));assert.match(report([],ago(0),[['new',2,['A1','<b>']],['price',1,['A1']]]).text,/New orders entered\nOCN A1, <b>: 2/);
   // Only Owner 1 can ask for one now, once a minute; others who see the page see how it went.
@@ -623,8 +625,7 @@ test('fabric program: the same sums as the owner\'s Excel sheet, and only the fa
   assert.equal((await put(own,'famd','FP1',{x:nw(2,'D')})).status,200);assert.equal((await F()).nm,'D');assert.equal((await put(fm,'fask','FP1',{x:nw(2,'E')})).status,400);assert.equal((await put(fm,'fask','FP1',{x:nw(3,'E')})).status,200);assert.equal((await F()).ask.m,4)});
 
 test('the Floor agent answers from the orders, only with what it knows, and changes nothing',async()=>{
-  const {answer,behind,spoken}=await import('../public/agent.js'),{seed,RO,ago}=await import('../public/rules.js'),L=seed().orders,was=JSON.stringify(L),say=(q,p)=>answer(q,L,p).lines.join('\n');
-  for(const [r,,see] of RO)assert.equal(see.includes('agent'),r==='own',r);
+  const {answer,behind,spoken}=await import('../public/agent.js'),{seed,ago}=await import('../public/rules.js'),L=seed().orders,was=JSON.stringify(L),say=(q,p)=>answer(q,L,p).lines.join('\n');
   assert.match(say('Where is 2101?'),/OCN 2101.*ordered/);assert.match(say('where is 21 01'),/OCN 2101/);assert.match(say('How is line 2?'),/^Line 2/);assert.equal(answer('how are the lines',L).lines.length,4);
   assert.match(say('daily briefing'),/open[\s\S]*Yesterday[\s\S]*Today so far/);assert.ok(answer('what is the weather',L).lost);assert.match(answer('Write a message to Lines',L).msg,/Hello Lines team/);assert.ok(answer('write a message to the team',L).teams.length);
   const o=L.find(o=>o.ocn==='2101');o.ship=ago(3);assert.equal(behind(L,null)[0].o,o);assert.match(say('what is delayed'),/3 days ago/);delete o.ship;
