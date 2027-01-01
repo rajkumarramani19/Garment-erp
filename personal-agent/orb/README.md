@@ -34,3 +34,10 @@ Outlook also needs the secrets `COOKIE_KEY` (any long random text), `MS_TENANT`,
 `MS_CLIENT_ID` and `MS_CLIENT_SECRET`, from a Microsoft Entra app registration
 with the web redirect address `https://<this page>/outlook/done` and the
 delegated permissions User.Read, Mail.Read and Calendars.Read.
+
+## Voice
+
+`voice.js` speaks Jia's answers with the ElevenLabs voice Ananya (Indian
+English). It needs the secret `ELEVENLABS_API_KEY`, limited to Text to Speech.
+Ananya is a Voice Library voice, which ElevenLabs allows by API on paid plans
+only. Without the key, or on any refusal, Jia uses the device's own voice.

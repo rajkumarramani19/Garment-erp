@@ -111,8 +111,14 @@ const wv=$('#wave'),w=wv.getContext('2d');wv.width=520;wv.height=68;const wave=t
 new ResizeObserver(()=>{W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;if(calm)draw(1,true)}).observe(cv);
 // asking
 let voice=true,turn=0;$('#vo').onclick=()=>{voice=!voice;$('#vo').textContent=voice?'Voice on':'Voice off';$('#vo').setAttribute('aria-pressed',voice);if(!voice)hush()};
-const hush=()=>{turn++;talk=0;try{speechSynthesis.cancel()}catch{}};
-const say=x=>{hush();if(!voice||!window.speechSynthesis)return;const me=turn,u=new SpeechSynthesisUtterance(x),end=()=>{if(me===turn)talk=0};u.lang='en-GB';u.onend=u.onerror=end;setTimeout(end,1500+x.length*90);window.lastU=u;talk=1;speechSynthesis.speak(u)};
+// Jia's ElevenLabs voice. Any failure falls back to the device's own voice.
+const tune=new Audio(),spoken=new Map();let jia=true,armed=false,asking;
+// Phones let a page play sound later only if a tap played something first.
+addEventListener('click',()=>{if(armed)return;armed=true;tune.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';tune.play().catch(()=>{})},true);
+const hush=()=>{turn++;talk=0;asking?.abort();asking=null;tune.pause();try{speechSynthesis.cancel()}catch{}};
+const plain=(x,me)=>{if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(x),end=()=>{if(me===turn)talk=0};u.lang='en-GB';u.onend=u.onerror=end;setTimeout(end,1500+x.length*90);window.lastU=u;talk=1;speechSynthesis.speak(u)};
+const fetchVoice=async x=>{if(spoken.has(x))return spoken.get(x);const c=asking=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch('/api/voice',{method:'POST',body:x,signal:c.signal});if(r.status===404)jia=false;if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());spoken.set(x,u);if(spoken.size>20){const[k,o]=spoken.entries().next().value;spoken.delete(k);URL.revokeObjectURL(o)}return u}finally{clearTimeout(t)}};
+const say=async x=>{hush();if(!voice)return;const me=turn;if(!jia||x.length>1000)return plain(x,me);try{const u=await fetchVoice(x);if(me!==turn)return;tune.onended=tune.onerror=()=>{if(me===turn)talk=0};tune.src=u;await tune.play();if(me===turn)talk=1}catch{if(me===turn)plain(x,me)}};
 const cap=(h,x)=>{$('#cap b').textContent=h;$('#cap span').textContent=x;$('#cap').className=NS[st][3]?'late':'';if(calm){draw(1,true);wave(0)}};
 const panels=(q,a)=>$(q).innerHTML=(a||[]).map(([h,b],i)=>`<section class="p" style="--w:${.35+i*.18}s"><h2>${h}</h2>${b}</section>`).join('');
 function stage(i){if(i!==st)t1=performance.now()/1000;st=i;cap(NS[i][0],NS[i][2])}
