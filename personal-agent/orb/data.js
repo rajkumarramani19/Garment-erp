@@ -64,11 +64,14 @@ export function floor(orders, today) {
 }
 
 const minutes = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-export function people(staff, set, holiday, today) {
+export function people(staff, set, holiday, today, time = "23:59") {
+  // Only people whose shift has started can be missing already.
+  const due = staff.filter((p) => minutes(p.shift || set.shift_start) + set.grace_minutes < minutes(time));
   const late = staff.filter((p) => p.login && minutes(p.login) > minutes(p.shift || set.shift_start) + set.grace_minutes);
   return {
     total: staff.length, came: staff.filter((p) => p.login).length,
     late: late.map((p) => ({ name: p.name, at: p.login })), absent: staff.filter((p) => !p.login).map((p) => p.name),
+    due: due.length, missing: due.filter((p) => !p.login).map((p) => p.name),
     off: holiday || (new Date(today).getUTCDay() === set.weekly_off_day ? "Weekly off" : ""),
   };
 }
@@ -86,7 +89,7 @@ export async function readAll(env) {
         env.STAFF.prepare("SELECT shift_start, grace_minutes, weekly_off_day FROM settings WHERE id = 1").first(),
         env.STAFF.prepare("SELECT name FROM holidays WHERE holiday_date = ?1").bind(today).first(),
       ]);
-      return people(staff.results, set, holiday?.name, today);
+      return people(staff.results, set, holiday?.name, today, out.at);
     }),
   ]);
   out.zua = report(out);

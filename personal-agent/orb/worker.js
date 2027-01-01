@@ -8,6 +8,7 @@ import { readJira } from "./jira.js";
 import { readNews } from "./news.js";
 import { connect, done, readMail } from "./outlook.js";
 import { push, watch } from "./push.js";
+import { readRisk } from "./risk.js";
 import { speak } from "./voice.js";
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -51,6 +52,7 @@ export default {
     if (pathname === "/api/jira") return json(readJira(env));
     if (pathname === "/api/mail") return readMail(request, env);
     if (pathname === "/api/push") return push(request, env);
+    if (pathname === "/api/risk") return json(readRisk(env));
     if (pathname === "/api/voice") return speak(request, env);
     if (pathname === "/outlook/connect") return connect(request, env);
     if (pathname === "/outlook/done") return done(request, env);

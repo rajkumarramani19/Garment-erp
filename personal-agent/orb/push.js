@@ -3,8 +3,9 @@
  * also while Jia is closed. Standard Web Push: the text is encrypted for one
  * device, so the push service cannot read it (RFC 8291, signed with RFC 8292).
  */
-import { readFloor } from "./data.js";
+import { india, readFloor } from "./data.js";
 import { readStatuses, whoMoved } from "./jira.js";
+import { readRisk } from "./risk.js";
 
 // The only places an alert may be sent to: Apple, Google, Mozilla, Microsoft.
 const SERVICES = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
@@ -84,7 +85,7 @@ export async function watch(env) {
   const devices = (await env.JIA.prepare("SELECT endpoint, p256dh, auth, site FROM devices").all()).results;
   // With nobody to tell, forget the Jira picture, so old changes are not sent later.
   if (!devices.length) return void (await env.JIA.prepare("DELETE FROM seen").run());
-  for (const check of [corrections, steps]) await check(env, devices).catch((error) => console.error("watch", check.name, error.message));
+  for (const check of [corrections, steps, morning]) await check(env, devices).catch((error) => console.error("watch", check.name, error.message));
 }
 
 /** Tells each device once about each Jira step or order whose status changed. */
@@ -104,6 +105,18 @@ async function steps(env, devices) {
     if (!(await Promise.all(devices.map((d) => send(env, d, message)))).includes(true)) return;
   }
   await env.JIA.prepare("INSERT INTO seen (name, value) VALUES ('jira', ?1) ON CONFLICT (name) DO UPDATE SET value = ?1").bind(value).run();
+}
+
+/** Sends the risk brief once each day at 9:00 India time, or up to noon if it could not go out at 9. */
+async function morning(env, devices) {
+  const now = india(), today = now.slice(0, 10), time = now.slice(11, 16);
+  if (time < "09:00" || time >= "12:00") return;
+  if ((await env.JIA.prepare("SELECT value FROM seen WHERE name = 'brief'").all()).results[0]?.value === today) return;
+  const risk = await readRisk(env);
+  // An app that does not answer gets ten minutes before the brief goes out without it.
+  if (risk.unread && time < "09:10") return;
+  if (!(await Promise.all(devices.map((d) => send(env, d, { ...risk.alert, show: "risk", tag: `brief ${today}` })))).includes(true)) return;
+  await env.JIA.prepare("INSERT INTO seen (name, value) VALUES ('brief', ?1) ON CONFLICT (name) DO UPDATE SET value = ?1").bind(today).run();
 }
 
 /** Tells each device once about each new correction. */
