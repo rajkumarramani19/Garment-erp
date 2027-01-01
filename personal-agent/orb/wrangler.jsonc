@@ -1,5 +1,5 @@
 {
-  "name": "my-agent",
+  "name": "my-agent-jia",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "preview_urls": false,
