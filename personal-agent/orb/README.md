@@ -2,6 +2,8 @@
 
 The owner's voice page. It opens with only the glowing AI orb. Tap it, speak,
 and it opens that subject. "Floor app" and "attendance" open those two apps.
+"Factory", "orders" or a section such as "sewing" open the one factory screen:
+people, sections, what was made, and every order with its delivery date.
 
 ## Where the numbers come from
 
