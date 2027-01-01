@@ -1,0 +1,67 @@
+/**
+ * Reads the TNA (time and action) steps from Jira. Read only: it only ever asks
+ * Jira to search. An order is an epic named "<order> / <buyer>", and its steps
+ * are the tasks under it. The late rule is the Floor app's own.
+ */
+import { india } from "./data.js";
+
+const FIELDS = "summary,status,issuetype,duedate,parent";
+const KEEP = new Set(["PP", "PPM", "SMS", "AOP", "PO", "QC", "TNA", "FOB"]);
+const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+// Steps are typed in capitals, which a voice spells out letter by letter.
+const calm = (name) => { const s = name.trim().split(/\s+/).map((w) => (KEEP.has(w) ? w : w.toLowerCase())).join(" "); return s.charAt(0).toUpperCase() + s.slice(1); };
+
+async function ask(env, query) {
+  const user = (env.JIRA_USER || env.OWNER_EMAIL || "").trim(), token = env.JIRA_TOKEN.trim();
+  const get = (auth) => fetch(`${env.JIRA_URL}/rest/api/3/search/jql?${query}`, { headers: { Authorization: auth, Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10000) });
+  let reply = await get(`Basic ${btoa(`${user}:${token}`)}`);
+  if (reply.status === 401) reply = await get(`Bearer ${token}`);
+  if (!reply.ok) throw new Error(`Jira ${reply.status}`);
+  return reply.json();
+}
+
+async function readIssues(env) {
+  const issues = [];
+  let next;
+  for (let page = 0; page < 10; page++) {
+    const query = new URLSearchParams({ jql: `project = "${env.JIRA_PROJECT}" ORDER BY key ASC`, fields: FIELDS, maxResults: "100" });
+    if (next) query.set("nextPageToken", next);
+    const body = await ask(env, query);
+    issues.push(...body.issues);
+    next = body.nextPageToken;
+    if (!next || body.isLast) return issues;
+  }
+  return issues;
+}
+
+export function plan(issues, today) {
+  const level = (i) => i.fields.issuetype?.hierarchyLevel, name = (i) => (i.fields.summary || "").trim();
+  const isDone = (i) => i.fields.status?.statusCategory?.key === "done";
+  const orders = issues.filter((i) => level(i) === 1);
+  return orders.filter((o) => !isDone(o)).map((o) => {
+    const full = name(o), [no, buyer = ""] = full.split(" / ").map((s) => s.trim());
+    const steps = issues.filter((i) => level(i) === 0 && (i.fields.parent ? i.fields.parent.key === o.key : name(i).endsWith(` - ${full}`)))
+      .map((i) => ({ name: calm(name(i).replace(` - ${full}`, "")), due: i.fields.duedate || "", done: isDone(i) }))
+      .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+    const open = steps.filter((s) => !s.done && s.due);
+    return {
+      no, buyer, due: o.fields.duedate || "", total: steps.length, done: steps.filter((s) => s.done).length,
+      late: open.filter((s) => s.due < today).map((s) => ({ name: s.name, days: gap(s.due, today) })),
+      soon: open.filter((s) => s.due >= today && gap(today, s.due) <= 7).map((s) => ({ name: s.name, due: s.due })),
+    };
+  }).sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+}
+
+let last;
+export async function readJira(env) {
+  if (!env.JIRA_TOKEN || !env.JIRA_URL || !env.JIRA_PROJECT) return { status: "setup" };
+  if (last && Date.now() - last.time < 60000) return last.body;
+  try {
+    const body = { status: "ok", site: env.JIRA_SITE || "", orders: plan(await readIssues(env), india().slice(0, 10)) };
+    last = { time: Date.now(), body };
+    return body;
+  } catch (error) {
+    console.error("jira", error.message);
+    return { status: "error" };
+  }
+}

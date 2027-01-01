@@ -7,12 +7,15 @@ and it opens that subject. "Floor app" and "attendance" open those two apps.
 
 - `data.js`: orders and production from the Floor app, people from the Staff
   Attendance app. It reads their two D1 databases and only ever runs SELECTs.
-  The stage and "behind" rules follow the Floor app's own; late TNA steps from
-  Jira are not included.
+  The stage and "behind" rules follow the Floor app's own; late TNA steps are on
+  the Jira screen instead.
 - `zua.js`: Zua, the factory floor head. It turns those numbers into a report
   for Jia: today, deliveries and what needs the owner. Zua and Jia decide
   nothing. Fabric and rope program changes that wait in the Floor app are
   passed up, and the owner says yes or no in the Floor app itself.
+- `jira.js`: the TNA steps of each open order from Jira, read only. It needs the
+  plain variables `JIRA_URL`, `JIRA_PROJECT` and `JIRA_SITE` and the secret
+  `JIRA_TOKEN` (and `JIRA_USER` if the Jira email is not `OWNER_EMAIL`).
 - `news.js`: public news feeds.
 - `outlook.js`: mails and meetings, read only. Each device signs in once. The
   sign-in is kept encrypted in that browser's cookies, not on a server.
@@ -48,5 +51,12 @@ only. Without the key, or on any refusal, Jia uses the device's own voice.
 
 While the page is open, also behind other windows, it looks for new numbers
 every minute. When the team asks for a correction that needs approval, Jia
-says it once and the tab shows how many wait. With the page closed there is no
-notification.
+says it once and the tab shows how many wait.
+
+## Alerts
+
+With the page closed, `push.js` checks every minute (cron `* * * * *`) and sends
+each device one alert per new correction. The owner turns alerts on per device,
+on the Factory floor or Zua screen. iPhone and iPad need the Home Screen icon.
+It uses Jia's own D1 database (binding `JIA`, tables in `schema.sql`) and the
+secret `PUSH_KEY`, a P-256 private key as JWK. Without them alerts are off.

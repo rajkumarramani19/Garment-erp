@@ -4,8 +4,10 @@
  * Access setup shows nobody the page.
  */
 import { readAll } from "./data.js";
+import { readJira } from "./jira.js";
 import { readNews } from "./news.js";
 import { connect, done, readMail } from "./outlook.js";
+import { push, watch } from "./push.js";
 import { speak } from "./voice.js";
 
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -46,7 +48,9 @@ export default {
     const json = async (body) => Response.json(await body, { headers: { "Cache-Control": "no-store" } });
     if (pathname === "/api/data") return json(readAll(env));
     if (pathname === "/api/news") return json(readNews());
+    if (pathname === "/api/jira") return json(readJira(env));
     if (pathname === "/api/mail") return readMail(request, env);
+    if (pathname === "/api/push") return push(request, env);
     if (pathname === "/api/voice") return speak(request, env);
     if (pathname === "/outlook/connect") return connect(request, env);
     if (pathname === "/outlook/done") return done(request, env);
@@ -57,5 +61,8 @@ export default {
     response.headers.set("X-Frame-Options", "DENY");
     response.headers.set("X-Robots-Tag", "noindex");
     return response;
+  },
+  async scheduled(event, env) {
+    await watch(env);
   },
 };

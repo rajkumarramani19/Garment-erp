@@ -73,11 +73,13 @@ export function people(staff, set, holiday, today) {
   };
 }
 
+export const readFloor = async (env, today = india().slice(0, 10)) => floor((await env.FLOOR.prepare("SELECT data FROM docs WHERE deleted = 0 AND key LIKE 'o:%'").all()).results.map((r) => JSON.parse(r.data)), today);
+
 export async function readAll(env) {
   const now = india(), today = now.slice(0, 10), out = { at: now.slice(11, 16), today };
   const part = async (key, f) => { try { out[key] = await f(); } catch (e) { console.error(key, e); out[key] = null; } };
   await Promise.all([
-    part("floor", async () => floor((await env.FLOOR.prepare("SELECT data FROM docs WHERE deleted = 0 AND key LIKE 'o:%'").all()).results.map((r) => JSON.parse(r.data)), today)),
+    part("floor", () => readFloor(env, today)),
     part("people", async () => {
       const [staff, set, holiday] = await Promise.all([
         env.STAFF.prepare("SELECT e.name, e.shift_start AS shift, a.login_time AS login FROM employees e LEFT JOIN attendance a ON a.employee_id = e.id AND a.work_date = ?1 WHERE (e.left_on IS NULL OR e.left_on = '' OR e.left_on >= ?1) AND (e.joined_on IS NULL OR e.joined_on = '' OR e.joined_on <= ?1) ORDER BY e.name").bind(today).all(),
