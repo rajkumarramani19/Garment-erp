@@ -5,7 +5,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {
   let m = {};
   try { m = e.data.json(); } catch {}
-  e.waitUntil(self.registration.showNotification(m.title || "Jia", { body: m.body || "Open Jia to see what is new.", icon: ICON, tag: m.tag || "jia", data: ["jira", "risk"].includes(m.show) ? m.show : "approve" }));
+  e.waitUntil(self.registration.showNotification(m.title || "Jia", { body: m.body || "Open Jia to see what is new.", icon: ICON, tag: m.tag || "jia", data: ["jira", "risk", "tna"].includes(m.show) ? m.show : "approve" }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

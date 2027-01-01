@@ -16,9 +16,15 @@ On its left, "People today" and "Running orders" open and close by touch or voic
   for Jia: today, deliveries and what needs the owner. Zua and Jia decide
   nothing. Fabric and rope program changes that wait in the Floor app are
   passed up, and the owner says yes or no in the Floor app itself.
-- `jira.js`: the TNA steps of each open order from Jira, read only. It needs the
+- `jira.js`: the TNA steps of each open order from Jira (this file only reads). It needs the
   plain variables `JIRA_URL`, `JIRA_PROJECT` and `JIRA_SITE` and the secret
   `JIRA_TOKEN` (and `JIRA_USER` if the Jira email is not `OWNER_EMAIL`).
+- `tna.js`: new TNAs. Zua finds each style whose fabric program is saved in the Floor
+  app but that has no order in Jira. Jia asks with a small pop-up in the right corner
+  and one alert, and the `tna` view ("For you") shows everything that waits. Only the
+  owner's tap on "Create in Jira" makes the order and its steps. The dates follow a
+  70 day pattern, and each step goes to the person who has it in the newest order.
+  `JIRA_TOKEN` needs permission to create work items.
 - The `gantt` view in `index.html`: every open order from Jira on one calendar, say
   "TNA" or "Gantt chart", or touch "TNA chart, all styles" in the Jira view.
 - `risk.js`: the morning brief, red, orange or green for each order, from Jira, the

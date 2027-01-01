@@ -6,6 +6,7 @@
 import { india, readFloor } from "./data.js";
 import { readStatuses, whoMoved } from "./jira.js";
 import { readRisk } from "./risk.js";
+import { open, started } from "./tna.js";
 
 // The only places an alert may be sent to: Apple, Google, Mozilla, Microsoft.
 const SERVICES = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
@@ -84,8 +85,8 @@ export async function watch(env) {
   if (!env.PUSH_KEY || !env.JIA) return;
   const devices = (await env.JIA.prepare("SELECT endpoint, p256dh, auth, site FROM devices").all()).results;
   // With nobody to tell, forget the Jira picture, so old changes are not sent later.
-  if (!devices.length) return void (await env.JIA.prepare("DELETE FROM seen").run());
-  for (const check of [corrections, steps, morning]) await check(env, devices).catch((error) => console.error("watch", check.name, error.message));
+  if (!devices.length) return void (await env.JIA.prepare("DELETE FROM seen WHERE name IN ('jira', 'tna')").run());
+  for (const check of [corrections, steps, newStyles, morning]) await check(env, devices).catch((error) => console.error("watch", check.name, error.message));
 }
 
 /** Tells each device once about each Jira step or order whose status changed. */
@@ -105,6 +106,21 @@ async function steps(env, devices) {
     if (!(await Promise.all(devices.map((d) => send(env, d, message)))).includes(true)) return;
   }
   await env.JIA.prepare("INSERT INTO seen (name, value) VALUES ('jira', ?1) ON CONFLICT (name) DO UPDATE SET value = ?1").bind(value).run();
+}
+
+/** Tells once about each style whose fabric has started and that has no TNA in Jira. */
+async function newStyles(env, devices) {
+  if (!env.JIRA_TOKEN || !env.JIRA_URL || !env.JIRA_PROJECT) return;
+  const styles = started((await readFloor(env)).orders).filter((s) => s.ship).map((s) => s.style);
+  const row = (await env.JIA.prepare("SELECT value FROM seen WHERE name = 'tna'").all()).results[0], told = row ? JSON.parse(row.value) : [];
+  // Jira is asked only when there is a style that was not looked at before.
+  if (styles.every((s) => told.includes(s))) return;
+  const fresh = (await open(env)).offers.filter((o) => !told.includes(o.style) && !o.later).map((o) => o.style);
+  if (fresh.length) {
+    const body = `${fresh.slice(0, 3).join(", ")}${fresh.length > 3 ? ` and ${fresh.length - 3} more` : ""}: fabric has started, but there is no TNA in Jira. Shall I make it?`;
+    if (!(await Promise.all(devices.map((d) => send(env, d, { title: fresh.length > 1 ? `Zua: ${fresh.length} styles need a TNA` : "Zua: a style needs a TNA", body, show: "tna", tag: `tna ${fresh.join()}`.slice(0, 200) })))).includes(true)) return;
+  }
+  await env.JIA.prepare("INSERT INTO seen (name, value) VALUES ('tna', ?1) ON CONFLICT (name) DO UPDATE SET value = ?1").bind(JSON.stringify(styles)).run();
 }
 
 /** Sends the risk brief once each day at 9:00 India time, or up to noon if it could not go out at 9. */

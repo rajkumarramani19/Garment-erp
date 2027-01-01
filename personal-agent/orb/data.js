@@ -58,7 +58,7 @@ export function floor(orders, today) {
   const days = orders.flatMap(workDays).filter((d) => d < today).sort();
   const isRunning = (o) => units(o).some((u) => u.cut?.length), running = open.filter(isRunning).flatMap(units);
   return {
-    orders: open.map((o) => ({ ocn: o.ocn, style: o.style, stage: stage(o), packing: sum(o.pk) > 0, qty: qty(o), set: !!o.parts?.length, left: Math.max(0, qty(o) - gone(o)), ship: o.ship || "", why: behind(o, today), steps: isRunning(o) ? progress(units(o)) : null, missing: [!o.po && "PO", o.tq && "Sizes", !o.ship && "Delivery date"].filter(Boolean) }))
+    orders: open.map((o) => ({ ocn: o.ocn, style: o.style, stage: stage(o), packing: sum(o.pk) > 0, qty: qty(o), set: !!o.parts?.length, left: Math.max(0, qty(o) - gone(o)), ship: o.ship || "", why: behind(o, today), date: o.date || "", job: !!o.job, work: units(o).some((u) => u.work?.length > 0), fabric: o.fab?.F?.length ? [o.fab.F[0].d || o.fab.F[0].t || "Fabric", o.fab.F[0].gsm && `${o.fab.F[0].gsm} GSM`].filter(Boolean).join(", ") : "", steps: isRunning(o) ? progress(units(o)) : null, missing: [!o.po && "PO", o.tq && "Sizes", !o.ship && "Delivery date"].filter(Boolean) }))
       .sort((a, b) => (a.ship || "9").localeCompare(b.ship || "9")),
     // Changes that the Floor app keeps waiting until the owner says yes or no.
     approvals: orders.flatMap((o) => [["fab", "Fabric"], ["rope", "Rope"]].filter(([k]) => o[k]?.ask).map(([, what]) => ({ ocn: o.ocn, what }))),

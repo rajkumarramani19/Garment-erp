@@ -1,27 +1,27 @@
 /**
- * Reads the TNA (time and action) steps from Jira. Read only: it only ever asks
- * Jira to search and who changed a step. An order is an epic named "<order> / <buyer>", and its steps
+ * Reads the TNA (time and action) steps from Jira. This file only
+ * reads; tna.js makes a new order after the owner's own tap. An order is an epic named "<order> / <buyer>", and its steps
  * are the tasks under it. The late rule is the Floor app's own.
  */
 import { india } from "./data.js";
 
-const START = "customfield_10015"; // Jira's own "Start date"
+export const START = "customfield_10015"; // Jira's own "Start date"
 const FIELDS = `summary,status,issuetype,duedate,parent,assignee,${START}`;
 const KEEP = new Set(["PP", "PPM", "SMS", "AOP", "PO", "QC", "TNA", "FOB"]);
 const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 // Steps are typed in capitals, which a voice spells out letter by letter.
-const calm = (name) => { const s = name.trim().split(/\s+/).map((w) => (KEEP.has(w) ? w : w.toLowerCase())).join(" "); return s.charAt(0).toUpperCase() + s.slice(1); };
+export const calm = (name) => { const s = name.trim().split(/\s+/).map((w) => (KEEP.has(w) ? w : w.toLowerCase())).join(" "); return s.charAt(0).toUpperCase() + s.slice(1); };
 
-async function ask(env, path) {
+export async function ask(env, path, body) {
   const user = (env.JIRA_USER || env.OWNER_EMAIL || "").trim(), token = env.JIRA_TOKEN.trim();
-  const get = (auth) => fetch(`${env.JIRA_URL}/rest/api/3/${path}`, { headers: { Authorization: auth, Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10000) });
+  const get = (auth) => fetch(`${env.JIRA_URL}/rest/api/3/${path}`, { ...(body ? { method: "POST", body: JSON.stringify(body) } : {}), headers: { Authorization: auth, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) }, redirect: "manual", signal: AbortSignal.timeout(body ? 25000 : 10000) });
   let reply = await get(`Basic ${btoa(`${user}:${token}`)}`);
   if (reply.status === 401) reply = await get(`Bearer ${token}`);
   if (!reply.ok) throw new Error(`Jira ${reply.status}`);
   return reply.json();
 }
 
-async function readIssues(env) {
+export async function readIssues(env) {
   const issues = [];
   let next;
   for (let page = 0; page < 10; page++) {
