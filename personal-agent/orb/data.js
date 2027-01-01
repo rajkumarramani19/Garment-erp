@@ -1,5 +1,7 @@
 // Reads the Floor app and the Staff Attendance app. Only SELECTs: nothing in those apps is ever changed.
 // Counting follows the Floor app's own rules (its rules.js and behind.js), so both show the same numbers.
+import { report } from "./zua.js";
+
 const sum = (a) => (a || []).reduce((t, n) => t + (+n || 0), 0);
 const total = (a) => sum((a || []).map((x) => sum(x.q)));
 const units = (o) => (o.parts?.length ? o.parts : [o]);
@@ -51,8 +53,10 @@ export function floor(orders, today) {
   const running = open.filter((o) => units(o).some((u) => u.cut?.length)).flatMap(units);
   const need = sum(running.map((u) => sum(u.q))), pct = (n) => (need ? Math.min(100, Math.round((n / need) * 100)) : 0);
   return {
-    orders: open.map((o) => ({ ocn: o.ocn, style: o.style, stage: stage(o), packing: sum(o.pk) > 0, qty: qty(o), set: !!o.parts?.length, left: Math.max(0, qty(o) - gone(o)), ship: o.ship || "", why: behind(o, today) }))
+    orders: open.map((o) => ({ ocn: o.ocn, style: o.style, stage: stage(o), packing: sum(o.pk) > 0, qty: qty(o), set: !!o.parts?.length, left: Math.max(0, qty(o) - gone(o)), ship: o.ship || "", why: behind(o, today), missing: [!o.po && "PO", o.tq && "Sizes", !o.ship && "Delivery date"].filter(Boolean) }))
       .sort((a, b) => (a.ship || "9").localeCompare(b.ship || "9")),
+    // Changes that the Floor app keeps waiting until the owner says yes or no.
+    approvals: orders.flatMap((o) => [["fab", "Fabric"], ["rope", "Rope"]].filter(([k]) => o[k]?.ask).map(([, what]) => ({ ocn: o.ocn, what }))),
     today: made(orders, today),
     last: days.length ? { day: days.at(-1), ...made(orders, days.at(-1)) } : null,
     progress: running.length ? [["Cut", pct(sum(running.map((u) => total(u.cut))))], ["Sewn", pct(sum(running.map((u) => total(u.out))))], ["Checked", pct(sum(running.map((u) => sum(u.chk?.[0]))))], ["Packed", pct(sum(running.map((u) => sum(u.pk))))]] : [],
@@ -83,5 +87,6 @@ export async function readAll(env) {
       return people(staff.results, set, holiday?.name, today);
     }),
   ]);
+  out.zua = report(out);
   return out;
 }
