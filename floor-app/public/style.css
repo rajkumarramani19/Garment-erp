@@ -246,3 +246,5 @@ body .zs{position:fixed;z-index:28;left:0;top:0;width:64px;height:80px;min-heigh
 #ag{display:grid;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}#ag input{width:100%;min-width:0;font-size:16px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:600px){.zp{right:0;left:0;bottom:0;width:auto;height:min(88dvh,760px);border-radius:26px 26px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}}
 @media(prefers-reduced-motion:reduce){.zs i,.ze{animation:none}}@media print{#zua{display:none!important}}
+/* Production only orders, for another factory */
+.tag.job,body .tag.job{background:#e4d9fb;color:#3b2a6b;white-space:normal;margin:4px 0 0}.fx>.tag.job{margin:0}

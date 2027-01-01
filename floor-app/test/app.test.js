@@ -568,7 +568,7 @@ test('cartons: the buyer list, the cartons, their IDs and weights, without chang
   await ok('ctn',{k:1,l:0,q:[64,0],b:'S'});let x=(await on()).ctn.c[0];assert.deepEqual([x.kg,x.id,x.b],['','26AB0999','S']);await ok('ctn',{l:2,q:[0,3]});await ok('cdel',{k:8});await no('cdel',{k:8},/not there/);
   assert.equal(nextId('A099'),'A100');assert.equal(nextId('abc'),'');for(const t of ['pl','pli','cmk','ctn','cdel','cset']){assert.ok(may('pk',t,{})&&may('own',t,{})&&may('me',t,{})&&may('qm',t,{}));for(const r of ['fm','erp','cu','io','ac','fab','pm'])assert.ok(!may(r,t,{}),r+' '+t)}
   // Merchandising works on the cartons, and only looks at Packing.
-  assert.ok(!may('me','pk',{}));assert.deepEqual(TM.pack.s.filter(s=>RO.find(r=>r[0]==='me')[2].includes(s)),['pack','carton']);
+  assert.ok(!may('me','pk',{}));assert.deepEqual(TM.pack.s.filter(s=>RO.find(r=>r[0]==='me')[2].includes(s)),['pack','carton','back']);
   // Accounts opens the packing lists only to print them, and ERP sees it all.
   assert.ok(RO.find(r=>r[0]==='ac')[2].includes('carton')&&RO.find(r=>r[0]==='erp')[2].includes('carton'));
   // Nothing on the floor moved, and an old entry can still be corrected.
@@ -631,3 +631,33 @@ test('the Floor agent answers from the orders, only with what it knows, and chan
   const o=L.find(o=>o.ocn==='2101');o.ship=ago(3);assert.equal(behind(L,null)[0].o,o);assert.match(say('what is delayed'),/3 days ago/);delete o.ship;
   assert.match(say('what is delayed',{connected:true,orders:[{no:'2101',steps:[{name:'CUTTING',cat:'new',due:ago(4)}]}]}),/CUTTING by 4 days/);
   assert.equal(spoken('OCN 2101: 1,040 pieces'),', O C N 2 1 0 1,: 1040 pieces');assert.equal(JSON.stringify(L),was);assert.deepEqual(answer('daily briefing',[]).lines,['There are no orders in the app yet.'])});
+
+test('production only: cut pieces from a factory take the place of cutting, and go back',async()=>{
+  const{newOrder,apply,settings,stage,jobSum,fed,ST,correct,may}=await import('../public/rules.js'),{report}=await import('../public/report.js'),{answer,behind}=await import('../public/agent.js'),set=settings(),q=(...a)=>[...a,...Array(7-a.length).fill(0)];
+  const base={style:'J1',ocn:'J1',po:'',g:'Baby boys',qty:30,q:q(10,20),work:'no',job:{f:'Other <Knits>',by:'cut',end:'pk'}},o=newOrder(base,set),no=(t,p,re,x=o)=>assert.throws(()=>apply(x,t,p,set),re);
+  assert.throws(()=>newOrder({...base,job:{f:'',by:'cut',end:'pk'}},set),/factory name/);assert.throws(()=>newOrder({...base,job:{f:'A',by:'x',end:'pk'}},set),/gives/);assert.throws(()=>newOrder({...base,job:{f:'A',by:'cut',end:'toString'}},set),/ends/);assert.throws(()=>newOrder({...base,parts:[{name:'a',each:2}]},set),/one garment/);
+  assert.equal(stage(o)[0],'Waiting for cut pieces');no('cut',{n:q(5)},/gives the cut pieces/);no('xtr',{i:0,v:1},/gives/);no('fab',{x:{}},/gives/);no('jfab',{kg:5},/does not get fabric/);no('back',{g:q(1),r:q()},/only 0 finished/);
+  apply(o,'jin',{n:q(8,20),b:q(2),dc:'77'},set);apply(o,'jin',{n:q(4),b:q()},set);assert.deepEqual(o.cut[0].q,q(12,20));assert.equal(o.cut.length,1);assert.equal(ST[0][2](o),0);assert.equal(stage(o)[0],'Cut pieces received');
+  apply(o,'pan',{v:['F','B']},set);const d=o.cut[0].d;apply(o,'bchk',{d,i:0,j:0,n:12,s:[0,0]},set);apply(o,'bchk',{d,i:1,j:0,n:20,s:[1,0]},set);apply(o,'bdec',{d,i:1,j:0,r:[0,0]},set);
+  no('feed',{line:1,n:q(13)},/waiting to be fed/);apply(o,'feed',{line:1,n:q(12,19)},set);apply(o,'out',{line:1,n:q(12,19)},set);apply(o,'chk',{a:q(12,18),b:q(),c:q(),d:q(0,1),why:{Hole:1}},set);apply(o,'fin',{a:q(12,18),b:q(),c:q(),d:q()},set);apply(o,'irec',{n:q(12,18)},set);apply(o,'irn',{n:q(12,18)},set);apply(o,'pk',{n:q(12,18)},set);
+  assert.equal(stage(o)[0],'Ready to send back');no('back',{g:q(0,19),r:q()},/only 18/);no('back',{g:q(),r:q(0,3)},/only 2 rejected/);
+  const t=new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10),m=report([o],t);assert.match(m.text,/Cut pieces received from a factory: 32/);assert.match(m.text,/Cutting: 0/);assert.ok(!m.html.includes('<Knits>'));assert.match(m.text,/30 pieces are ready to send back/);
+  apply(o,'back',{g:q(10,10),r:q(0,2),dc:'9'},set);assert.deepEqual([jobSum(o).back,jobSum(o).rej,jobSum(o).left,jobSum(o).short],[20,2,10,2]);assert.match(answer('production only orders',[o],null).lines[1],/20 of 30 sent back/);
+  apply(o,'jend',{v:true},set);assert.equal(stage(o)[2],'Packed');apply(o,'jend',{v:false},set);assert.equal(stage(o)[2],'Packing');apply(o,'back',{g:q(2,8),r:q()},set);assert.equal(stage(o)[0],'Sent back');
+  no('edit',{style:'J1',po:'',q:q(10,20),job:{f:'A',end:'out'}},/already sent back/);
+  const w=newOrder(base,set);w.date='2026-01-01';assert.match(behind([w],null)[0].why[0],/the cut pieces from Other/);
+  assert.ok(may('cu','jin',{})&&may('pk','back',{})&&!may('me','jin',{})&&!may('pk','jin',{})&&!may('erp','back',{})&&!may('cu','back',{}))});
+
+test('production only: with fabric we cut under the same limit, and our work can end sooner',async()=>{
+  const{newOrder,apply,settings,stage,jobSum}=await import('../public/rules.js'),set=settings(),q=(...a)=>[...a,...Array(7-a.length).fill(0)],mk=end=>newOrder({style:'J2',ocn:'J2',po:'',g:'Baby boys',qty:20,q:q(20),work:'no',job:{f:'B',by:'fab',end}},set);
+  for(const end of ['out','chk']){const o=mk(end),no=(t,p,re)=>assert.throws(()=>apply(o,t,p,set),re);assert.equal(stage(o)[0],'Waiting for fabric');no('jin',{n:q(1),b:q()},/does not get cut/);no('jfab',{kg:0},/weight/);no('jfab',{kg:5,rolls:1.5},/whole/);apply(o,'jfab',{c:'Red',kg:12.5,rolls:2,dc:''},set);assert.equal(jobSum(o).kg,12.5);
+    no('cut',{n:q(22)},/only 21|21 left/);apply(o,'cut',{n:q(21)},set);apply(o,'panel',{g:q(21),d:q(),r:q(),n:q()},set);apply(o,'feed',{line:2,n:q(21)},set);apply(o,'out',{line:2,n:q(20)},set);
+    if(end==='out'){no('chk',{a:q(1),b:q(),c:q(),d:q()},/ends after the line/);no('back',{g:q(18),r:q(3)},/only 20/);apply(o,'back',{g:q(18),r:q(2)},set);no('back',{g:q(1),r:q()},/only 0/);assert.equal(jobSum(o).left,1)}
+    else{apply(o,'chk',{a:q(20),b:q(),c:q(),d:q()},set);no('fin',{a:q(1),b:q(),c:q(),d:q()},/ends after checking/);no('pk',{n:q(1)},/ends after checking/);apply(o,'back',{g:q(20),r:q()},set);assert.equal(stage(o)[0],'Sent back')}}});
+
+test('production only on the server: who enters what, corrections, and a price only for owners',async()=>{
+  const q=(...a)=>[...a,...Array(7-a.length).fill(0)];
+  assert.equal((await put(own,'new','',{style:'JJ',ocn:'JOB1',po:'',g:'Baby boys',qty:10,q:q(10),work:'no',job:{f:'Factory X',by:'cut',end:'pk'}})).status,200);
+  const a=await put(own,'jin','JOB1',{n:q(9),b:q(1),dc:'5'});assert.equal(a.status,200);assert.equal((await put(own,'jin','JOB1',{n:q(1),b:q()})).status,200);
+  assert.equal((await put(own,'fix','JOB1',{seq:a.entry,p:{n:q(7),b:q(3)}})).status,200);const o=await get(own,'JOB1');assert.deepEqual(o.cut[0].q,q(8));assert.equal(o.job.in[0].dc,'5');assert.deepEqual(o.job.in[0].b,q(3));
+  assert.equal((await put(own,'price','JOB1',{v:38})).status,200);assert.ok((await call(own,'state')).prices.some(p=>p.key==='p:JOB1'&&p.data.v===38))});

@@ -1,38 +1,40 @@
 // The Floor agent: answers questions from the entries in this app, on the screen and aloud.
 // It works by itself, without an outside AI service: it knows the questions below and nothing else, and it changes nothing.
-import {all,av,cutT,chd,fed,full,irw,lane,lanes,oq,outT,stage,sum,today,units,ago} from './rules.js';
+import {gave,gone,jobSum,all,av,cutT,chd,fed,full,irw,lane,lanes,oq,outT,stage,sum,today,units,ago} from './rules.js';
 import {dayOn,holds,lineList} from './report.js';
 import {and,date,days,f,gap,lastWork,lateLines,MEANS,missing,name,open,what} from './behind.js';
 export {behind} from './behind.js';
 const un=s=>s.replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(n));
 const some=(L,n)=>L.length>n?[...L.slice(0,n),`And ${L.length-n} more.`]:L;
 
+const ends=(o,k)=>o.job&&o.job.end===k;
 // What is still to do in each department, from the pieces that have reached it.
 export const TEAMS=[
-  ['cut','Cutting',/\bcut/,'cut','Cutting entry',o=>o.tq?0:all(o,(o,i)=>Math.max(0,o.q[i]-cutT(o,i)))],
+  ['cut','Cutting',/\bcut/,'cut','Cutting entry',o=>o.tq||gave(o)?0:all(o,(o,i)=>Math.max(0,o.q[i]-cutT(o,i)))],
   ['panel','Panel check',/panel/,'check panel by panel','Panel check',o=>Math.max(0,all(o,cutT)-sum(o.pOk)-sum(o.pN)-sum(o.pD))],
   ['print','Printing and embroidery',/print|embroid/,'get back from printing or embroidery','Printing or embroidery',o=>Math.max(...lanes(o).map(k=>sum(lane(o,k).sent)-sum(lane(o,k).rec)))],
   ['feed','Feeding',/feed/,'feed to the lines','Feed to line',o=>all(o,(o,i)=>Math.max(0,av(o,i)-fed(o,i)))],
   ['line','Lines',/\blines?\b|sewing|stitch/,'finish on the lines','Line output',o=>all(o,(o,i)=>fed(o,i)-outT(o,i))],
-  ['chk','Checking',/check|quality/,'check','Checking',o=>all(o,(o,i)=>outT(o,i)-chd(o.chk,i))],
-  ['fin','Final checking',/final/,'check in final checking','Final checking',o=>all(o,(o,i)=>o.chk[0][i]-chd(o.fin,i))],
+  ['chk','Checking',/check|quality/,'check','Checking',o=>ends(o,'out')?0:all(o,(o,i)=>outT(o,i)-chd(o.chk,i))],
+  ['fin','Final checking',/final/,'check in final checking','Final checking',o=>ends(o,'chk')?0:all(o,(o,i)=>o.chk[0][i]-chd(o.fin,i))],
   ['iron','Ironing',/iron/,'iron','Ironing',o=>all(o,(o,i)=>o.fin[0][i]-o.irn[i]-irw(o,i))],
-  ['pack','Packing',/pack/,'pack','Packing',null]];
+  ['pack','Packing',/pack/,'pack','Packing',null],
+  ['back','Sending back',/send(ing)? back|sent back/,'send back to the factory','Send back to factory',o=>o.job?Math.max(0,jobSum(o).ready):0]];
 const todo=(t,o)=>t[5]?sum(units([o]).map(t[5])):o.parts?all(o,full):all(o,(o,i)=>o.irn[i]-o.pk[i]);
 export const pending=(t,L)=>L.filter(open).map(o=>({o,n:todo(t,o)})).filter(x=>x.n>0).sort((a,b)=>(a.o.ship||'9')<(b.o.ship||'9')?-1:1);
 const teamOf=q=>/final/.test(q)?TEAMS[6]:/panel/.test(q)?TEAMS[1]:TEAMS.find(t=>t[2].test(q));
 
 
-const DONE=[['cut','cut'],['sent','sent to printing or embroidery'],['rec','received back'],['feed','fed to the lines'],['out','came off the lines'],['chk','passed checking'],['fin','passed final checking'],['irn','ironed']];
+const DONE=[['cut','cut'],['jin','received cut from a factory'],['sent','sent to printing or embroidery'],['rec','received back'],['feed','fed to the lines'],['out','came off the lines'],['chk','passed checking'],['fin','passed final checking'],['irn','ironed'],['jbk','sent back to a factory']];
 function dayWork(L,t,word){const U=units(L),n=k=>sum(U.map(o=>dayOn(o,k,t))),P=L.filter(o=>!o.parts),S=L.filter(o=>o.parts),pk=sum(P.map(o=>dayOn(o,'pk',t))),ps=sum(S.map(o=>dayOn(o,'pk',t)));
   const d=DONE.map(([k,w])=>[n(k),w]).filter(x=>x[0]).map(([v,w])=>`${f(v)} pieces ${w}.`);if(pk)d.push(`${f(pk)} pieces packed.`);if(ps)d.push(`${f(ps)} full sets packed.`);
   return d.length?[`${word}:`,...d]:[`${word}: no cutting, line or packing quantities are entered.`]}
 function asks(L){return L.flatMap(o=>[['fab','fabric'],['rope','rope']].filter(([k])=>o[k]&&o[k].ask).map(([,w])=>`${name(o)}: a ${w} program change is waiting for approval.`))}
 const attention=L=>[...asks(L),...holds(L,lineList(L,today()),"has not entered today's output").map(x=>un(x)+'.')];
-function one(o){const w=lastWork(o),left=Math.max(0,oq(o)-sum(o.pk)),t=today(),U=units([o]),u=what(o);
+function one(o){const w=lastWork(o),left=Math.max(0,oq(o)-gone(o)),j=o.job&&jobSum(o),t=today(),U=units([o]),u=what(o);
   return[`${name(o)}: ${f(oq(o))} ${u} ordered. Now in: ${stage(o)[0]}.`,
-    ...U.map(p=>{const d=[[all(p,cutT),'cut'],[all(p,(p,i)=>outT(p,i)),'came off the lines'],[sum(p.fin[0]),'passed final checking'],[sum(p.irn),'ironed']].filter(x=>x[0]).map(x=>f(x[0])+' '+x[1]);return(o.parts?p.name+': ':'')+(d.length?and(d)+'.':'cutting has not started.')}),
-    `${f(sum(o.pk))} ${u} packed, ${f(left)} still to pack.`,
+    ...U.map(p=>{const d=[[all(p,cutT),gave(p)?'received from the factory':'cut'],[all(p,(p,i)=>outT(p,i)),'came off the lines'],[sum(p.fin[0]),'passed final checking'],[sum(p.irn),'ironed']].filter(x=>x[0]).map(x=>f(x[0])+' '+x[1]);return(o.parts?p.name+': ':'')+(d.length?and(d)+'.':gave(p)?'no cut pieces have come yet.':'cutting has not started.')}),
+    ...(j?[`This is production only work for ${o.job.f}. ${f(j.back)} pieces sent back, ${f(j.rej)} rejected pieces returned, ${f(j.left)} still with us.`,...(j.short?[`${f(j.short)} pieces came short or damaged from the factory.`]:[]),...(j.kg?[`${f(j.kg)} kg of fabric received.`]:[]),`${f(left)} of the order still to send back.`]:[`${f(sum(o.pk))} ${u} packed, ${f(left)} still to pack.`]),
     o.ship?`Delivery is ${date(o.ship)}, ${gap(t,o.ship)<0?days(-gap(t,o.ship))+' ago':gap(t,o.ship)?'in '+days(gap(t,o.ship)):'today'}.`:'It has no delivery date yet.',
     ...(missing(o).filter(x=>!x.includes('delivery')).length?[`Still waiting for ${and(missing(o).filter(x=>!x.includes('delivery')))}.`]:[]),
     ...(w?[`The last floor entry was on ${date(w)}.`]:[])]}
@@ -55,10 +57,11 @@ export function answer(text,L,plan){const q=' '+text.toLowerCase().replace(/[’
   if(O.length)return{lines:O.slice(0,3).flatMap(one).concat(O.length>3?[`${O.length-3} more orders have this name. Say the OCN number.`]:[])};
   if(has(/brief|summary|report|good morning|status of (the )?(floor|factory)/)){const y=dayWork(L,ago(1),'Yesterday'),t=dayWork(L,today(),'Today so far'),l=lateLines(L,plan),a=attention(L);
     return{lines:[`${live.length} ${live.length===1?'order is':'orders are'} open.`,...y,...t,l.length?`${l.length} ${l.length===1?'order is':'orders are'} behind:`:'No order is behind.',...l.slice(0,3),...(l.length>3?[`Ask "What is delayed" for the other ${l.length-3}.`]:[]),...(a.length?['Needs your attention:',...a.slice(0,3),...(a.length>3?[`Ask "What needs my attention" for the other ${a.length-3}.`]:[])]:[])]}}
+  if(has(/outside|production only|job ?work|factory|factories/)){const J=live.filter(o=>o.job);return{lines:J.length?[`${J.length} production only ${J.length===1?'order is':'orders are'} open:`,...some(J.map(o=>{const s=jobSum(o);return`${name(o)}, for ${o.job.f}: ${f(s.back)} of ${f(oq(o))} sent back, ${f(s.left)} still with us. Now in: ${stage(o)[0]}.`}),8)]:['There are no open production only orders.']}}
   if(has(/delay|late\b|behind|stuck|urgent|slow|problem/)){const l=lateLines(L,plan);return{lines:l.length?[`${l.length} ${l.length===1?'order is':'orders are'} behind. The most urgent is first.`,...some(l,8)]:['No order is behind.'],note:MEANS}}
   if(has(/attention|held|hold|approv|decide|pending for me/)){const a=attention(L);return{lines:a.length?some(a,8):['Nothing needs your attention now.']}}
   if(has(/rework|reject|quality|damage|\boil\b/)){const U=units(L),s=(k,i)=>sum(U.map(o=>sum(o[k][i])));return{lines:['In all orders so far:',`${f(s('chk',1)+s('fin',1)+sum(U.map(o=>sum(o.iRw||[]))))} pieces are in rework.`,`${f(s('chk',2)+s('fin',2))} pieces have oil.`,`${f(s('chk',3)+s('fin',3))} pieces are rejected.`]}}
-  if(has(/deliver|ship|dispatch/)){const s=live.filter(o=>o.ship).sort((a,b)=>a.ship<b.ship?-1:1),n=live.length-s.length;return{lines:[...some(s.map(o=>`${date(o.ship)}: ${name(o)}, ${f(oq(o)-sum(o.pk))} ${what(o)} still to pack. Now in: ${stage(o)[0]}.`),6),...(n?[`${n} open ${n===1?'order has':'orders have'} no delivery date.`]:[])]}}
+  if(has(/deliver|ship|dispatch/)){const s=live.filter(o=>o.ship).sort((a,b)=>a.ship<b.ship?-1:1),n=live.length-s.length;return{lines:[...some(s.map(o=>`${date(o.ship)}: ${name(o)}, ${f(oq(o)-gone(o))} ${what(o)} still to ${o.job?'send back':'pack'}. Now in: ${stage(o)[0]}.`),6),...(n?[`${n} open ${n===1?'order has':'orders have'} no delivery date.`]:[])]}}
   if(has(/waiting|missing|\bpo\b|sizes?\b/)){const m=live.filter(o=>missing(o).length);return{lines:m.length?some(m.map(o=>`${name(o)} is waiting for ${and(missing(o))}.`),8):['Every open order has its PO, sizes and delivery date.']}}
   if(has(/\blines?\b/)){const n=/\blines? ?(?:number |no )?([1-4]|one|two|three|four)\b/.exec(q),k=n&&({one:1,two:2,three:3,four:4}[n[1]]||+n[1]),R=lineList(L,today());return{lines:R.filter(x=>!k||x.l===k).map(oneLine)}}
   if(has(/yesterday/))return{lines:dayWork(L,ago(1),'Yesterday')};

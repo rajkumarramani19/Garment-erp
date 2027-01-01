@@ -7,18 +7,25 @@ const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+
 let docs=new Map(),seq=0,me=users[0],done=new Map(),log=[];
 const copy=x=>JSON.parse(JSON.stringify(x)),put=(key,data)=>docs.set(key,{key,data,seq:++seq});
 const note=(key,type,p,before)=>log.push({seq,ver:seq,key,type,p:copy(p),before,by:me?.id,name:me?.name,at:Date.now()});
-function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant(9),pant(8));S.orders.push(wait());
+function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant(9),pant(8));S.orders.push(wait());S.orders.unshift(job(2),job(1));
   // Invented delivery dates and prices in dollars.
   const PR=Object.entries({2101:['2027-01-08',2.1],2102:['2027-01-20',2.85],2103:['2027-01-28',2.4],2106:['2027-02-10',4.6],2107:['2027-02-18',5.2],2104:['2027-02-25',2.65],2108:['2027-03-12',3.1],2109:['2027-03-12',3.35],2105:['2027-04-15',2.95]});PR.forEach(([k,[d]])=>{const o=S.orders.find(o=>o.ocn===k);if(o)o.ship=d});put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)});PR.forEach(([k,[,v]])=>{const o=docs.get('o:'+k)?.data;if(o)put('p:'+k,{v,n:o.n})});teams()}
 // Two pants to try the panel check on: a plain one with 4 panels, and cut and sew with 3 in the front alone.
 function pant(k){const set=settings(),q=[50,100,150,100,50,0,0],o=newOrder({style:'SC-10'+k,ocn:'210'+k,po:'450'+k,g:'Younger boys',qty:450,q,work:'no'},set);o.n+=1e6+k;return o}
 // An order that is confirmed, but its PO and sizes have not come yet.
 function wait(){const o=newOrder({style:'SC-110',ocn:'2110',po:'',g:'Older girls',qty:1200,later:true,col:[{n:'Navy',q:700},{n:'Pink',q:500}],q:settings().sizes.Older.map(()=>0),work:'no'},settings());o.n=1;return o}
+// Production only orders for two invented factories: one gives cut pieces, the other fabric.
+function job(k){const set=settings(),cut=k===1,o=newOrder({style:cut?'SC-111':'SC-112',ocn:'211'+k,po:cut?'JW-501':'JW-88',g:'Younger girls',qty:cut?600:400,q:cut?[100,150,150,100,100,0,0]:[50,100,100,100,50,0,0],work:'no',ship:cut?'2027-01-22':'2027-02-05',col:[{n:cut?'Peach':'Sea green',q:''}],job:{f:cut?'Sample Knits Factory':'Example Garments',by:cut?'cut':'fab',end:cut?'pk':'chk'}},set);o.n+=2e6+k;return o}
+// What the teams entered on them.
+function jobWork(go){const q=(...a)=>[...a,...Array(7-a.length).fill(0)],all=(ocn,n,to)=>{const d=today(),c=(t,p)=>go('cu',ocn,t,p),i=(t,p)=>go('io',ocn,t,p);c('bun',{v:150});c('pan',{v:['Front','Back']});n.forEach((x,k)=>x&&c('bchk',{d,i:k,j:0,n:x,s:[0,0]}));i('feed',{line:to,n});i('out',{line:to,n});i('chk',{a:n.map((x,k)=>k===1?x-2:x),b:q(),c:q(),d:q(0,2),why:{Stain:2}})};
+  go('cu','2111','jin',{n:q(100,148,100),b:q(0,2),dc:'K-1041'});go('own','2111','price',{v:38});go('own','2112','price',{v:52.5});
+  const a=q(100,148),z=q();all('2111',a,4);go('pk','2111','fin',{a:q(100,146),b:z,c:z,d:z});go('pk','2111','irec',{n:q(100,146)});go('pk','2111','irn',{n:q(100,120)});go('pk','2111','pk',{n:q(100,110)});go('pk','2111','back',{g:q(80,60),r:q(0,1),dc:'SC-21'});
+  go('cu','2112','jfab',{c:'Sea green',kg:82.5,rolls:4,dc:'EG-310'});go('cu','2112','cut',{n:q(50,100,40)});all('2112',q(50,100,40),3)}
 // Entries by the teams, so that their Saved entries lists have something to change.
 function teams(){const was=me,d=today();let n=0;const go=(role,ocn,type,p)=>{me=users.find(u=>u.role===role);entry({id:'pre'+seq+'-'+n++,type,ocn,p,since:0})},c=(t,p)=>go('cu','2108',t,p),z7=(...a)=>[...a,...Array(7-a.length).fill(0)];
   c('bun',{v:50});c('cut',{n:z7(50,100,100)});c('cut',{n:z7(0,0,50,100,50)});c('pan',{v:['Front left','Front right','Back left','Back right']});c('bchk',{d,i:0,j:0,n:50,s:[0,0,0,0]});c('bchk',{d,i:1,j:0,n:50,s:[0,1,0,0]});
   const w=(t,p)=>go('cu','2109',t,p);w('bun',{v:50});w('cut',{n:z7(50,100,150,100,50)});w('pan',{v:['Front 1','Front 2','Front 3','Back left','Back right']});
-  go('pk','2101','irn',{n:z7(6,8,10),w:z7(1,2)});go('pk','2101','pk',{n:z7(2,5,6)});carton(go);fabric(go);me=was}
+  go('pk','2101','irn',{n:z7(6,8,10),w:z7(1,2)});go('pk','2101','pk',{n:z7(2,5,6)});carton(go);fabric(go);jobWork(go);me=was}
 // An invented fabric program, to try the page on.
 function fabric(go){const R=(k)=>[{p:'BODY',f:0,a:5,k,w:8,s:''},{p:'FOLDING',f:0,a:5,k:.004,w:8,s:''},{p:'RIB',f:1,a:5,k:.01,w:10,s:''}];
   go('fab','2101','fab',{x:{nm:'Sample T-shirt with print',roll:20,n:0,F:[{t:'S/J',d:'100% cotton single jersey',gsm:'160',cnt:'30',kd:'30',fd:'64'},{t:'1*1 RIB',d:'95% cotton 5% elastane 1*1 rib',gsm:'220',cnt:'30',kd:'32',fd:'34'}],C:[{n:'SKY BLUE',g:null,q:'',R:R(.11),o:['','']},{n:'WHITE',g:null,q:'',R:R(.11),o:['','']}]}});
