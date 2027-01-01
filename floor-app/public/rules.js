@@ -29,7 +29,7 @@ const irw=(o,i)=>o.iRw?o.iRw[i]:0;
 const WH=['Hole','Wrong stitching','Stain','Print problem','Size problem','Other'],rj=(k,r,n)=>({k,r,n}),SR={2101:[rj('chk','Hole',4),rj('chk','Wrong stitching',3),rj('chk','Stain',2),rj('chk','Print problem',1),rj('fin','Wrong stitching',3),rj('fin','Stain',2)],2102:[rj('chk','Hole',1),rj('chk','Wrong stitching',1)]};
 // Production only: orders from another factory (o.job). f: that factory, by: what it gives, 'cut' pieces or 'fab' fabric,
 // end: where our work ends, in: cut pieces received {d, dc: challan, q: good, b: short or damaged on arrival}, fab: fabric received {d, dc, c: colour, kg, rolls},
-// back: pieces sent back {d, dc, g: good, r: rejected}, done: closed by hand. Good cut pieces received stand in o.cut, so the rest of the floor works as for our own orders.
+// back: pieces sent back {d, dc, g: good, r: rejected}, done: closed by hand. Good cut pieces received stand in o.cut and at once in o.pOk, because they skip the panel check (the owner's wish), so the rest of the floor works as for our own orders.
 // Our own orders have no o.job, and nothing changes for them.
 const ENDS={out:'After the line',chk:'After checking',pk:'After packing'},JW={cut:'cut pieces',fab:'fabric'};
 const gave=o=>!!o.job&&o.job.by==='cut',ourCut=(o,i)=>gave(o)?0:cutT(o,i),jb=(o,k,i)=>o.job?sum(o.job.back.map(x=>x[k][i])):0;
@@ -192,6 +192,7 @@ function enter(o,type,p,set){
   if(type==='ocn'){const v=text(p.v,'OCN number');if(v===o.ocn)throw new Bad('That is already the OCN number.');o.ocn=v;(o.parts||[]).forEach(g=>g.ocn=v);return o}
   if(o.tq&&(type==='cut'||type==='xtr'))throw new Bad('The size breakup is not added yet, so cutting cannot start.');
   if(gave(o)&&['cut','ex','xtr'].includes(type))throw new Bad('This factory gives the cut pieces. Enter them on Received from factory.');
+  if(gave(o)&&['pan','bchk','bdec','panel'].includes(type))throw new Bad('Cut pieces from a factory skip the panel check.');
   if(gave(o)&&['fab','rope'].includes(type))throw new Bad('This factory gives the cut pieces, so no program is needed.');
   if(o.job&&(['irec','irn','irw','pk','fin'].includes(type)&&o.job.end!=='pk'||type==='chk'&&o.job.end==='out'))throw new Bad(`Our work on this order ends ${ENDS[o.job.end].toLowerCase()}.`);
   if(Object.hasOwn(CT,type)){CT[type](o,p);return o}
@@ -260,7 +261,7 @@ function enter(o,type,p,set){
     pk(){const V=rows(o,p,['n'],(i,v)=>most(v.n,o.irn[i]-o.pk[i],'ironed and ready.'));add(o.pk,V,'n');lg(o,'pk',sv(V,'n'))},
     // Cut pieces from the other factory. There is no cutting limit here: what came is what came.
     jin(){if(!gave(o))throw new Bad('This order does not get cut pieces from a factory.');if(o.tq)throw new Bad('Add the sizes of this order first.');const V=rows(o,p,['n','b'],()=>''),t=now(),c=o.cut.find(x=>x.d===t),q=V.map(v=>v.n);
-      if(sum(q)){if(c)add(c.q,V,'n');else o.cut.push({d:t,q})}o.job.in.push({d:t,dc:some(p.dc,30),q:[...q],b:V.map(v=>v.b)});delete o.job.done;lg(o,'jin',sum(q))},
+      if(sum(q)){if(c)add(c.q,V,'n');else o.cut.push({d:t,q});add(o.pOk,V,'n')}o.job.in.push({d:t,dc:some(p.dc,30),q:[...q],b:V.map(v=>v.b)});delete o.job.done;lg(o,'jin',sum(q))},
     jfab(){if(!o.job||gave(o))throw new Bad('This order does not get fabric from a factory.');const kg=amount(p.kg,'weight in kg',100000),rolls=p.rolls===''||p.rolls==null?0:p.rolls;if(!kg)throw new Bad('Type the weight in kg.');if(!int(rolls))throw new Bad('The rolls must be a whole number.');
       o.job.fab.push({d:now(),dc:some(p.dc,30),c:some(p.c,40),kg,rolls});delete o.job.done;lg(o,'jfab',1)},
     back(){if(!o.job)throw new Bad('Only production only orders are sent back.');const out=o.job.end==='out';
