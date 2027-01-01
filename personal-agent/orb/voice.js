@@ -8,6 +8,8 @@ const LONGEST = 1000;
 const none = (status) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function speak(request, env) {
+  // The page asks first whether there is a voice to use.
+  if (request.method === "GET") return none(env.ELEVENLABS_API_KEY ? 204 : 404);
   if (request.method !== "POST") return none(405);
   // Only Jia's own page may spend the owner's credits.
   if (request.headers.get("Origin") !== new URL(request.url).origin) return none(403);
