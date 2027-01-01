@@ -5,7 +5,8 @@
  */
 import { india } from "./data.js";
 
-const FIELDS = "summary,status,issuetype,duedate,parent";
+const START = "customfield_10015"; // Jira's own "Start date"
+const FIELDS = `summary,status,issuetype,duedate,parent,assignee,${START}`;
 const KEEP = new Set(["PP", "PPM", "SMS", "AOP", "PO", "QC", "TNA", "FOB"]);
 const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 // Steps are typed in capitals, which a voice spells out letter by letter.
@@ -41,11 +42,11 @@ export function plan(issues, today) {
   return orders.filter((o) => !isDone(o)).map((o) => {
     const full = name(o), [no, buyer = ""] = full.split(" / ").map((s) => s.trim());
     const steps = issues.filter((i) => level(i) === 0 && (i.fields.parent ? i.fields.parent.key === o.key : name(i).endsWith(` - ${full}`)))
-      .map((i) => ({ name: calm(name(i).replace(` - ${full}`, "")), due: i.fields.duedate || "", done: isDone(i) }))
+      .map((i) => ({ name: calm(name(i).replace(` - ${full}`, "")), start: i.fields[START] || "", due: i.fields.duedate || "", status: i.fields.status?.name || "", who: i.fields.assignee?.displayName || "", done: isDone(i) }))
       .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
     const open = steps.filter((s) => !s.done && s.due);
     return {
-      no, buyer, due: o.fields.duedate || "", total: steps.length, done: steps.filter((s) => s.done).length,
+      no, buyer, due: o.fields.duedate || "", steps, total: steps.length, done: steps.filter((s) => s.done).length,
       late: open.filter((s) => s.due < today).map((s) => ({ name: s.name, days: gap(s.due, today) })),
       soon: open.filter((s) => s.due >= today && gap(today, s.due) <= 7).map((s) => ({ name: s.name, due: s.due })),
     };
