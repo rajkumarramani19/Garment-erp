@@ -47,19 +47,24 @@ const made = (orders, day) => {
   return r;
 };
 
+// How far these units are, in percent: cut, sewn, checked and packed.
+const progress = (us) => {
+  const need = sum(us.map((u) => sum(u.q))), pct = (f) => (need ? Math.min(100, Math.round((sum(us.map(f)) / need) * 100)) : 0);
+  return [["Cut", pct((u) => total(u.cut))], ["Sewn", pct((u) => total(u.out))], ["Checked", pct((u) => sum(u.chk?.[0]))], ["Packed", pct((u) => sum(u.pk))]];
+};
+
 export function floor(orders, today) {
   const open = orders.filter((o) => stage(o) !== "Packed");
   const days = orders.flatMap(workDays).filter((d) => d < today).sort();
-  const running = open.filter((o) => units(o).some((u) => u.cut?.length)).flatMap(units);
-  const need = sum(running.map((u) => sum(u.q))), pct = (n) => (need ? Math.min(100, Math.round((n / need) * 100)) : 0);
+  const isRunning = (o) => units(o).some((u) => u.cut?.length), running = open.filter(isRunning).flatMap(units);
   return {
-    orders: open.map((o) => ({ ocn: o.ocn, style: o.style, stage: stage(o), packing: sum(o.pk) > 0, qty: qty(o), set: !!o.parts?.length, left: Math.max(0, qty(o) - gone(o)), ship: o.ship || "", why: behind(o, today), missing: [!o.po && "PO", o.tq && "Sizes", !o.ship && "Delivery date"].filter(Boolean) }))
+    orders: open.map((o) => ({ ocn: o.ocn, style: o.style, stage: stage(o), packing: sum(o.pk) > 0, qty: qty(o), set: !!o.parts?.length, left: Math.max(0, qty(o) - gone(o)), ship: o.ship || "", why: behind(o, today), steps: isRunning(o) ? progress(units(o)) : null, missing: [!o.po && "PO", o.tq && "Sizes", !o.ship && "Delivery date"].filter(Boolean) }))
       .sort((a, b) => (a.ship || "9").localeCompare(b.ship || "9")),
     // Changes that the Floor app keeps waiting until the owner says yes or no.
     approvals: orders.flatMap((o) => [["fab", "Fabric"], ["rope", "Rope"]].filter(([k]) => o[k]?.ask).map(([, what]) => ({ ocn: o.ocn, what }))),
     today: made(orders, today),
     last: days.length ? { day: days.at(-1), ...made(orders, days.at(-1)) } : null,
-    progress: running.length ? [["Cut", pct(sum(running.map((u) => total(u.cut))))], ["Sewn", pct(sum(running.map((u) => total(u.out))))], ["Checked", pct(sum(running.map((u) => sum(u.chk?.[0]))))], ["Packed", pct(sum(running.map((u) => sum(u.pk))))]] : [],
+    progress: running.length ? progress(running) : [],
   };
 }
 
