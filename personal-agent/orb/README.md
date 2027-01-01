@@ -16,6 +16,8 @@ and it opens that subject. "Floor app" and "attendance" open those two apps.
 - `jira.js`: the TNA steps of each open order from Jira, read only. It needs the
   plain variables `JIRA_URL`, `JIRA_PROJECT` and `JIRA_SITE` and the secret
   `JIRA_TOKEN` (and `JIRA_USER` if the Jira email is not `OWNER_EMAIL`).
+- The `gantt` view in `index.html`: every open order from Jira on one calendar, say
+  "Gantt chart" or touch "All styles in one chart" in the Jira view.
 - `risk.js`: the morning brief, red, orange or green for each order, from Jira, the
   Floor app and attendance. It goes out as an alert at 9:00 India time.
 - `news.js`: public news feeds.
