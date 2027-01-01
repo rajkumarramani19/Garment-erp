@@ -193,3 +193,20 @@ export function calculateSalary(
   const lateAmount = Math.min(base - absentAmount, Math.round(amount));
   return { perDay, base, unpaidDays, absentAmount, lateAmount, net: Math.round(base - absentAmount - lateAmount) };
 }
+
+/** Full months of service from joining up to a date; the month counts once its joining day is reached. */
+export function completedMonths(joinedOn: string, onDate: string): number {
+  const [y1, m1, d1] = joinedOn.split("-").map(Number);
+  const [y2, m2, d2] = onDate.split("-").map(Number);
+  return Math.max(0, (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0));
+}
+
+const FULL_BONUS_MONTHS = 24;
+const FULL_BONUS_SALARIES = 2;
+
+/** Diwali bonus: 2 months' salary from 2 years of service, before that in proportion to completed months. */
+export function calculateBonus(monthlySalary: number, joinedOn: string, onDate: string) {
+  const months = completedMonths(joinedOn, onDate);
+  const salaries = (FULL_BONUS_SALARIES * Math.min(months, FULL_BONUS_MONTHS)) / FULL_BONUS_MONTHS;
+  return { months, full: months >= FULL_BONUS_MONTHS, amount: Math.round(monthlySalary * salaries) };
+}

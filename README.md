@@ -37,6 +37,14 @@ Reports → Salary works out each month from the monthly salary entered under Em
 - Someone who joined or left mid-month is paid for their days only. The current month is an estimate until it ends.
 - Days with only one punch count as absent; the report shows how many so they can be corrected before paying.
 
+### Diwali bonus
+
+Reports → Diwali bonus (office login only) works out the bonus on a chosen date from the current monthly salary and the joining date:
+
+- 2 years of service or more: 2 months' salary.
+- Less than 2 years: 2 months' salary x completed months / 24 (1 year = 1 month's salary).
+- No joining date: no bonus is shown until the date is entered under Employees.
+
 ### Staff check-in
 
 Staff open `/checkin` on their phone and tap Check in / Check out; times go straight into the daily attendance.

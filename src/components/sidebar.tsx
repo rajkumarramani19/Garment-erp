@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { href: "/reports/attendance", label: "Monthly attendance" },
   { href: "/reports/late", label: "Late hours" },
   { href: "/reports/salary", label: "Salary" },
+  { href: "/reports/bonus", label: "Diwali bonus" },
   { href: "/attendance/check-in", label: "GPS & QR check-in" },
   { href: "/attendance/settings", label: "Shift & holidays" },
 ];
