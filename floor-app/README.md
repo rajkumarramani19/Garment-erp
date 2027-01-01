@@ -48,8 +48,6 @@ To take it offline: `npx wrangler delete`.
 
 ## Not done yet
 
-- Production only orders for other factories (`public/job.js`) are in the test copy, not live yet. Going live needs new server text too, because `rules.js` changed.
-
 The weekly backup copy. The morning email is live but sends nothing yet: it needs the secrets `MAIL_KEY` (a Resend key) and `MAIL_TO`, and the cron in `wrangler.jsonc`.
 
 Stickers print through the browser's own print window, one 70 x 50 mm label each. Not yet tried on the real sticker printer.
