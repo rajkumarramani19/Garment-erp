@@ -3,6 +3,10 @@
  * by email; this checks Access's signed token again, so a missing or wrong
  * Access setup shows nobody the page.
  */
+import { readAll } from "./data.js";
+import { readNews } from "./news.js";
+import { connect, done, readMail } from "./outlook.js";
+
 const decode = (part) => Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const json = (part) => JSON.parse(new TextDecoder().decode(decode(part)));
 
@@ -37,6 +41,13 @@ export default {
     if (!(await isOwner(request.headers.get("Cf-Access-Jwt-Assertion"), env))) {
       return new Response("This page is private.", { status: 403, headers: { "Cache-Control": "no-store" } });
     }
+    const { pathname } = new URL(request.url);
+    const json = async (body) => Response.json(await body, { headers: { "Cache-Control": "no-store" } });
+    if (pathname === "/api/data") return json(readAll(env));
+    if (pathname === "/api/news") return json(readNews());
+    if (pathname === "/api/mail") return readMail(request, env);
+    if (pathname === "/outlook/connect") return connect(request, env);
+    if (pathname === "/outlook/done") return done(request, env);
     const page = await env.ASSETS.fetch(request);
     const response = new Response(page.body, page);
     response.headers.set("Cache-Control", "private, no-store");
