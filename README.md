@@ -42,7 +42,8 @@ Reports → Salary works out each month from the monthly salary entered under Em
 Reports → Diwali bonus (office login only) works out the bonus on a chosen date from the current monthly salary and the joining date:
 
 - 2 years of service or more: 2 months' salary.
-- Less than 2 years: 2 months' salary x completed months / 24 (1 year = 1 month's salary).
+- 1 year or more, but less than 2: 1 month's salary.
+- Less than 1 year: no bonus.
 - No joining date: no bonus is shown until the date is entered under Employees.
 
 ### Staff check-in

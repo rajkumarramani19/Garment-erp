@@ -201,12 +201,9 @@ export function completedMonths(joinedOn: string, onDate: string): number {
   return Math.max(0, (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0));
 }
 
-const FULL_BONUS_MONTHS = 24;
-const FULL_BONUS_SALARIES = 2;
-
-/** Diwali bonus: 2 months' salary from 2 years of service, before that in proportion to completed months. */
+/** Diwali bonus: nothing before 1 year of service, 1 month's salary from 1 year, 2 months' salary from 2 years. */
 export function calculateBonus(monthlySalary: number, joinedOn: string, onDate: string) {
   const months = completedMonths(joinedOn, onDate);
-  const salaries = (FULL_BONUS_SALARIES * Math.min(months, FULL_BONUS_MONTHS)) / FULL_BONUS_MONTHS;
-  return { months, full: months >= FULL_BONUS_MONTHS, amount: Math.round(monthlySalary * salaries) };
+  const salaries = Math.min(2, Math.floor(months / 12));
+  return { months, salaries, amount: Math.round(monthlySalary * salaries) };
 }

@@ -48,8 +48,8 @@ export default clientPage(async (params) => {
           <PrintButton />
         </form>
         <p className="text-sm text-slate-600">
-          2 years or more: 2 months&apos; salary. Less than 2 years: 2 months&apos; salary × completed months ÷ 24, so 1
-          year gets 1 month&apos;s salary. Only office logins can see this page.
+          2 years or more: 2 months&apos; salary. 1 year or more: 1 month&apos;s salary. Less than 1 year: no bonus.
+          Only office logins can see this page.
         </p>
       </div>
 
@@ -76,7 +76,7 @@ export default clientPage(async (params) => {
                 <>
                   <br />
                   Joined {formatReportDate(employee.joined_on)}, {serviceText(bonus.months)}
-                  {bonus.full && " (full bonus)"}
+                  {bonus.salaries === 0 && " (less than 1 year, no bonus)"}
                 </>
               )}
             </p>
