@@ -1,6 +1,6 @@
 /**
  * Reads the TNA (time and action) steps from Jira. Read only: it only ever asks
- * Jira to search. An order is an epic named "<order> / <buyer>", and its steps
+ * Jira to search and who changed a step. An order is an epic named "<order> / <buyer>", and its steps
  * are the tasks under it. The late rule is the Floor app's own.
  */
 import { india } from "./data.js";
@@ -11,9 +11,9 @@ const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 // Steps are typed in capitals, which a voice spells out letter by letter.
 const calm = (name) => { const s = name.trim().split(/\s+/).map((w) => (KEEP.has(w) ? w : w.toLowerCase())).join(" "); return s.charAt(0).toUpperCase() + s.slice(1); };
 
-async function ask(env, query) {
+async function ask(env, path) {
   const user = (env.JIRA_USER || env.OWNER_EMAIL || "").trim(), token = env.JIRA_TOKEN.trim();
-  const get = (auth) => fetch(`${env.JIRA_URL}/rest/api/3/search/jql?${query}`, { headers: { Authorization: auth, Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10000) });
+  const get = (auth) => fetch(`${env.JIRA_URL}/rest/api/3/${path}`, { headers: { Authorization: auth, Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10000) });
   let reply = await get(`Basic ${btoa(`${user}:${token}`)}`);
   if (reply.status === 401) reply = await get(`Bearer ${token}`);
   if (!reply.ok) throw new Error(`Jira ${reply.status}`);
@@ -26,7 +26,7 @@ async function readIssues(env) {
   for (let page = 0; page < 10; page++) {
     const query = new URLSearchParams({ jql: `project = "${env.JIRA_PROJECT}" ORDER BY key ASC`, fields: FIELDS, maxResults: "100" });
     if (next) query.set("nextPageToken", next);
-    const body = await ask(env, query);
+    const body = await ask(env, `search/jql?${query}`);
     issues.push(...body.issues);
     next = body.nextPageToken;
     if (!next || body.isLast) return issues;
@@ -63,6 +63,18 @@ export async function readStatuses(env) {
     out[i.key] = { name: own ? "Order" : calm(order ? name.replace(` - ${order.full}`, "") : name), order: order ? order.full.split(" / ")[0].trim() : "", status: i.fields.status?.name || "" };
   }
   return out;
+}
+
+/** The name of the person who last moved a step to this status, or "" when Jira does not say. */
+export async function whoMoved(env, key, status) {
+  try {
+    const { changelog } = await ask(env, `issue/${encodeURIComponent(key)}?fields=status&expand=changelog`);
+    const moves = changelog.histories.filter((h) => h.items.some((i) => i.field === "status" && i.toString === status));
+    return moves.sort((a, b) => Date.parse(b.created) - Date.parse(a.created))[0]?.author?.displayName || "";
+  } catch (error) {
+    console.error("jira history", error.message);
+    return "";
+  }
 }
 
 let last;

@@ -4,7 +4,7 @@
  * device, so the push service cannot read it (RFC 8291, signed with RFC 8292).
  */
 import { readFloor } from "./data.js";
-import { readStatuses } from "./jira.js";
+import { readStatuses, whoMoved } from "./jira.js";
 
 // The only places an alert may be sent to: Apple, Google, Mozilla, Microsoft.
 const SERVICES = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
@@ -96,8 +96,9 @@ async function steps(env, devices) {
   if (row?.value === value) return;
   const moved = Object.keys(now).filter((key) => was[key] && was[key] !== now[key].status).map((key) => ({ ...now[key], key, from: was[key] }));
   if (moved.length) {
-    const [m] = moved, of = (s) => (s.order ? `${s.name}, ${s.order}` : s.name);
-    const body = moved.length === 1 ? `${of(m)}. It was ${m.from}.` : `${moved.slice(0, 4).map((s) => `${of(s)}: ${s.status}`).join("\n")}${moved.length > 4 ? `\nand ${moved.length - 4} more` : ""}`;
+    await Promise.all(moved.slice(0, 4).map(async (s) => { s.who = await whoMoved(env, s.key, s.status); }));
+    const [m] = moved, by = (s) => (s.who ? `, by ${s.who}` : ""), of = (s) => (s.order ? `${s.name}, ${s.order}` : s.name);
+    const body = moved.length === 1 ? `${of(m)}\n${m.from} to ${m.status}${by(m)}` : `${moved.slice(0, 4).map((s) => `${of(s)}: ${s.from} to ${s.status}${by(s)}`).join("\n")}${moved.length > 4 ? `\nand ${moved.length - 4} more` : ""}`;
     const message = { title: moved.length === 1 ? `Jira: now ${m.status}` : `Jira: ${moved.length} changes`, body, show: "jira", tag: `jira ${moved.map((s) => s.key + s.status).join().slice(0, 200)}` };
     // If no device could be reached, the next minute tries again.
     if (!(await Promise.all(devices.map((d) => send(env, d, message)))).includes(true)) return;
