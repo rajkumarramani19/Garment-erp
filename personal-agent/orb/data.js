@@ -71,6 +71,10 @@ export function people(staff, set, holiday, today, time = "23:59") {
   return {
     total: staff.length, came: staff.filter((p) => p.login).length,
     late: late.map((p) => ({ name: p.name, at: p.login })), absent: staff.filter((p) => !p.login).map((p) => p.name),
+    all: staff.map((p) => {
+      const min = p.login ? minutes(p.login) - minutes(p.shift || set.shift_start) : 0;
+      return { name: p.name, dept: p.dept || "Other", at: p.login || "", min, s: p.login ? (min > set.grace_minutes ? "late" : "in") : due.includes(p) ? "no" : "soon" };
+    }),
     due: due.length, missing: due.filter((p) => !p.login).map((p) => p.name),
     off: holiday || (new Date(today).getUTCDay() === set.weekly_off_day ? "Weekly off" : ""),
   };
@@ -85,7 +89,7 @@ export async function readAll(env) {
     part("floor", () => readFloor(env, today)),
     part("people", async () => {
       const [staff, set, holiday] = await Promise.all([
-        env.STAFF.prepare("SELECT e.name, e.shift_start AS shift, a.login_time AS login FROM employees e LEFT JOIN attendance a ON a.employee_id = e.id AND a.work_date = ?1 WHERE (e.left_on IS NULL OR e.left_on = '' OR e.left_on >= ?1) AND (e.joined_on IS NULL OR e.joined_on = '' OR e.joined_on <= ?1) ORDER BY e.name").bind(today).all(),
+        env.STAFF.prepare("SELECT e.name, e.department AS dept, e.shift_start AS shift, a.login_time AS login FROM employees e LEFT JOIN attendance a ON a.employee_id = e.id AND a.work_date = ?1 WHERE (e.left_on IS NULL OR e.left_on = '' OR e.left_on >= ?1) AND (e.joined_on IS NULL OR e.joined_on = '' OR e.joined_on <= ?1) ORDER BY e.name").bind(today).all(),
         env.STAFF.prepare("SELECT shift_start, grace_minutes, weekly_off_day FROM settings WHERE id = 1").first(),
         env.STAFF.prepare("SELECT name FROM holidays WHERE holiday_date = ?1").bind(today).first(),
       ]);
