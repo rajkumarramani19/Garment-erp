@@ -56,7 +56,8 @@ says it once and the tab shows how many wait.
 ## Alerts
 
 With the page closed, `push.js` checks every minute (cron `* * * * *`) and sends
-each device one alert per new correction. The owner turns alerts on per device,
+each device one alert per new correction, and one when the status of a Jira step
+or order changes. The owner turns alerts on per device,
 on the Factory floor or Zua screen. iPhone and iPad need the Home Screen icon.
 It uses Jia's own D1 database (binding `JIA`, tables in `schema.sql`) and the
 secret `PUSH_KEY`, a P-256 private key as JWK. Without them alerts are off.

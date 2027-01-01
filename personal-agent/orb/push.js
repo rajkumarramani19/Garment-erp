@@ -4,6 +4,7 @@
  * device, so the push service cannot read it (RFC 8291, signed with RFC 8292).
  */
 import { readFloor } from "./data.js";
+import { readStatuses } from "./jira.js";
 
 // The only places an alert may be sent to: Apple, Google, Mozilla, Microsoft.
 const SERVICES = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
@@ -77,11 +78,35 @@ export async function push(request, env) {
   return reply({ on: true, sent: test ? await send(env, device, { title: "Jia", body: "Alerts work. I will tell you here when Zua has a correction for you.", tag: "test" }) : undefined });
 }
 
-/** Runs every minute: tells each device once about each new correction. */
+/** Runs every minute. A problem with one app does not stop the alerts of the other. */
 export async function watch(env) {
   if (!env.PUSH_KEY || !env.JIA) return;
   const devices = (await env.JIA.prepare("SELECT endpoint, p256dh, auth, site FROM devices").all()).results;
-  if (!devices.length) return;
+  // With nobody to tell, forget the Jira picture, so old changes are not sent later.
+  if (!devices.length) return void (await env.JIA.prepare("DELETE FROM seen").run());
+  for (const check of [corrections, steps]) await check(env, devices).catch((error) => console.error("watch", check.name, error.message));
+}
+
+/** Tells each device once about each Jira step or order whose status changed. */
+async function steps(env, devices) {
+  const now = await readStatuses(env);
+  if (!now) return;
+  const row = (await env.JIA.prepare("SELECT value FROM seen WHERE name = 'jira'").all()).results[0];
+  const was = row ? JSON.parse(row.value) : {}, value = JSON.stringify(Object.fromEntries(Object.entries(now).map(([key, s]) => [key, s.status])));
+  if (row?.value === value) return;
+  const moved = Object.keys(now).filter((key) => was[key] && was[key] !== now[key].status).map((key) => ({ ...now[key], key, from: was[key] }));
+  if (moved.length) {
+    const [m] = moved, of = (s) => (s.order ? `${s.name}, ${s.order}` : s.name);
+    const body = moved.length === 1 ? `${of(m)}. It was ${m.from}.` : `${moved.slice(0, 4).map((s) => `${of(s)}: ${s.status}`).join("\n")}${moved.length > 4 ? `\nand ${moved.length - 4} more` : ""}`;
+    const message = { title: moved.length === 1 ? `Jira: now ${m.status}` : `Jira: ${moved.length} changes`, body, show: "jira", tag: `jira ${moved.map((s) => s.key + s.status).join().slice(0, 200)}` };
+    // If no device could be reached, the next minute tries again.
+    if (!(await Promise.all(devices.map((d) => send(env, d, message)))).includes(true)) return;
+  }
+  await env.JIA.prepare("INSERT INTO seen (name, value) VALUES ('jira', ?1) ON CONFLICT (name) DO UPDATE SET value = ?1").bind(value).run();
+}
+
+/** Tells each device once about each new correction. */
+async function corrections(env, devices) {
   const now = (await readFloor(env)).approvals.map((a) => `${a.what} program change on OCN ${a.ocn}`);
   const told = (await env.JIA.prepare("SELECT what FROM told").all()).results.map((r) => r.what);
   // An answered correction is forgotten, so the same one can be asked again later.

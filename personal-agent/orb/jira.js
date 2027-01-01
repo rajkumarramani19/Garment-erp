@@ -52,6 +52,19 @@ export function plan(issues, today) {
   }).sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
 }
 
+/** Every order and step with its status now, by Jira key. */
+export async function readStatuses(env) {
+  if (!env.JIRA_TOKEN || !env.JIRA_URL || !env.JIRA_PROJECT) return null;
+  const issues = await readIssues(env), out = {};
+  const orders = issues.filter((i) => i.fields.issuetype?.hierarchyLevel === 1).map((i) => ({ key: i.key, full: (i.fields.summary || "").trim() }));
+  for (const i of issues) {
+    const name = (i.fields.summary || "").trim(), own = orders.find((o) => o.key === i.key);
+    const order = own || orders.find((o) => name.endsWith(` - ${o.full}`)) || orders.find((o) => o.key === i.fields.parent?.key);
+    out[i.key] = { name: own ? "Order" : calm(order ? name.replace(` - ${order.full}`, "") : name), order: order ? order.full.split(" / ")[0].trim() : "", status: i.fields.status?.name || "" };
+  }
+  return out;
+}
+
 let last;
 export async function readJira(env) {
   if (!env.JIRA_TOKEN || !env.JIRA_URL || !env.JIRA_PROJECT) return { status: "setup" };
