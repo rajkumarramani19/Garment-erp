@@ -366,16 +366,17 @@ test('the morning email goes out at the set time, with yesterday, and never hold
   assert.equal((await run()).status,200);const m=mails.at(-1);assert.equal(mails.length,1);assert.deepEqual(m.b.to,['boss@example.com']);assert.equal(m.h.authorization,'Bearer k-test');assert.equal(m.h['idempotency-key'],'floor-'+ago(1));
   assert.match(m.b.subject,new RegExp('^Floor report '+ago(1).split('-').reverse().join('-')));assert.ok(!/\$|price/i.test(m.b.html+m.b.text));
   assert.match(m.b.text,/Orders that are behind/);{const {seed}=await import('../public/rules.js'),L=seed().orders,o=L.find(o=>o.ocn==='2101');o.style='<i>x';o.ship=ago(3);
-    const p={connected:true,orders:[{no:'2102',steps:[{name:'CUTTING',cat:'new',due:ago(4)}]}]},r=report(L,ago(1),[],p);assert.match(r.text,/- <i>x \(OCN 2101\): the delivery date was .*3 days ago/);assert.ok(!r.html.includes('<i>x'));assert.match(r.text,/OCN 2102\): .*CUTTING by 4 days/);assert.ok(!/could not be read/.test(r.text));assert.match(report(L,ago(1)).text,/TNA steps could not be read/)}
+    const p={connected:true,orders:[{no:'2102',steps:[{name:'CUTTING',cat:'new',due:ago(4)}]}]},r=report(L,ago(1),p);assert.match(r.text,/- <i>x \(OCN 2101\): the delivery date was .*3 days ago/);assert.ok(!r.html.includes('<i>x'));assert.match(r.text,/OCN 2102\): .*CUTTING by 4 days/);assert.ok(!/could not be read/.test(r.text));assert.match(report(L,ago(1)).text,/TNA steps could not be read/)}
   const s=await call(own,'mail');assert.deepEqual([s.last.ok,s.last.day],[true,ago(1)]);
-  assert.ok(s.desk[0].some(d=>d[0]==='new'&&d[2].includes('K1')));assert.match(report([],ago(0),[['new',2,['A1','<b>']],['price',1,['A1']]]).text,/New orders entered\nOCN A1, <b>: 2/);
+  // Corrections and other office work are not in it, the owner's wish.
+  assert.ok(!('desk' in s));assert.ok(!/correct|New orders|program/i.test(m.b.html+m.b.text));
   // Only Owner 1 can ask for one now, once a minute; others who see the page see how it went.
   assert.equal((await call(own,'mail',{})).status,429);assert.equal((await call(cu,'mail')).status,403);assert.equal((await call(cu,'mail',{})).status,403);
   // A refused address is told on the page.
   mailCode=403;await run();mailCode=200;assert.match((await call(own,'mail')).last.error,/refused this address/);
-  // What it says: the day's work by department, by line and by style.
-  const S=convert(seed()).orders,T=report(S,ago(0));assert.match(T.text,/What was done/);assert.match(T.text,/Line 1/);assert.ok(T.text.includes('SC-101'));assert.ok(holds(S,lineList(S,ago(0)),'x').length);
-  assert.match(report(S,'2020-01-01').subject,/no entries/);assert.match(report([],ago(0)).text,/No entries were made/);
+  // What it says: the four numbers, each line, attention and orders behind; the long lists are cut short.
+  const S=convert(seed()).orders,T=report(S,ago(0));assert.match(T.text,/^Cut: 560$/m);assert.match(T.text,/^Line 1: 960$/m);{const A=holds(S,lineList(S,ago(0)),'x');assert.equal(T.text.split('Needs your attention')[1].split('Orders that are behind')[0].split('\n- ').length-1,Math.min(6,A.length));if(A.length>6)assert.match(T.text,new RegExp(`And ${A.length-6} more in the app`))}assert.ok(T.text.includes('SC-101'));assert.ok(holds(S,lineList(S,ago(0)),'x').length);
+  assert.match(report(S,'2020-01-01').subject,/no floor work entered/);assert.match(report([],ago(0)).text,/No floor work was entered/);
   assert.ok(!report([{...S[0],style:'<img src=x>'}],ago(0)).html.includes('<img'))});
 
 test('the quality manager views every order at every stage, and enters only the cartons',async()=>{
@@ -641,7 +642,7 @@ test('production only: cut pieces from a factory take the place of cutting, and 
   assert.deepEqual(o.pOk,q(12,20));for(const[t,p]of[['pan',{v:['F','B']}],['bchk',{}],['bdec',{}],['panel',{}]])no(t,p,/skip the panel check/);
   no('feed',{line:1,n:q(13)},/waiting to be fed/);apply(o,'feed',{line:1,n:q(12,20)},set);apply(o,'out',{line:1,n:q(12,20)},set);apply(o,'chk',{a:q(12,18),b:q(),c:q(),d:q(0,2),why:{Hole:2}},set);apply(o,'fin',{a:q(12,18),b:q(),c:q(),d:q()},set);apply(o,'irec',{n:q(12,18)},set);apply(o,'irn',{n:q(12,18)},set);apply(o,'pk',{n:q(12,18)},set);
   assert.equal(stage(o)[0],'Ready to send back');no('back',{g:q(0,19),r:q()},/only 18/);no('back',{g:q(),r:q(0,3)},/only 2 rejected/);
-  const t=new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10),m=report([o],t);assert.match(m.text,/Cut pieces received from a factory: 32/);assert.match(m.text,/Cutting: 0/);assert.ok(!m.html.includes('<Knits>'));assert.match(m.text,/30 pieces are ready to send back/);
+  const t=new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10),m=report([o],t);assert.match(m.text,/For other factories: 32 cut pieces received/);assert.match(m.text,/^Cut: 0$/m);assert.ok(!m.html.includes('<Knits>'));assert.match(m.text,/30 pieces are ready to send back/);
   apply(o,'back',{g:q(10,10),r:q(0,2),dc:'9'},set);assert.deepEqual([jobSum(o).back,jobSum(o).rej,jobSum(o).left,jobSum(o).short],[20,2,10,2]);assert.match(answer('production only orders',[o],null).lines[1],/20 of 30 sent back/);
   apply(o,'jend',{v:true},set);assert.equal(stage(o)[2],'Packed');apply(o,'jend',{v:false},set);assert.equal(stage(o)[2],'Packing');apply(o,'back',{g:q(2,8),r:q()},set);assert.equal(stage(o)[0],'Sent back');
   no('edit',{style:'J1',po:'',q:q(10,20),job:{f:'A',end:'out'}},/already sent back/);

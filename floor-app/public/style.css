@@ -230,8 +230,8 @@ textarea{font:inherit;color:inherit;width:100%;border:1.5px solid transparent;bo
 .mc{display:grid;gap:10px;font-size:14px}.mc>div{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;text-align:center}.mc.one>div{grid-template-columns:84px minmax(0,1fr)}.mc span{display:flex;align-items:center;gap:8px;min-width:0}.mc b{flex:0 0 56px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:left}.mc .mv b{text-align:right}.mc i{flex:1;min-width:0;display:flex}.mc .mv i{justify-content:flex-end}.mc u{height:32px;background:var(--p);border-radius:0 5px 5px 0}.mc .mv u{background:var(--v);border-radius:5px 0 0 5px}.mc strong,.mc small{display:block}.mc small{font-size:14px;font-weight:400;color:var(--mute)}.mc .mh{color:var(--mute)}.mc .mh span:first-child{justify-content:flex-end}.mc.one .mh span:first-child{justify-content:flex-start}@media(max-width:600px){.mc span{gap:5px}.ohk .kp b{font-size:24px}}
 @media(min-width:901px){.fbr th,.fbr td{padding-inline:5px!important}.fbt.fbr td input,.fbt.fbr td select{min-width:64px;padding-inline:9px}.fbt.fbr td:first-child input{min-width:112px}.fbt.fbr td select{min-width:92px}.fbt.fbr td:nth-child(3) input{min-width:130px}.fbr td .b,.fbr td button{padding-inline:12px}}
 /* The morning email, shown as it arrives: always a white sheet. */
-.mailp{background:#fff;border-radius:16px;border:1px solid var(--line);max-width:700px;overflow:hidden}
-.mailp td{font-weight:400!important}.mailp td::before{content:none}.mailp b{font-weight:700}.mailp td b{font-size:16px!important}.mailp td b[style]{font-size:34px!important}
+.mailp{background:#fff;border-radius:16px;border:1px solid var(--line);max-width:642px;overflow:hidden}.mailp h1{color:#fff!important}
+.mailp td{font-weight:400!important}.mailp td::before{content:none}.mailp b{font-weight:700}.mailp td b{font-size:16px!important}.mailp td b[style]{font-size:28px!important}
 
 /* ===== Zua, the star on every page ===== */
 #zua[hidden],.zs[hidden],.zp[hidden]{display:none!important}

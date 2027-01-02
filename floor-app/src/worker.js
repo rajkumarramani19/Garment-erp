@@ -1,5 +1,5 @@
 import * as mail from './mail.js';
-import {seesCost,seesEntry,signer,ago,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {seesCost,seesEntry,signer,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
@@ -228,7 +228,7 @@ async function route(req,env){
   if(path==='mail'){if(!role?.[2].includes('mail'))throw new Fail(403,'Your login cannot see this.');
     if(post){if(me.role!=='own')throw new Fail(403,'Only Owner 1 can do this.');if(!mail.ready(env))throw new Fail(409,'Sending is not set up yet.');
       const l=await mail.last(env);if(l&&l.at>Date.now()-6e4)throw new Fail(429,'An email was just sent. Wait a minute.');await mail.send(env,me.id)}
-    return json({ready:mail.ready(env),last:await mail.last(env),desk:{1:await mail.desk(env,ago(1)),0:await mail.desk(env,ago(0))}})}
+    return json({ready:mail.ready(env),last:await mail.last(env)})}
   if(post&&path==='entry')return entry(env,me,b);
   // A login that can only view gets the list without the phone numbers.
   if(!post&&path==='users'&&role?.[2].includes('users')&&!role[3].includes('users'))return json({users:(await listUsers(env)).map(({phone,...u})=>me.role==='own3'?{phone,...u}:u)});

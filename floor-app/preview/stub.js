@@ -89,7 +89,7 @@ function answer(path,b){
   if(path==='plan'){if(!RO.find(r=>r[0]===me.role)[2].includes('psum'))no(403,'Your login cannot see this.');return{connected:true,at:Date.now(),...shape(jiraSample())}}
   if(path==='entry')return entry(b);
   if(path==='users'){const r=RO.find(r=>r[0]===me.role)[3].includes('users');if(b&&!r)no(403,'Only an owner can do this.');return b?saveUser(b):r?list():{users:list().users.map(({phone,...u})=>me.role==='own3'?{phone,...u}:u)}}
-  if(path==='mail'){if(b)mailed={at:Date.now(),day:new Date(Date.now()+5.5*3600e3-864e5).toISOString().slice(0,10),ok:true};return{ready:true,last:mailed,desk:{1:[],0:[['new',2,['2109','2110']],['fab',2,['2101','2109']]]}}}
+  if(path==='mail'){if(b)mailed={at:Date.now(),day:new Date(Date.now()+5.5*3600e3-864e5).toISOString().slice(0,10),ok:true};return{ready:true,last:mailed}}
   if(path==='sample'){if(!['own','own2'].includes(me.role))no(403,'Only an owner can do this.');load(seed());return sync(0)}
   no(404,'Not found.')}
 // An example of the new version bar, a few seconds after opening.
