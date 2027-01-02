@@ -8,6 +8,6 @@
   "background_color": "#000308",
   "theme_color": "#000308",
   "icons": [
-    { "src": "https://raw.githubusercontent.com/rajkumarramani19/Garment-erp/96d958c10ffa0f4919ceb80df085ea2f7f777a0a/personal-agent/orb/icon.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "https://raw.githubusercontent.com/rajkumarramani19/Garment-erp/772b6727f553f37943005d991c2ec04006562318/personal-agent/orb/icon.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

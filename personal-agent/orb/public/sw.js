@@ -1,5 +1,5 @@
 // Shows Jia's alerts while she is closed. It keeps no copy of any page or number.
-const ICON = "https://raw.githubusercontent.com/rajkumarramani19/Garment-erp/96d958c10ffa0f4919ceb80df085ea2f7f777a0a/personal-agent/orb/icon.png";
+const ICON = "https://raw.githubusercontent.com/rajkumarramani19/Garment-erp/772b6727f553f37943005d991c2ec04006562318/personal-agent/orb/icon.png";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {
