@@ -36,7 +36,8 @@ On its left, "People today" and "Running orders" open and close by touch or voic
 - `risk.js`: the morning brief, red, orange or green for each order, from Jira, the
   Floor app and attendance. It goes out as an alert at 9:00 India time.
 - `news.js`: public news feeds.
-- `outlook.js`: mails and meetings, read only. Each device signs in once. The
+- `outlook.js`: every mail folder, whole mails as plain text and the calendar by
+  month, read only: nothing is sent, moved or marked read. Each device signs in once. The
   sign-in is kept encrypted in that browser's cookies, not on a server.
 - The online store is not connected, and the page says so.
 
