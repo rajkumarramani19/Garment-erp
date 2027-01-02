@@ -1,5 +1,5 @@
 import * as mail from './mail.js';
-import {seesCost,signer,ago,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {seesCost,seesEntry,signer,ago,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
@@ -223,7 +223,7 @@ async function route(req,env){
   const role=RO.find(r=>r[0]===me.role),owner=()=>{if(!role?.[3].includes('users'))throw new Fail(403,'Only an owner can do this.')};
   if(!post&&path==='state')return json(await sync(env,Math.max(0,parseInt(url.searchParams.get('since'))||0),me));
   if(!post&&path==='history'){const all=role?.[2].includes('fix');if(!all&&!mender(me.role))throw new Fail(403,'Your login cannot see this.');const h=await past(env,url.searchParams.get('ocn')||'');
-    return json(all?h:{list:h.list.filter(r=>mends(me.role,r)),gone:[]})}
+    return json(all?{...h,list:h.list.filter(r=>seesEntry(me.role,r.type))}:{list:h.list.filter(r=>mends(me.role,r)),gone:[]})}
   if(!post&&path==='plan'){if(!role?.[2].includes('psum'))throw new Fail(403,'Your login cannot see this.');return json(await plan(env))}
   if(path==='mail'){if(!role?.[2].includes('mail'))throw new Fail(403,'Your login cannot see this.');
     if(post){if(me.role!=='own')throw new Fail(403,'Only Owner 1 can do this.');if(!mail.ready(env))throw new Fail(409,'Sending is not set up yet.');

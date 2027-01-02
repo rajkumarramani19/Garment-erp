@@ -1,6 +1,6 @@
 // Stands in for the server in the one-file preview. It uses the real rules, but
 // everything stays in this one browser. Never used by the real app.
-import {seesCost,signer,CT0,CP0,undoes,price,seesPrice,today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {seesCost,seesEntry,signer,CT0,CP0,undoes,price,seesPrice,today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {shape} from '../src/jira.js';
 import {jiraSample} from './jira-sample.js';
 const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+i),role:r[0],active:1,pin:PIN}));
@@ -85,7 +85,7 @@ function answer(path,b){
   if(path==='logout'){me=null;return{}}
   if(!me)no(401,'Please log in again.');
   if(path.startsWith('state'))return sync(+path.split('=')[1]||0);
-  if(path.startsWith('history'))return{list:history(rowsOf('o:'+decodeURIComponent(path.split('=')[1]).trim().toUpperCase())).live.filter(r=>RO.find(x=>x[0]===me.role)[2].includes('fix')||mends(me.role,r)),gone:gone().map(c=>({ocn:c.before.ocn,style:c.before.style,at:c.at,name:c.name}))};
+  if(path.startsWith('history'))return{list:history(rowsOf('o:'+decodeURIComponent(path.split('=')[1]).trim().toUpperCase())).live.filter(r=>RO.find(x=>x[0]===me.role)[2].includes('fix')?seesEntry(me.role,r.type):mends(me.role,r)),gone:gone().map(c=>({ocn:c.before.ocn,style:c.before.style,at:c.at,name:c.name}))};
   if(path==='plan'){if(!RO.find(r=>r[0]===me.role)[2].includes('psum'))no(403,'Your login cannot see this.');return{connected:true,at:Date.now(),...shape(jiraSample())}}
   if(path==='entry')return entry(b);
   if(path==='users'){const r=RO.find(r=>r[0]===me.role)[3].includes('users');if(b&&!r)no(403,'Only an owner can do this.');return b?saveUser(b):r?list():{users:list().users.map(({phone,...u})=>me.role==='own3'?{phone,...u}:u)}}
