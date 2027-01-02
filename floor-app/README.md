@@ -48,7 +48,6 @@ To take it offline: `npx wrangler delete`.
 
 ## Not done yet
 
-- Pre-costing (`public/cost.js`) is in the test copy, not live yet. Going live needs new server text too, because `rules.js` and `worker.js` changed.
 
 The weekly backup copy. The morning email is live but sends nothing yet: it needs the secrets `MAIL_KEY` (a Resend key) and `MAIL_TO`, and the cron in `wrangler.jsonc`.
 
