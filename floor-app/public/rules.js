@@ -374,13 +374,13 @@ function ropes(o,p){const x=p.x;if(!x||!Array.isArray(x.P)||x.P.length>40||!x.P.
 
 // ---------- pre-costing: the rates of each team, in o.cost, nothing is added up. The order info is in o.inf: s style name, b buyer, g GSM.
 // f, p and t: R the lines
-// (25 fabric, 20 production and 28 trims lines, like the owner's sheet), pb the login that typed it last and ok the approval by Raj,
+// (20 production and 28 trims lines, like the owner's sheet; fabric has as many as the team adds, G counts them for each process in CG, 1 to CGM), pb the login that typed it last and ok the approval by Raj,
 // each {n: name, d: date}. A change by anyone else takes the approval away. f also has w, the weight of one piece in kg, r, the rib in it in kg, and d, the date. n counts the savings of each part.
 const CG=[['1. YARN','Yarn'],['2. KNITTING','Knitting'],['3. DYEING/AOP','Dyeing'],['4. SENTOUR','Sentour'],['5. COMPACTING','Compacting']];
 const fillTo=(a,n)=>[...a,...Array(n-a.length).fill('')];
 const CP0=fillTo(['Cutting','Sticker','Power Table','Singer','Checking','Final Checking','Ironing','Packing','Printing','Cut panel checking','Print panel checking','Rope inserting','Gaja','Bartack'],20);
 const CT0=fillTo(['Main label','Size label','Wash care label','Sewing thread','Mobilon tape','Elastic','Tag','PVC sticker','Rope','Size sticker','Disclaimer tag','Barcode sticker','Tag loop','Polybag','Carton box','Carton sticker','Carton barcode','Country sticker','Gum tape','Spec ok'],28);
-const CL={f:[25,5,3],p:[20,4,2],t:[28,6,4]};
+const CGM=10,CL={f:[0,5,3],p:[20,4,2],t:[28,6,4]};
 const costRates=(c,s)=>c[s].R.some(r=>r[CL[s][2]]!=='');
 // A part waits for Raj (Owner 1) from the first saving, and is signed once he approves it.
 const costWaits=o=>['f','p','t'].filter(s=>o.cost&&o.cost[s]&&!o.cost[s].ok&&costRates(o.cost,s)),costSigned=(c,s)=>!!c[s]&&!!c[s].ok;
@@ -390,8 +390,8 @@ CT.cok=(o,p)=>{const c=Object.hasOwn(CL,p.s)&&o.cost&&o.cost[p.s];if(!c)throw ne
 CT.cost=(o,p)=>{const s=p.s,x=p.x,day=v=>{if(v===''||v==null)return'';if(typeof v!=='string'||!/^20\d\d-\d\d-\d\d$/.test(v))throw new Bad('Choose the date again.');return v},was=s==='h'?o.inf:o.cost&&o.cost[s];if(!Object.hasOwn(CW,s)||!x)throw new Bad('Choose the part of the pre-costing.');
   if((was?was.n:0)!==p.n)throw new Bad('Someone else saved this part just now. Open the page again and look at it first.');let y;
   if(s==='h'){o.inf={...info(x),n:p.n+1};return}
-  {const[n,w,k]=CL[s],ok=(a,n,w)=>Array.isArray(a)&&a.length===n&&a.every(r=>Array.isArray(r)&&r.length===w);if(!ok(x.R,n,w))throw new Bad('The pre-costing sheet has changed. Open the page again.');
-    y={R:x.R.map((r,i)=>r.map((v,j)=>j===k?amount(v,`rate on line ${i+1}`,100000,true):some(v,80))),...(s==='f'?{w:amount(x.w,'weight of one piece',100,true),r:amount(x.r,'rib weight of one piece',100,true),d:day(x.d)}:{})};if(!was&&!y.R.some(r=>r[k]!==''))throw new Bad('Type a rate first.');
+  {const[m,w,k]=CL[s],G=s==='f'?x.G:null,n=G?sum(Array.isArray(G)&&G.length===CG.length&&G.every(c=>Number.isInteger(c)&&c>0&&c<=CGM)?G:[-1]):m,ok=(a,n,w)=>Array.isArray(a)&&a.length===n&&a.every(r=>Array.isArray(r)&&r.length===w);if(!ok(x.R,n,w))throw new Bad('The pre-costing sheet has changed. Open the page again.');
+    y={R:x.R.map((r,i)=>r.map((v,j)=>j===k?amount(v,`rate on line ${i+1}`,100000,true):some(v,80))),...(s==='f'?{G:[...G],w:amount(x.w,'weight of one piece',100,true),r:amount(x.r,'rib weight of one piece',100,true),d:day(x.d)}:{})};if(!was&&!y.R.some(r=>r[k]!==''))throw new Bad('Type a rate first.');
     if(was&&Object.keys(y).every(k=>JSON.stringify(y[k])===JSON.stringify(was[k])))throw new Bad('Nothing is changed yet.')}
   const me={n:p.who.n,d:now()},own=p.who.own;o.cost={...o.cost,[s]:{...y,n:p.n+1,pb:own&&was?was.pb:me,...(own&&y.R.some(r=>r[CL[s][2]]!=='')?{ok:me}:{})}}};
 
@@ -452,4 +452,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {CG,CP0,CT0,costSigned,costWaits,ENDS,JW,gave,ourCut,jb,jReady,jBadLeft,jobSum,jWait,gone,oq,FT,fabBase,fabSum,ropeCols,ropeSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {CG,CGM,CP0,CT0,costSigned,costWaits,ENDS,JW,gave,ourCut,jb,jReady,jBadLeft,jobSum,jWait,gone,oq,FT,fabBase,fabSum,ropeCols,ropeSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};

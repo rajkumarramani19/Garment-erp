@@ -33,9 +33,9 @@ function fabric(go){const R=(k)=>[{p:'BODY',f:0,a:5,k,w:8,s:''},{p:'FOLDING',f:0
   go('fab','2109','fab',{x:{nm:'Sample pant',roll:20,n:0,F:[{t:'Fleece',d:'80% cotton 20% polyester fleece',gsm:'280',cnt:'30',kd:'30',fd:'68'}],C:[{n:'NAVY',g:null,q:250,R:[{p:'BODY',f:0,a:5,k:.26,w:8,s:''}],o:['']},{n:'GREY',g:null,q:200,R:[{p:'BODY',f:0,a:5,k:.26,w:8,s:''}],o:['']}]}});
   go('fab','2109','rope',{x:{pr:100,n:0,P:['NAVY','GREY'].map(n=>({p:'WAIST ROPE',n,u:null,d:'Cotton round rope, 6 mm',q:'',a:5,l:110,w:5,s:'',g:''}))}})}
 // Invented pre-costing rates, for the page and its paper.
-function costing(go){const d=today(),f=Array.from({length:25},(_,i)=>[['Yarn','Knitting','Dyeing','Sentour','Compacting'][i/5|0],'','','','']),c=(r,s,x)=>go(r,'2101','cost',{s,n:0,x});
-  [[0,"30'S COMBED",'kg',300],[1,"30'S COMBED + LYCRA",'kg',320],[5,'SINGLE JERSEY','kg',15],[6,'1*1 RIB','kg',18],[10,'SINGLE JERSEY','kg',90,'DYEING AND BIOWASH'],[11,'SINGLE JERSEY','kg',110,'AOP'],[12,'1*1 RIB','kg',90,'DYEING'],[15,'SINGLE JERSEY','kg',18],[20,'SINGLE JERSEY','kg',10,'OPEN WIDTH'],[21,'1*1 RIB','kg',6,'TUBULAR']].forEach(([i,...v])=>v.forEach((x,j)=>{f[i][j+1]=x}));
-  c('fab','f',{w:.15,r:.012,d,R:f});
+function costing(go){const d=today(),f=[],c=(r,s,x)=>go(r,'2101','cost',{s,n:0,x});
+  [[0,"30'S COMBED",'kg',300],[1,"30'S COMBED + LYCRA",'kg',320],[5,'SINGLE JERSEY','kg',15],[6,'1*1 RIB','kg',18],[10,'SINGLE JERSEY','kg',90,'DYEING AND BIOWASH'],[11,'SINGLE JERSEY','kg',110,'AOP'],[12,'1*1 RIB','kg',90,'DYEING'],[15,'SINGLE JERSEY','kg',18],[20,'SINGLE JERSEY','kg',10,'OPEN WIDTH'],[21,'1*1 RIB','kg',6,'TUBULAR']].forEach(([i,...v])=>f.push([['Yarn','Knitting','Dyeing','Sentour','Compacting'][i/5|0],...v,...(v.length<4?['']:[])]));
+  c('fab','f',{w:.15,r:.012,d,G:[2,2,3,1,2],R:f});
   const P=[2,.3,14,3,1.5,1,2,2.5,8,.5,.5];c('pm','p',{R:CP0.map((n,i)=>[n,'pcs',P[i]??'',''])});
   const T=[['1',.5],['1',.25],['1',.6],['30 pcs cone',3],['50 cm per pcs',.25],['',''],['1',.7],['1',.2],['',''],['1',1],['1',.5],['1',1.5],['1',.05],['1',1.5],['50 pcs per box',2.5],['2 per box',.05],['2 per box',.05],['2 per box',.02],['15 box per tape',.1],['1',.1]];c('erp','t',{R:CT0.map((n,i)=>[n,'',T[i]&&T[i][0]?'pcs':'',...(T[i]||['','']),''])});for(const s of ['f','t'])go('own','2101','cok',{s,n:1})}
 // An invented buyer list, so that the cartons, stickers and reports can be tried.
