@@ -70,13 +70,14 @@ Ananya is a Voice Library voice, which ElevenLabs allows by API on paid plans
 only. Without the key, or on any refusal, Jia uses the device's own voice.
 
 While the page is open, also behind other windows, it looks for new numbers
-every minute. When the team asks for a correction that needs approval, Jia
+every minute. When the team fills in a pre-costing or asks for a correction that needs approval, Jia
 says it once and the tab shows how many wait.
 
 ## Alerts
 
 With the page closed, `push.js` checks every minute (cron `* * * * *`) and sends
-each device one alert per new correction, and one when the status of a Jira step
+each device one alert per new correction or pre-costing that waits for the
+owner (the approval itself is given in the Floor app), and one when the status of a Jira step
 or order changes. The owner turns alerts on per device,
 on the Factory floor or Zua screen. iPhone and iPad need the Home Screen icon.
 It uses Jia's own D1 database (binding `JIA`, tables in `schema.sql`) and the

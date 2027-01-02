@@ -10,7 +10,7 @@ const ocns = (list, max = 3) => list.slice(0, max).map((o) => `OCN ${o.ocn}`).jo
 export function report({ floor, people, today }) {
   const noFloor = "I could not read the Floor app.";
   const orders = floor?.orders || [], behind = orders.filter((o) => o.why.length);
-  const approvals = (floor?.approvals || []).map((a) => ({ ocn: a.ocn, text: `${a.what} program change` }));
+  const approvals = (floor?.approvals || []).map((a) => ({ ocn: a.ocn, text: a.what, ...(a.cost && { cost: true, style: a.style, by: a.by }) }));
   const waiting = ["PO", "Sizes", "Delivery date"].map((what) => [what, orders.filter((o) => o.missing.includes(what))]).filter(([, list]) => list.length);
 
   const crew = !people ? "I could not read the attendance app." : `${people.off ? `${people.off} today. ` : ""}${people.came} of ${people.total} people are in, ${people.late.length} came late.`;

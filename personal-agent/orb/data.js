@@ -47,6 +47,11 @@ const made = (orders, day) => {
   return r;
 };
 
+// The parts of the pre-costing that a team has filled in and the owner has not approved yet, with the place of the rate in each line.
+// The rates themselves stay in the Floor app.
+const costing = (o) => [["f", "fabric", 3], ["p", "production", 2], ["t", "trims", 4]].filter(([k, , rate]) => o.cost?.[k] && !o.cost[k].ok && o.cost[k].R?.some((r) => r[rate] !== ""))
+  .map(([k, part]) => ({ ocn: o.ocn, what: `Pre-costing ${part} rates`, cost: true, part, style: o.style || "", by: o.cost[k].pb?.n || "" }));
+
 // How far these units are, in percent: cut, sewn, checked and packed.
 const progress = (us) => {
   const need = sum(us.map((u) => sum(u.q))), pct = (f) => (need ? Math.min(100, Math.round((sum(us.map(f)) / need) * 100)) : 0);
@@ -61,7 +66,8 @@ export function floor(orders, today) {
     orders: open.map((o) => ({ ocn: o.ocn, style: o.style, stage: stage(o), packing: sum(o.pk) > 0, qty: qty(o), set: !!o.parts?.length, left: Math.max(0, qty(o) - gone(o)), ship: o.ship || "", why: behind(o, today), date: o.date || "", job: !!o.job, work: units(o).some((u) => u.work?.length > 0), fabric: o.fab?.F?.length ? [o.fab.F[0].d || o.fab.F[0].t || "Fabric", o.fab.F[0].gsm && `${o.fab.F[0].gsm} GSM`].filter(Boolean).join(", ") : "", steps: isRunning(o) ? progress(units(o)) : null, missing: [!o.po && "PO", o.tq && "Sizes", !o.ship && "Delivery date"].filter(Boolean) }))
       .sort((a, b) => (a.ship || "9").localeCompare(b.ship || "9")),
     // Changes that the Floor app keeps waiting until the owner says yes or no.
-    approvals: orders.flatMap((o) => [["fab", "Fabric"], ["rope", "Rope"]].filter(([k]) => o[k]?.ask).map(([, what]) => ({ ocn: o.ocn, what }))),
+    approvals: orders.flatMap((o) => [["fab", "Fabric"], ["rope", "Rope"]].filter(([k]) => o[k]?.ask).map(([, what]) => ({ ocn: o.ocn, what: `${what} program change` })))
+      .concat(orders.flatMap(costing)),
     today: made(orders, today),
     last: days.length ? { day: days.at(-1), ...made(orders, days.at(-1)) } : null,
     progress: running.length ? progress(running) : [],

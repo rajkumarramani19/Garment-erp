@@ -135,16 +135,24 @@ async function morning(env, devices) {
   await env.JIA.prepare("INSERT INTO seen (name, value) VALUES ('brief', ?1) ON CONFLICT (name) DO UPDATE SET value = ?1").bind(today).run();
 }
 
-/** Tells each device once about each new correction. */
+/** Tells each device once about each new correction, and about each pre-costing that waits for the owner. */
 async function corrections(env, devices) {
-  const now = (await readFloor(env)).approvals.map((a) => `${a.what} program change on OCN ${a.ocn}`);
+  const all = (await readFloor(env)).approvals, name = (a) => `${a.what} on OCN ${a.ocn}`, now = all.map(name);
   const told = (await env.JIA.prepare("SELECT what FROM told").all()).results.map((r) => r.what);
   // An answered correction is forgotten, so the same one can be asked again later.
   for (const what of told) if (!now.includes(what)) await env.JIA.prepare("DELETE FROM told WHERE what = ?1").bind(what).run();
-  const fresh = now.filter((what) => !told.includes(what));
-  if (!fresh.length) return;
-  const body = `${fresh.slice(0, 3).join(", ")}${fresh.length > 3 ? ` and ${fresh.length - 3} more` : ""}. Please say yes or no.`;
-  const sent = await Promise.all(devices.map((d) => send(env, d, { title: fresh.length > 1 ? `Zua has ${fresh.length} corrections for you` : "Zua has a correction for you", body, tag: fresh.join() })));
+  const more = (list, max) => (list.length > max ? list.length - max : 0);
+  const costs = all.filter((a) => a.cost && !told.includes(name(a))), fresh = all.filter((a) => !a.cost).map(name).filter((what) => !told.includes(what));
   // If no device could be reached, the next minute tries again.
-  if (sent.includes(true)) for (const what of fresh) await env.JIA.prepare("INSERT OR IGNORE INTO told (what) VALUES (?1)").bind(what).run();
+  const tell = async (message, whats) => {
+    const sent = await Promise.all(devices.map((d) => send(env, d, { ...message, tag: whats.join().slice(0, 200) })));
+    if (sent.includes(true)) for (const what of whats) await env.JIA.prepare("INSERT OR IGNORE INTO told (what) VALUES (?1)").bind(what).run();
+  };
+  if (costs.length) {
+    const lines = costs.slice(0, 4).map((a) => `OCN ${a.ocn}${a.style ? `, ${a.style}` : ""}: ${a.part} rates${a.by ? `, from ${a.by}` : ""}`);
+    await tell({ title: costs.length > 1 ? `Zua: ${costs.length} pre-costings to approve` : "Zua: a pre-costing to approve", body: lines.join("\n") + (more(costs, 4) ? `\nand ${more(costs, 4)} more` : "") }, costs.map(name));
+  }
+  if (!fresh.length) return;
+  const body = `${fresh.slice(0, 3).join(", ")}${more(fresh, 3) ? ` and ${more(fresh, 3)} more` : ""}. Please say yes or no.`;
+  await tell({ title: fresh.length > 1 ? `Zua has ${fresh.length} corrections for you` : "Zua has a correction for you", body }, fresh);
 }
