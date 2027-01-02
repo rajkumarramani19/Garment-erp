@@ -1,6 +1,6 @@
 # The orb
 
-The owner's voice page. It opens with the glass orb and four small cards. Tap the orb, speak,
+The owner's voice page. It opens with the glass orb and four small buttons. Put the mouse on one, or on a symbol, for a small pop-up of what is inside. Tap the orb, speak,
 and it opens that subject. "Floor app" and "attendance" open those two apps.
 "Factory", "orders" or a section such as "sewing" open the one factory screen:
 people, sections, what was made, and every order with its delivery date.
