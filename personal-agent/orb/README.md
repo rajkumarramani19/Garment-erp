@@ -32,7 +32,7 @@ On its left, "People today" and "Running orders" open and close by touch or voic
   device has no WebGL, the factory shows as a dial. After a change, build it again:
   `npm i --no-save three@0.188.0 esbuild@0.28.2 && npx esbuild scene.src.js --bundle --minify --legal-comments=inline --outfile=public/scene.js`
 - The `gantt` view in `index.html`: every open order from Jira on one calendar, say
-  "TNA" or "Gantt chart", or touch "TNA chart, all styles" in the Jira view. It opens small; "Full chart" makes it big.
+  "TNA" or "Gantt chart", or touch "TNA chart, all styles" in the Jira view. It opens as a road, one lane for each style with the next delivery in front; "Full chart" shows every date.
 - `risk.js`: the morning brief, red, orange or green for each order, from Jira, the
   Floor app and attendance. It goes out as an alert at 9:00 India time.
 - `news.js`: public news feeds.

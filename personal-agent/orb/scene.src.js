@@ -37,8 +37,9 @@ function sea() {
 
 function factory() {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(31, 1, 1, 400), all = new T.Group(), inner = new T.Group();
-  scene.background = new T.Color(0x020a1c);
-  scene.fog = new T.Fog(0x020a1c, 75, 165);
+  // Black is see-through: the page adds this picture's light to the sea behind it.
+  scene.background = new T.Color(0x000000);
+  scene.fog = new T.Fog(0x000000, 75, 165);
   inner.position.set(-2, 0, -1);
   all.add(inner);
   scene.add(all, new T.AmbientLight(0xbfdcff, 1.1));
@@ -110,10 +111,6 @@ function factory() {
     inner.add(floor, rim);
     return [rim.material.color, floor.material.color];
   });
-  const grid = new T.GridHelper(260, 130, 0x2a86ff, 0x2a86ff);
-  grid.material.transparent = true;
-  grid.material.opacity = 0.2;
-  scene.add(grid);
   const corners = [[-20, -13], [-20, 11], [23, 11], [23, -13]].flatMap(([x, z]) => [[x, 0, z], [x, 4.5, z]]), v = new T.Vector3();
   const spot = (p, w, h) => { v.set(...p).applyMatrix4(inner.matrixWorld).project(camera); return [((v.x + 1) * w) / 2, ((1 - v.y) * h) / 2]; };
   let W = 1, H = 1;
