@@ -128,7 +128,8 @@ const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',late:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',jin:'recv',jfab:'recv',back:'back',jend:'back',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',price:'hand',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',rope:'rope',rask:'rope',ramd:'rope',ryes:'rope',rno:'rope',cost:'cost',size:'sizes',why:'reasons',fix:'fix',edit:'fix',ocn:'fix',cancel:'fix',restore:'fix'})[type];
 // A saved fabric or rope program is changed, a change is approved, and an OCN number is changed only by Raj: the login type Owner 1.
 // Who fills in which part of the pre-costing, as the owner said: fabric manager, production manager, and the ERP login for the trims.
-const CW={h:['own','own2','fab','pm','erp','me'],f:['own','own2','fab'],p:['own','own2','pm'],t:['own','own2','erp']};
+// h, the order details, comes from New order. Merchandising and owners add it to orders from before.
+const CW={h:['own','own2','me'],f:['own','own2','fab'],p:['own','own2','pm'],t:['own','own2','erp']};
 const RAJ=['famd','fyes','fno','ramd','ryes','rno','ocn'];
 // Taking back the first saving would open the program again without approval. A changed OCN number is changed again, not undone.
 export const undoes=(role,type,p)=>type!=='ocn'&&may(role,({fab:'famd',rope:'ramd'})[type]||type,p);
@@ -147,7 +148,10 @@ function setWork(o,w){if(w==null)return o;
   if(two.join()!==lanes(o).join()){if(moved(o))throw new Bad('Pieces were already sent, so the panels cannot change now.');
     delete o.lane;if(P.length>1)o.lane=Object.fromEntries(P.map(k=>[k,Object.fromEntries(['sent','rec','aOk','aD','aR','aN','rp'].map(x=>[x,z(o.sizes.length)]))]))}
   if(L.length)o.work=L;else delete o.work;return o}
-export function newOrder(p,set){
+// Style name, buyer and GSM come with the order (o.inf), and the pre-costing takes them from there.
+const info=x=>({s:some(x.s,80),b:some(x.b,80),g:some(x.g,80)});
+export function newOrder(p,set){const i=p.inf==null?null:info(p.inf),o=makeOrder(p,set);if(i&&(i.s||i.b||i.g))o.inf={...i,n:1};return o}
+function makeOrder(p,set){
   const style=text(p.style,'style number'),ocn=text(p.ocn,'OCN number'),po=some(p.po,40);
   if(!GN.includes(p.g))throw new Bad('Choose a group.');
   const s=set.sizes[fam(p.g)];
@@ -368,8 +372,9 @@ function ropes(o,p){const x=p.x;if(!x||!Array.isArray(x.P)||x.P.length>40||!x.P.
     return{p,n,u:o.parts?r.u:null,d:some(r.d,80),q,a:amount(r.a,'allowance'+at,50,true)||0,l,w:amount(r.w,'wastage'+at,50,true)||0,s:amount(r.s,'sample metres'+at,10000,true)||'',g:amount(r.g,'weight'+at,1000,true)||''}});
   return{pr:amount(x.pr,'metres in one roll',MAX,true)||'',P,b:oq(o),n:x.n+1}}
 
-// ---------- pre-costing: the rates of each team, in o.cost, nothing is added up. h: order info {s, b, w, g, c, d}. f, p and t: R the lines
-// (25 fabric, 20 production and 28 trims lines, like the owner's sheet), S the three names and dates. n counts the savings of each part.
+// ---------- pre-costing: the rates of each team, in o.cost, nothing is added up. The order info is in o.inf: s style name, b buyer, g GSM.
+// f, p and t: R the lines
+// (25 fabric, 20 production and 28 trims lines, like the owner's sheet), S the three names and dates. f also has w, the weight of one piece in kg, r, the rib in it in kg, and d, the date. n counts the savings of each part.
 const CG=[['1. YARN','Yarn'],['2. KNITTING','Knitting'],['3. DYEING/AOP','Dyeing'],['4. SENTOUR','Sentour'],['5. COMPACTING','Compacting']];
 const fillTo=(a,n)=>[...a,...Array(n-a.length).fill('')];
 const CP0=fillTo(['Cutting','Sticker','Power Table','Singer','Checking','Final Checking','Ironing','Packing','Printing','Cut panel checking','Print panel checking','Rope inserting','Gaja','Bartack'],20);
@@ -377,11 +382,11 @@ const CT0=fillTo(['Main label','Size label','Wash care label','Sewing thread','M
 const CL={f:[25,5,3],p:[20,4,2],t:[28,6,4]};
 // A part is signed when the name of the person who prepared it and at least one rate are there.
 const costSigned=(c,s)=>!!c[s]&&!!c[s].S[0][0]&&c[s].R.some(r=>r[CL[s][2]]!=='');
-CT.cost=(o,p)=>{const s=p.s,x=p.x,day=v=>{if(v===''||v==null)return'';if(typeof v!=='string'||!/^20\d\d-\d\d-\d\d$/.test(v))throw new Bad('Choose the date again.');return v},was=o.cost&&o.cost[s];if(!Object.hasOwn(CW,s)||!x)throw new Bad('Choose the part of the pre-costing.');
+CT.cost=(o,p)=>{const s=p.s,x=p.x,day=v=>{if(v===''||v==null)return'';if(typeof v!=='string'||!/^20\d\d-\d\d-\d\d$/.test(v))throw new Bad('Choose the date again.');return v},was=s==='h'?o.inf:o.cost&&o.cost[s];if(!Object.hasOwn(CW,s)||!x)throw new Bad('Choose the part of the pre-costing.');
   if((was?was.n:0)!==p.n)throw new Bad('Someone else saved this part just now. Open the page again and look at it first.');let y;
-  if(s==='h')y={s:some(x.s,80),b:some(x.b,80),w:amount(x.w,'weight of one piece',100,true),g:some(x.g,80),c:some(x.c,80),d:day(x.d)};
-  else{const[n,w,k]=CL[s],ok=(a,n,w)=>Array.isArray(a)&&a.length===n&&a.every(r=>Array.isArray(r)&&r.length===w);if(!ok(x.R,n,w)||!ok(x.S,3,2))throw new Bad('The pre-costing sheet has changed. Open the page again.');
-    y={R:x.R.map((r,i)=>r.map((v,j)=>j===k?amount(v,`rate on line ${i+1}`,100000,true):some(v,80))),S:x.S.map(r=>[some(r[0],40),day(r[1])])};if(!was&&!y.R.some(r=>r[k]!==''))throw new Bad('Type a rate first.')}
+  if(s==='h'){o.inf={...info(x),n:p.n+1};return}
+  {const[n,w,k]=CL[s],ok=(a,n,w)=>Array.isArray(a)&&a.length===n&&a.every(r=>Array.isArray(r)&&r.length===w);if(!ok(x.R,n,w)||!ok(x.S,3,2))throw new Bad('The pre-costing sheet has changed. Open the page again.');
+    y={R:x.R.map((r,i)=>r.map((v,j)=>j===k?amount(v,`rate on line ${i+1}`,100000,true):some(v,80))),S:x.S.map(r=>[some(r[0],40),day(r[1])]),...(s==='f'?{w:amount(x.w,'weight of one piece',100,true),r:amount(x.r,'rib weight of one piece',100,true),d:day(x.d)}:{})};if(!was&&!y.R.some(r=>r[k]!==''))throw new Bad('Type a rate first.')}
   o.cost={...o.cost,[s]:{...y,n:p.n+1}}};
 
 // The PO and the size breakup come about two weeks after the order is confirmed. Merchandising adds them then, together or one by one.

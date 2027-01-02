@@ -7,7 +7,7 @@ const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+
 let docs=new Map(),seq=0,me=users[0],done=new Map(),log=[];
 const copy=x=>JSON.parse(JSON.stringify(x)),put=(key,data)=>docs.set(key,{key,data,seq:++seq});
 const note=(key,type,p,before)=>log.push({seq,ver:seq,key,type,p:copy(p),before,by:me?.id,name:me?.name,at:Date.now()});
-function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));S.orders.unshift(pant(9),pant(8));S.orders.push(wait());S.orders.unshift(job(2),job(1));
+function load(S){for(const k of docs.keys())if(docs.get(k).data){put(k,null);note(k,'sample',{},null)}S=convert(copy(S));{const o=S.orders.find(o=>o.ocn==='2101');if(o){o.inf={s:'SAMPLE T-SHIRT',b:'SAMPLE BUYER',g:'160',n:1};o.col=[{n:'Sky blue',q:'',g:null},{n:'White',q:'',g:null}]}}S.orders.unshift(pant(9),pant(8));S.orders.push(wait());S.orders.unshift(job(2),job(1));
   // Invented delivery dates and prices in dollars.
   const PR=Object.entries({2101:['2027-01-08',2.1],2102:['2027-01-20',2.85],2103:['2027-01-28',2.4],2106:['2027-02-10',4.6],2107:['2027-02-18',5.2],2104:['2027-02-25',2.65],2108:['2027-03-12',3.1],2109:['2027-03-12',3.35],2105:['2027-04-15',2.95]});PR.forEach(([k,[d]])=>{const o=S.orders.find(o=>o.ocn===k);if(o)o.ship=d});put('settings',{why:S.why,sizes:S.sizes});S.orders.forEach(o=>{put('o:'+o.ocn.toUpperCase(),o);note('o:'+o.ocn.toUpperCase(),'sample',{},null)});PR.forEach(([k,[,v]])=>{const o=docs.get('o:'+k)?.data;if(o)put('p:'+k,{v,n:o.n})});teams()}
 // Two pants to try the panel check on: a plain one with 4 panels, and cut and sew with 3 in the front alone.
@@ -35,7 +35,7 @@ function fabric(go){const R=(k)=>[{p:'BODY',f:0,a:5,k,w:8,s:''},{p:'FOLDING',f:0
 // Invented pre-costing rates, for the page and its paper.
 function costing(go){const d=today(),S=(a,b)=>[[a,d],[b,d],['Sample merchandiser',d]],f=Array.from({length:25},(_,i)=>[['Yarn','Knitting','Dyeing','Sentour','Compacting'][i/5|0],'','','','']),c=(r,s,x)=>go(r,'2101','cost',{s,n:0,x});
   [[0,"30'S COMBED",'kg',300],[1,"30'S COMBED + LYCRA",'kg',320],[5,'SINGLE JERSEY','kg',15],[6,'1*1 RIB','kg',18],[10,'SINGLE JERSEY','kg',90,'DYEING AND BIOWASH'],[11,'SINGLE JERSEY','kg',110,'AOP'],[12,'1*1 RIB','kg',90,'DYEING'],[15,'SINGLE JERSEY','kg',18],[20,'SINGLE JERSEY','kg',10,'OPEN WIDTH'],[21,'1*1 RIB','kg',6,'TUBULAR']].forEach(([i,...v])=>v.forEach((x,j)=>{f[i][j+1]=x}));
-  c('fab','h',{s:'SAMPLE T-SHIRT',b:'SAMPLE BUYER',w:.15,g:'160',c:'SKY BLUE / WHITE',d});c('fab','f',{R:f,S:S('Sample fabric person','Sample fabric head')});
+  c('fab','f',{w:.15,r:.012,d,R:f,S:S('Sample fabric person','Sample fabric head')});
   const P=[2,.3,14,3,1.5,1,2,2.5,8,.5,.5];c('pm','p',{R:CP0.map((n,i)=>[n,'pcs',P[i]??'','']),S:S('Sample production person','Sample production head')});
   const T=[['1',.5],['1',.25],['1',.6],['30 pcs cone',3],['50 cm per pcs',.25],['',''],['1',.7],['1',.2],['',''],['1',1],['1',.5],['1',1.5],['1',.05],['1',1.5],['50 pcs per box',2.5],['2 per box',.05],['2 per box',.05],['2 per box',.02],['15 box per tape',.1],['1',.1]];c('erp','t',{R:CT0.map((n,i)=>[n,'',T[i]&&T[i][0]?'pcs':'',...(T[i]||['','']),'']),S:S('Sample trims person','Sample trims head')})}
 // An invented buyer list, so that the cartons, stickers and reports can be tried.

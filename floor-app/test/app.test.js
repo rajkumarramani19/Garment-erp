@@ -664,14 +664,16 @@ test('production only on the server: who enters what, corrections, and a price o
 
 test('pre-costing: each team fills in only its own rates, and other logins do not get them',async()=>{
   const {apply,newOrder,may,RO,CG,CP0,CT0,costSigned,seesCost}=await import('../public/rules.js'),set={sizes:convert(seed()).sizes},o=newOrder({style:'X',ocn:'C1',po:'',g:'Baby boys',qty:10,q:[10,0,0,0,0,0,0]},set),S=(n='')=>[[n,n&&'2027-01-02'],['',''],['','']];
-  const X={h:()=>({s:'Name',b:'Buyer',w:'0.217',g:'180',c:'White',d:'2027-01-02'}),f:(r='')=>({R:CG.flatMap(([,p])=>Array.from({length:5},(_,i)=>[p,'','kg',i?'':r,''])),S:S('A')}),p:(r='')=>({R:CP0.map((p,i)=>[p,'pcs',i?'':r,'']),S:S()}),t:(r='')=>({R:CT0.map((p,i)=>[p,'','','30 pcs cone',i?'':r,'']),S:S('T')})};
-  const go=(s,x,n=o.cost?.[s]?.n||0)=>apply(o,'cost',{s,n,x},set),before=JSON.stringify(o);
-  assert.throws(()=>go('f',X.f()),/Type a rate/);assert.throws(()=>go('p',X.p('-1')),/line 1 is not a number/);assert.throws(()=>go('zz',{}),/Choose the part/);assert.throws(()=>go('t',{R:[],S:S()}),/has changed/);assert.throws(()=>go('h',{...X.h(),d:'x'}),/date/);assert.equal(JSON.stringify(o),before);
-  go('h',X.h());go('f',X.f('334'));go('p',X.p('1.8'));go('t',X.t('0.49'));assert.equal(o.cost.h.w,.217);assert.equal(o.cost.f.R[0][3],334);assert.equal(o.cost.t.R[0][4],.49);
+  const X={h:()=>({s:'Name',b:'Buyer',g:'180'}),f:(r='')=>({w:'0.217',r:'.02',d:'2027-01-02',R:CG.flatMap(([,p])=>Array.from({length:5},(_,i)=>[p,'','kg',i?'':r,''])),S:S('A')}),p:(r='')=>({R:CP0.map((p,i)=>[p,'pcs',i?'':r,'']),S:S()}),t:(r='')=>({R:CT0.map((p,i)=>[p,'','','30 pcs cone',i?'':r,'']),S:S('T')})};
+  const go=(s,x,n=(s==='h'?o.inf:o.cost?.[s])?.n||0)=>apply(o,'cost',{s,n,x},set),before=JSON.stringify(o);
+  assert.throws(()=>go('f',X.f()),/Type a rate/);assert.throws(()=>go('p',X.p('-1')),/line 1 is not a number/);assert.throws(()=>go('zz',{}),/Choose the part/);assert.throws(()=>go('t',{R:[],S:S()}),/has changed/);assert.throws(()=>go('f',{...X.f('1'),d:'x'}),/date/);assert.throws(()=>go('h',{s:'x'.repeat(81)}),/too long/);assert.equal(JSON.stringify(o),before);
+  go('h',X.h());go('f',X.f('334'));go('p',X.p('1.8'));go('t',X.t('0.49'));assert.equal(o.cost.f.w,.217);assert.equal(o.cost.f.r,.02);assert.deepEqual(o.inf,{s:'Name',b:'Buyer',g:'180',n:1});assert.equal(o.cost.h,undefined);
+  // It comes with a new order, for one style and for a set.
+  for(const m of [{},{parts:[{name:'Top',each:1},{name:'Pant',each:1}]}]){const k=newOrder({style:'X',ocn:'C2',po:'',g:'Baby boys',qty:10,q:[10,0,0,0,0,0,0],inf:{s:' Name ',b:'Buyer',g:'180'},...m},set);assert.deepEqual(k.inf,{s:'Name',b:'Buyer',g:'180',n:1});assert.ok(!k.parts||!k.parts[0].inf)}assert.equal(o.cost.f.R[0][3],334);assert.equal(o.cost.t.R[0][4],.49);
   // No name, so production is not signed yet. An older page cannot save over a newer one.
   assert.deepEqual(['f','p','t'].map(s=>costSigned(o.cost,s)),[true,false,true]);assert.throws(()=>go('f',X.f('1'),0),/Someone else/);go('f',X.f(''));assert.equal(costSigned(o.cost,'f'),false);
-  const {cost,...rest}=o;assert.equal(JSON.stringify(rest),before);
-  const W={h:['own','own2','fab','pm','erp','me'],f:['own','own2','fab'],p:['own','own2','pm'],t:['own','own2','erp']};for(const[r]of RO){for(const s in W)assert.equal(may(r,'cost',{s}),W[s].includes(r),r+s);assert.equal(may(r,'cost',{s:'constructor'}),false);assert.equal(may(r,'cost',{}),false);assert.equal(seesCost(r),['own','own2','own3','fab','pm','erp','me'].includes(r),r)}
+  const {cost,inf,...rest}=o;assert.equal(JSON.stringify(rest),before);
+  const W={h:['own','own2','me'],f:['own','own2','fab'],p:['own','own2','pm'],t:['own','own2','erp']};for(const[r]of RO){for(const s in W)assert.equal(may(r,'cost',{s}),W[s].includes(r),r+s);assert.equal(may(r,'cost',{s:'constructor'}),false);assert.equal(may(r,'cost',{}),false);assert.equal(seesCost(r),['own','own2','own3','fab','pm','erp','me'].includes(r),r)}
   // On the server: a cutting login gets the order without the rates, the production manager cannot save the fabric part.
   await put(own,'new','',{style:'CS',ocn:'COST1',po:'P',g:'Baby girls',qty:4,q:[4,0,0,0,0,0,0]});assert.equal((await put(own,'cost','COST1',{s:'f',n:0,x:X.f('334')})).status,200);
   const L={};for(const[r,n]of[['cu','9000000091'],['pm','9000000092'],['erp','9000000093']]){assert.equal((await call(own,'users',{name:'C '+r,phone:n,role:r,pin:'5937'})).status,200);L[r]=await login(n,'5937')}
