@@ -49,7 +49,7 @@ To take it offline: `npx wrangler delete`.
 ## Not done yet
 
 
-The weekly backup copy. The morning email is live but sends nothing yet: it needs the secrets `MAIL_KEY` (a Resend key) and `MAIL_TO`, and the cron in `wrangler.jsonc`.
+The weekly backup copy. The morning email sends since 2 January 2027 with the secrets `MAIL_KEY` (a Resend key) and `MAIL_TO`; include both in every update, or it drops them.
 
 Stickers print through the browser's own print window, one 70 x 50 mm label each. Not yet tried on the real sticker printer.
 
