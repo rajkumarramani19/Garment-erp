@@ -1,6 +1,6 @@
 # The orb
 
-The owner's voice page. It opens with only the glowing AI orb. Tap it, speak,
+The owner's voice page. It opens with the glass orb and four small cards. Tap the orb, speak,
 and it opens that subject. "Floor app" and "attendance" open those two apps.
 "Factory", "orders" or a section such as "sewing" open the one factory screen:
 people, sections, what was made, and every order with its delivery date.
@@ -25,6 +25,12 @@ On its left, "People today" and "Running orders" open and close by touch or voic
   owner's tap on "Create in Jira" makes the order and its steps. The dates follow a
   70 day pattern, and each step goes to the person who has it in the newest order.
   `JIRA_TOKEN` needs permission to create work items.
+- The `jira` view in `index.html`: a black board with every open order on the next two
+  weeks (one week on a phone). Touch a style for all its steps.
+- `scene.src.js`: the moving sea of light on the first screen and the 3D hologram factory.
+  Only the labels are real numbers; the machines and people in it are a drawing. Where a
+  device has no WebGL, the factory shows as a dial. After a change, build it again:
+  `npm i --no-save three@0.188.0 esbuild@0.28.2 && npx esbuild scene.src.js --bundle --minify --legal-comments=inline --outfile=public/scene.js`
 - The `gantt` view in `index.html`: every open order from Jira on one calendar, say
   "TNA" or "Gantt chart", or touch "TNA chart, all styles" in the Jira view.
 - `risk.js`: the morning brief, red, orange or green for each order, from Jira, the
