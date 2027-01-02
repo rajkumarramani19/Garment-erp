@@ -391,7 +391,7 @@ V.fabric=FB.page;Object.assign(act,FB.act,{fbgo2(v){cur=v;sel.part=0;act.go('fab
 const RP=ropePages({esc,bt,f,nm,strip,render,send,print:CP.print},()=>({S,o:P(),can:can('rope')&&!(role==='own'&&P().rope&&P().rope.ask),boss:role==='own',may:can('rope'),on:role&&scr==='rope',show(v){cur=v;sel.part=0;render()}}));
 V.rope=RP.page;Object.assign(act,RP.act,{rpgo2(v){cur=v;sel.part=0;act.go('rope')}});
 // ---------- pre-costing. The unit price is there only for owners.
-const CX=costPages({esc,bt,f,strip,render,send,print:CP.print},()=>({o:P(),role,today,on:role&&scr==='cost',price(){const o=P(),v=boss2()?priceOf(o):0;return v?(o.job?'₹':'$')+v.toFixed(Math.round(v*1e4)%100?4:2):''}}));
+const CX=costPages({esc,bt,f,strip,render,send,print:CP.print},()=>({o:P(),orders:S.orders,role,today,on:role&&scr==='cost',price(){const o=P(),v=boss2()?priceOf(o):0;return v?(o.job?'₹':'$')+v.toFixed(Math.round(v*1e4)%100?4:2):''}}));
 V.cost=CX.page;Object.assign(act,CX.act,{cxgo(v,b){cur=v;sel.part=0;CX.open(b.dataset.k);act.go('cost')}});
 // ---------- production only orders, for other factories
 const JB=jobPages({esc,bt,f,dm,nm,st,strip,table,foot,nx,next:o=>nextBox(o,'recv'),toast,send},()=>({S,o:P(),D,cfg,can:can(scr),show(v){cur=v;sel.part=0}}));
