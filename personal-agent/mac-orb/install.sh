@@ -29,18 +29,24 @@ main() {
     *) echo "This kind of Mac is not supported."; exit 1 ;;
   esac
 
-  tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
-  echo "Downloading Jia's orb. This can take a few minutes."
-  curl -fL --retry 3 --progress-bar -o "$tmp/e.zip" "https://github.com/electron/electron/releases/download/v$VERSION/electron-v$VERSION-darwin-$arch.zip"
-  if [ "$(shasum -a 256 "$tmp/e.zip" | cut -d' ' -f1)" != "$sum" ]; then echo "The download was damaged. Nothing was installed. Please try again."; exit 1; fi
-  ditto -xk "$tmp/e.zip" "$tmp/e"
-
-  stop
-  rm -rf "$DIR"
+  # An update keeps the Electron that is already here, if it is this version and still whole.
+  if [ "$(defaults read "$DIR/Electron.app/Contents/Info" CFBundleVersion 2>/dev/null)" = "$VERSION" ] && codesign --verify --deep "$DIR/Electron.app" 2>/dev/null; then
+    echo "Updating Jia's orb."
+    stop
+  else
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    echo "Downloading Jia's orb. This can take a few minutes."
+    curl -fL --retry 3 --progress-bar -o "$tmp/e.zip" "https://github.com/electron/electron/releases/download/v$VERSION/electron-v$VERSION-darwin-$arch.zip"
+    if [ "$(shasum -a 256 "$tmp/e.zip" | cut -d' ' -f1)" != "$sum" ]; then echo "The download was damaged. Nothing was installed. Please try again."; exit 1; fi
+    ditto -xk "$tmp/e.zip" "$tmp/e"
+    stop
+    rm -rf "$DIR"
+    mkdir -p "$DIR"
+    # Kept exactly as Electron signed it, so macOS trusts it.
+    mv "$tmp/e/Electron.app" "$DIR/"
+  fi
   mkdir -p "$DIR/app" "$HOME/Library/LaunchAgents"
-  # Kept exactly as Electron signed it, so macOS trusts it.
-  mv "$tmp/e/Electron.app" "$DIR/"
   write_app
 
   cat > "$AGENT" <<PLIST
@@ -56,13 +62,18 @@ main() {
   <key>LimitLoadToSessionType</key><string>Aqua</string>
 </dict></plist>
 PLIST
-  launchctl bootstrap "gui/$(id -u)" "$AGENT"
+  # After a stop, macOS can need a moment before it lets the orb start again.
+  for i in 1 2 3 4 5 6; do
+    if launchctl bootstrap "gui/$(id -u)" "$AGENT" 2>/dev/null; then break; fi
+    if [ "$i" = 6 ]; then echo "The orb is installed but did not start. Please sign out of the Mac and sign in again."; exit 1; fi
+    sleep 1
+  done
   echo "Done. Jia's orb is in the bottom right corner, and it will come every time you sign in."
 }
 
 write_app() {
   cat > "$DIR/app/package.json" <<'FILE'
-{ "name": "jia-orb", "productName": "Jia Orb", "version": "1.0.0", "main": "main.js" }
+{ "name": "jia-orb", "productName": "Jia Orb", "version": "1.1.0", "main": "main.js" }
 FILE
 
   cat > "$DIR/app/main.js" <<'FILE'
@@ -142,15 +153,18 @@ FILE
 <style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}button{display:block;width:128px;height:128px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;outline:none}canvas{width:128px;height:128px;display:block;transition:scale .25s}button:hover canvas{scale:1.06}</style></head>
 <body><button aria-label="Open Jia" title="Open Jia"><canvas width="256" height="256"></canvas></button>
 <script>{
-const TAU=Math.PI*2,R=Math.random,b=document.querySelector('button'),c=document.querySelector('canvas'),g=c.getContext('2d');g.scale(2,2);
-const F=Array.from({length:420},(_,i)=>{const u=i/420,z=u<.5?0:u<.7?1:u<.86?2:3;return{z,r:z===0?1.18+(R()+R()+R()-1.5)*.17:z===1?.66+(R()-.5)*.14:z===2?R()**1.6*.36:.3+R()*.95,a:R()*TAU,l:.04+R()*R()*.3,v:(z===2?.9:z===1?-.35:.16)*(.6+R()*.8),w:.5+R()*1.1,q:R(),c:R()}});
-const draw=t=>{const U=42,x=64,sq=Math.cos(Math.sin(t*.5)*.75);g.clearRect(0,0,128,128);g.globalCompositeOperation='source-over';
-let q=g.createRadialGradient(x,x,0,x,x,62);q.addColorStop(0,'rgba(20,6,2,.85)');q.addColorStop(.7,'rgba(20,6,2,.55)');q.addColorStop(1,'rgba(20,6,2,0)');g.fillStyle=q;g.fillRect(0,0,128,128);g.globalCompositeOperation='lighter';
-q=g.createRadialGradient(x,x,0,x,x,60);q.addColorStop(0,'rgba(255,200,100,.75)');q.addColorStop(.25,'rgba(255,120,20,.35)');q.addColorStop(1,'rgba(255,80,0,0)');g.fillStyle=q;g.fillRect(0,0,128,128);
-for(const f of F){const al=Math.max(.15,.55+.45*Math.sin(t*(2+f.q*5)+f.q*40)),a=f.a+t*f.v,r=f.r*U;g.strokeStyle=f.z===2||f.c>.86?`rgba(255,232,150,${al})`:f.c>.4?`rgba(255,160,40,${al})`:`rgba(235,85,10,${al})`;g.lineWidth=f.w;g.beginPath();g.ellipse(x,x,r*sq+.1,r*(f.z===2?.55+f.q*.45:1),f.z===2?f.q*3+t*.5:0,a,a+(f.z===2?.5+f.l*6:f.l));g.stroke()}
-q=g.createRadialGradient(x,x,0,x,x,15);q.addColorStop(0,'#fff');q.addColorStop(.3,'#ffc670');q.addColorStop(1,'rgba(255,140,30,0)');g.fillStyle=q;g.fillRect(40,40,48,48)};
-let last=0;const loop=m=>{requestAnimationFrame(loop);if(m-last<32)return;last=m;draw(m/1000)};
-if(matchMedia('(prefers-reduced-motion:reduce)').matches)draw(1);else requestAnimationFrame(loop);
+const TAU=Math.PI*2,b=document.querySelector('button'),c=document.querySelector('canvas'),g=c.getContext('2d');g.scale(2,2);
+// The same glass orb as on Jia's first screen. Its petals open while the mouse is on it.
+const PET=[['#2f7bff',0],['#27d8ff',1.6],['#1f5cff',3.1],['#2fe6b0',4.5]];let sp=.5,wd=.5,turn=0,was=0;
+const glass=t=>{const R=43,dt=Math.min(.1,Math.max(0,t-was)),go=Math.min(1,dt*5),on=b.matches(':hover'),beat=on?.04*Math.sin(t*5):.03*Math.sin(t*1.4);was=t;sp+=((on?.95:.5)-sp)*go;wd+=((on?.62:.5)-wd)*go;turn+=dt*.35;
+g.clearRect(0,0,128,128);g.save();g.translate(64,64);let q=g.createRadialGradient(0,0,R*.9,0,0,R*1.35);q.addColorStop(0,'rgba(40,150,255,.5)');q.addColorStop(1,'rgba(30,200,190,0)');g.fillStyle=q;g.beginPath();g.arc(0,0,R*1.35,0,TAU);g.fill();
+for(const[r,a,l,w]of[[1.42,-.55,'70,150,255',1.5],[1.34,-.42,'70,235,200',.9]]){g.lineWidth=w;g.strokeStyle=`rgba(${l},.8)`;g.beginPath();g.ellipse(0,0,R*r,R*(.3+.05*Math.sin(t*.4+r*9)),a,0,TAU);g.stroke();const u=t*.5+r*20,X=Math.cos(u)*R*r,Y=Math.sin(u)*R*.3;g.fillStyle='#fff';g.beginPath();g.arc(X*Math.cos(a)-Y*Math.sin(a),X*Math.sin(a)+Y*Math.cos(a),w*.6+.7,0,TAU);g.fill()}
+g.save();g.beginPath();g.arc(0,0,R,0,TAU);g.clip();g.fillStyle='#03173a';g.fillRect(-R,-R,2*R,2*R);g.globalCompositeOperation='lighter';
+PET.forEach(([k,a],i)=>{const l=R*(sp+beat*(i%2?1:-1)+.05*Math.sin(t*1.1+i*2)),w=R*wd;g.save();g.rotate(a+turn+.15*Math.sin(t*.7+i));const h=g.createLinearGradient(0,0,l,0);h.addColorStop(0,'#ffffffee');h.addColorStop(.35,k+'cc');h.addColorStop(1,k+'11');g.fillStyle=h;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(l*.3,-w,l*1.05,-w*.8,l,0);g.bezierCurveTo(l*.8,w*.6,l*.35,w*.4,0,0);g.fill();g.restore()});g.restore();
+q=g.createRadialGradient(0,0,R*.72,0,0,R);q.addColorStop(0,'rgba(70,200,255,0)');q.addColorStop(1,'rgba(70,200,255,.45)');g.fillStyle=q;g.beginPath();g.arc(0,0,R,0,TAU);g.fill();g.strokeStyle='#c4f3ff';g.lineWidth=1.2;g.stroke();
+g.translate(-R*.38,-R*.55);g.rotate(-.6);g.scale(1,.4);q=g.createRadialGradient(0,0,0,0,0,R*.4);q.addColorStop(0,'rgba(255,255,255,.8)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.beginPath();g.arc(0,0,R*.4,0,TAU);g.fill();g.restore()};
+let last=0;const loop=m=>{requestAnimationFrame(loop);if(m-last<32)return;last=m;glass(m/1000)};
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)glass(1);else requestAnimationFrame(loop);
 // A short press opens Jia, a pull moves the orb.
 let at=null,moved=false;
 b.onpointerdown=e=>{if(e.button)return;at=[e.screenX,e.screenY];moved=false;b.setPointerCapture(e.pointerId);orb.grab()};
