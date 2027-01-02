@@ -125,12 +125,12 @@ const add=(a,V,k)=>V.forEach((v,i)=>a[i]+=v[k]),sv=(V,k)=>sum(V.map(v=>v[k]));
 const most=(n,max,t)=>n>max?`only ${max} ${t}`:'';
 
 // The screen a login must be allowed to enter on, for each kind of entry.
-export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',late:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',jin:'recv',jfab:'recv',back:'back',jend:'back',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',price:'hand',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',rope:'rope',rask:'rope',ramd:'rope',ryes:'rope',rno:'rope',cost:'cost',size:'sizes',why:'reasons',fix:'fix',edit:'fix',ocn:'fix',cancel:'fix',restore:'fix'})[type];
+export const right=(type,p)=>type==='fixd'?(p.k==='fin'?'final':'check'):({new:'neworder',pic:'neworder',late:'neworder',cut:'cut',ex:'cut',xtr:'cut',bun:'stick',panel:'panel',pan:'panel',bchk:'panel',bdec:'panel',needp:'panel',psend:'print',rec:'print',after:'after',feed:'feed',run:'feed',out:'out',chk:'check',fin:'final',jin:'recv',jfab:'recv',back:'back',jend:'back',irec:'iron',irn:'iron',irw:'iron',pk:'pack',pl:'carton',pli:'carton',cmk:'carton',ctn:'carton',cdel:'carton',cset:'carton',price:'hand',fab:'fabric',fask:'fabric',famd:'fabric',fyes:'fabric',fno:'fabric',rope:'rope',rask:'rope',ramd:'rope',ryes:'rope',rno:'rope',cost:'cost',cok:'cost',size:'sizes',why:'reasons',fix:'fix',edit:'fix',ocn:'fix',cancel:'fix',restore:'fix'})[type];
 // A saved fabric or rope program is changed, a change is approved, and an OCN number is changed only by Raj: the login type Owner 1.
 // Who fills in which part of the pre-costing, as the owner said: fabric manager, production manager, and the ERP login for the trims.
 // h, the order details, comes from New order. Merchandising and owners add it to orders from before.
 const CW={h:['own','own2','me'],f:['own','own2','fab'],p:['own','own2','pm'],t:['own','own2','erp']};
-const RAJ=['famd','fyes','fno','ramd','ryes','rno','ocn'];
+const RAJ=['cok','famd','fyes','fno','ramd','ryes','rno','ocn'];
 // Taking back the first saving would open the program again without approval. A changed OCN number is changed again, not undone.
 export const undoes=(role,type,p)=>type!=='ocn'&&may(role,({fab:'famd',rope:'ramd'})[type]||type,p);
 export const seesCost=role=>!!RO.find(r=>r[0]===role)?.[2].includes('cost');
@@ -374,20 +374,26 @@ function ropes(o,p){const x=p.x;if(!x||!Array.isArray(x.P)||x.P.length>40||!x.P.
 
 // ---------- pre-costing: the rates of each team, in o.cost, nothing is added up. The order info is in o.inf: s style name, b buyer, g GSM.
 // f, p and t: R the lines
-// (25 fabric, 20 production and 28 trims lines, like the owner's sheet), S the three names and dates. f also has w, the weight of one piece in kg, r, the rib in it in kg, and d, the date. n counts the savings of each part.
+// (25 fabric, 20 production and 28 trims lines, like the owner's sheet), pb the login that typed it last and ok the approval by Raj,
+// each {n: name, d: date}. A change by anyone else takes the approval away. f also has w, the weight of one piece in kg, r, the rib in it in kg, and d, the date. n counts the savings of each part.
 const CG=[['1. YARN','Yarn'],['2. KNITTING','Knitting'],['3. DYEING/AOP','Dyeing'],['4. SENTOUR','Sentour'],['5. COMPACTING','Compacting']];
 const fillTo=(a,n)=>[...a,...Array(n-a.length).fill('')];
 const CP0=fillTo(['Cutting','Sticker','Power Table','Singer','Checking','Final Checking','Ironing','Packing','Printing','Cut panel checking','Print panel checking','Rope inserting','Gaja','Bartack'],20);
 const CT0=fillTo(['Main label','Size label','Wash care label','Sewing thread','Mobilon tape','Elastic','Tag','PVC sticker','Rope','Size sticker','Disclaimer tag','Barcode sticker','Tag loop','Polybag','Carton box','Carton sticker','Carton barcode','Country sticker','Gum tape','Spec ok'],28);
 const CL={f:[25,5,3],p:[20,4,2],t:[28,6,4]};
-// A part is signed when the name of the person who prepared it and at least one rate are there.
-const costSigned=(c,s)=>!!c[s]&&!!c[s].S[0][0]&&c[s].R.some(r=>r[CL[s][2]]!=='');
+const costRates=(c,s)=>c[s].R.some(r=>r[CL[s][2]]!=='');
+// A part waits for Raj (Owner 1) from the first saving, and is signed once he approves it.
+const costWaits=o=>['f','p','t'].filter(s=>o.cost&&o.cost[s]&&!o.cost[s].ok&&costRates(o.cost,s)),costSigned=(c,s)=>!!c[s]&&!!c[s].ok;
+// The name on the sheet is that of the login. The server puts it in, never the page.
+export const signer=(type,p,me)=>{if(type==='cost'||type==='cok')p.who={n:me.name,own:me.role==='own'};return p};
+CT.cok=(o,p)=>{const c=Object.hasOwn(CL,p.s)&&o.cost&&o.cost[p.s];if(!c)throw new Bad('This part is not filled in yet.');if(c.n!==p.n)throw new Bad('This part was changed just now. Look at it again, then approve it.');if(c.ok)throw new Bad('This part is already approved.');if(!costRates(o.cost,p.s))throw new Bad('There are no rates in this part yet.');c.ok={n:p.who.n,d:now()}};
 CT.cost=(o,p)=>{const s=p.s,x=p.x,day=v=>{if(v===''||v==null)return'';if(typeof v!=='string'||!/^20\d\d-\d\d-\d\d$/.test(v))throw new Bad('Choose the date again.');return v},was=s==='h'?o.inf:o.cost&&o.cost[s];if(!Object.hasOwn(CW,s)||!x)throw new Bad('Choose the part of the pre-costing.');
   if((was?was.n:0)!==p.n)throw new Bad('Someone else saved this part just now. Open the page again and look at it first.');let y;
   if(s==='h'){o.inf={...info(x),n:p.n+1};return}
-  {const[n,w,k]=CL[s],ok=(a,n,w)=>Array.isArray(a)&&a.length===n&&a.every(r=>Array.isArray(r)&&r.length===w);if(!ok(x.R,n,w)||!ok(x.S,3,2))throw new Bad('The pre-costing sheet has changed. Open the page again.');
-    y={R:x.R.map((r,i)=>r.map((v,j)=>j===k?amount(v,`rate on line ${i+1}`,100000,true):some(v,80))),S:x.S.map(r=>[some(r[0],40),day(r[1])]),...(s==='f'?{w:amount(x.w,'weight of one piece',100,true),r:amount(x.r,'rib weight of one piece',100,true),d:day(x.d)}:{})};if(!was&&!y.R.some(r=>r[k]!==''))throw new Bad('Type a rate first.')}
-  o.cost={...o.cost,[s]:{...y,n:p.n+1}}};
+  {const[n,w,k]=CL[s],ok=(a,n,w)=>Array.isArray(a)&&a.length===n&&a.every(r=>Array.isArray(r)&&r.length===w);if(!ok(x.R,n,w))throw new Bad('The pre-costing sheet has changed. Open the page again.');
+    y={R:x.R.map((r,i)=>r.map((v,j)=>j===k?amount(v,`rate on line ${i+1}`,100000,true):some(v,80))),...(s==='f'?{w:amount(x.w,'weight of one piece',100,true),r:amount(x.r,'rib weight of one piece',100,true),d:day(x.d)}:{})};if(!was&&!y.R.some(r=>r[k]!==''))throw new Bad('Type a rate first.');
+    if(was&&Object.keys(y).every(k=>JSON.stringify(y[k])===JSON.stringify(was[k])))throw new Bad('Nothing is changed yet.')}
+  const me={n:p.who.n,d:now()},own=p.who.own;o.cost={...o.cost,[s]:{...y,n:p.n+1,pb:own&&was?was.pb:me,...(own&&y.R.some(r=>r[CL[s][2]]!=='')?{ok:me}:{})}}};
 
 // The PO and the size breakup come about two weeks after the order is confirmed. Merchandising adds them then, together or one by one.
 // What is there already is changed only by an owner. The sizes may add up to another quantity (p.qty) than the one confirmed.
@@ -421,7 +427,7 @@ function edit(o,p){
 const QC={a:'Okay',b:'Rework',c:'Oil',d:'Rejection'},PC={g:'Good',d:'Damaged',r:'Replaced',n:'Not replaced'},N={n:'Pieces'};
 // The quantities in each kind of entry that an owner can correct.
 const FIX={cut:N,panel:PC,bchk:{},bdec:{},psend:N,rec:N,after:PC,feed:N,out:N,chk:QC,fin:QC,fixd:{b:'Rework',c:'Oil'},irec:N,irn:{n:'Ironed',w:'Rework'},irw:N,pk:N,jin:{n:'Good pieces',b:'Short or damaged'},jfab:{},back:{g:'Good pieces',r:'Rejected'}};
-const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',jin:'Cut pieces received',jfab:'Fabric received',back:'Sent back to factory',jend:'Order closed or opened',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',late:'Missing details added',edit:'Order details',ocn:'OCN number',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',rope:'Rope program',rask:'Rope change asked',ramd:'Rope program changed',ryes:'Rope change approved',rno:'Rope change not approved',cost:'Pre-costing',run:'Running or backup'};
+const EN={cut:'Cutting',panel:'Panel check',pan:'How panels are counted',bchk:'Bundle count',bdec:'Short panels decided',psend:'Sent to printing or embroidery',rec:'Received from printing or embroidery',after:'After printing or embroidery',feed:'Feed to line',out:'Line output',chk:'Checking',fin:'Final checking',fixd:'Fixed, back to check',irec:'Received by ironing',irn:'Ironing',irw:'Rework fixed, back to ironing',pk:'Packing',jin:'Cut pieces received',jfab:'Fabric received',back:'Sent back to factory',jend:'Order closed or opened',ex:'Excess allowed',xtr:'Extra pieces',bun:'Bundle size',needp:'Next step',pic:'Picture',late:'Missing details added',edit:'Order details',ocn:'OCN number',pl:'Buyer packing list',pli:'Carton details',cmk:'Cartons made',ctn:'Carton changed',cdel:'Carton removed',cset:'Carton ID and weight',fab:'Fabric program',fask:'Fabric change asked',famd:'Fabric program changed',fyes:'Fabric change approved',fno:'Fabric change not approved',rope:'Rope program',rask:'Rope change asked',ramd:'Rope program changed',ryes:'Rope change approved',rno:'Rope change not approved',cost:'Pre-costing',cok:'Pre-costing approved',run:'Running or backup'};
 const dayOf=at=>new Date(at+5.5*3600e3).toISOString().slice(0,10);
 // rows: every entry of one order, oldest first, as {seq,ver,at,type,p,...}.
 // base is the entry that started the order. live is what still counts after it, with
@@ -446,4 +452,4 @@ export function correct(rows,start,now_,p,set){
   else{t.p={...t.was};for(const k of [...Object.keys(FIX[t.type]),...(['feed','out'].includes(t.type)?['line']:[]),...(['chk','fin'].includes(t.type)?['why']:[])])t.p[k]=p.p[k]}
   return{after:replay(start,live,set,p.seq),p:{seq:p.seq,p:t.p}}}
 
-export {CG,CP0,CT0,costSigned,ENDS,JW,gave,ourCut,jb,jReady,jBadLeft,jobSum,jWait,gone,oq,FT,fabBase,fabSum,ropeCols,ropeSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};
+export {CG,CP0,CT0,costSigned,costWaits,ENDS,JW,gave,ourCut,jb,jReady,jBadLeft,jobSum,jWait,gone,oq,FT,fabBase,fabSum,ropeCols,ropeSum,packLists,nextId,irw,P4,bundleList,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,EN,FIX,GC,GN,fam,TM,NM,ALL,A,B,C,RO,WH,ST,QS,exq,cutT,sent,good,av,dmg,fed,outT,all,chd,seed,stage,units,ready,full,waiting};

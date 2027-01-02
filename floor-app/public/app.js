@@ -1,6 +1,6 @@
 // Screens of the floor app. Taken from mock-up/floor-app.html; entries now go to
 // the server (send) and what other people enter comes back (refresh).
-import {ENDS,gave,gone,jobSum,jReady,jb,ourCut,seesPrice,oq,irw,P4,bundleList,mends,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,A,ALL,B,C,EN,FIX,GC,GN,QS,RO,ST,TM,NM,ago,all,av,chd,cutT,dmg,exq,fam,fed,good,outT,sent,settings,full,ready,stage,sum,today,units,waiting} from './rules.js';
+import {costWaits,ENDS,gave,gone,jobSum,jReady,jb,ourCut,seesPrice,oq,irw,P4,bundleList,mends,PN,lanes,lane,toSend,toCheck,okay,lost,moved,WK,workName,A,ALL,B,C,EN,FIX,GC,GN,QS,RO,ST,TM,NM,ago,all,av,chd,cutT,dmg,exq,fam,fed,good,outT,sent,settings,full,ready,stage,sum,today,units,waiting} from './rules.js';
 import {planPages} from './plan.js';
 import{cartonPages,printOut} from './carton.js';
 import {fabricPages} from './fabric.js';
@@ -219,7 +219,7 @@ function qc(k,fr,h,next){const o=O(),a=o[k],t=i=>fr(o,i)-chd(a,i),rw=sum(a[1])+s
 // Sets packed on this day, for the report line.
 const jobDay=()=>{const J=JB.jobs(),n=k=>sum(J.map(o=>dayo(k,o))),a=n('out'),b=n('pk');return a||b?`Of these, <strong>${f(a)}</strong> and <strong>${f(b)}</strong> were production only, for other factories. `:''};
 const setsDay=()=>{const n=sum(S.orders.filter(o=>o.parts).map(o=>dayo('pk',o)));return n?`, with <strong>${f(n)}</strong> full sets among them`:''};
-function alerts(L){const al=role==='own'?[['fab','fabric','fbgo2'],['rope','rope','rpgo2']].flatMap(([k,w,go])=>{const see=o=>bt(go,'Look at it','',`data-v="${esc(o.ocn)}"`);return S.orders.filter(o=>o[k]&&o[k].ask).map(o=>`${nm(o)}: a ${w} program change is waiting for your approval ${see(o)}`).concat(S.orders.filter(o=>o[k]&&!o[k].ask&&o[k].b!==oq(o)).map(o=>`${nm(o)}: the order quantity is not the same as when the ${w} program was saved ${see(o)}`))}):[];return al.concat(holds(S.orders,L,"has not entered today's output"))}
+function alerts(L){const al=role==='own'?[['fab','fabric','fbgo2'],['rope','rope','rpgo2']].flatMap(([k,w,go])=>{const see=o=>bt(go,'Look at it','',`data-v="${esc(o.ocn)}"`);return S.orders.filter(o=>o[k]&&o[k].ask).map(o=>`${nm(o)}: a ${w} program change is waiting for your approval ${see(o)}`).concat(S.orders.filter(o=>o[k]&&!o[k].ask&&o[k].b!==oq(o)).map(o=>`${nm(o)}: the order quantity is not the same as when the ${w} program was saved ${see(o)}`))}).concat(S.orders.flatMap(o=>costWaits(o).map(s=>`${nm(o)}: the ${{f:'fabric',p:'production',t:'trims'}[s]} rates of the pre-costing are waiting for your approval ${bt('cxgo','Look at it','',`data-v="${esc(o.ocn)}" data-k="${s}"`)}`))):[];return al.concat(holds(S.orders,L,"has not entered today's output"))}
 const dayAt=(k,t)=>sum(units(S.orders).map(o=>k==='cut'?gave(o)?0:sum(o.cut.filter(c=>c.d===t).map(c=>sum(c.q))):k==='out'?sum(o.out.filter(x=>x.d===t).map(x=>sum(x.q))):((o.log||{})[t]||{})[k]||0));
 function spark(d){const m=Math.max(1,...d),p=d.map((v,i)=>[i*16+2,38-v/m*32]),l=p.map(a=>a.join(' ')).join('L');return`<svg viewBox="0 0 104 44" role="img" aria-label="Last 7 days: ${d.join(', ')}"><path d="M2 42L${l}L98 42Z" fill="var(--c)" opacity=".16"/><path d="M${l}" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="98" cy="${p[6][1]}" r="4.5" fill="var(--c)" stroke="var(--bg)" stroke-width="2"/></svg>`}
 const SC={'--cut':'--s1','--inw':'--s2','--pack':'--s3','--good':'--s4','--err':'--s5'};
@@ -330,7 +330,7 @@ function merge(d){const at=S.orders.find(o=>o.ocn===cur);since=d.seq;(d.prices||
 // Sends one entry. The server checks it again and saves it for everyone.
 async function send(type,p,msg,after,ocn){if(busy)return;busy=true;
   // In a set pack, every entry before packing belongs to one garment.
-  if(!['new','late','price','pic','undo','size','why','pk','fix','edit','ocn','cancel','restore','run','pl','pli','cmk','ctn','cdel','cset','fab','famd','fask','fyes','fno','rope','rask','ramd','ryes','rno','cost'].includes(type)&&S.orders.length&&P().parts)p={...p,part:pi()};
+  if(!['new','late','price','pic','undo','size','why','pk','fix','edit','ocn','cancel','restore','run','pl','pli','cmk','ctn','cdel','cset','fab','famd','fask','fyes','fno','rope','rask','ramd','ryes','rno','cost','cok'].includes(type)&&S.orders.length&&P().parts)p={...p,part:pi()};
   const o=ocn||(S.orders.length?O().ocn:''),same=JSON.stringify([type,p,o]),main=$('main');
   // If the reply was lost, the same entry goes again under the same id and is not counted twice.
   if(!lastTry||lastTry.same!==same)lastTry={same,id:crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -392,7 +392,7 @@ const RP=ropePages({esc,bt,f,nm,strip,render,send,print:CP.print},()=>({S,o:P(),
 V.rope=RP.page;Object.assign(act,RP.act,{rpgo2(v){cur=v;sel.part=0;act.go('rope')}});
 // ---------- pre-costing. The unit price is there only for owners.
 const CX=costPages({esc,bt,f,strip,render,send,print:CP.print},()=>({o:P(),role,today,on:role&&scr==='cost',price(){const o=P(),v=boss2()?priceOf(o):0;return v?(o.job?'₹':'$')+v.toFixed(Math.round(v*1e4)%100?4:2):''}}));
-V.cost=CX.page;Object.assign(act,CX.act);
+V.cost=CX.page;Object.assign(act,CX.act,{cxgo(v,b){cur=v;sel.part=0;CX.open(b.dataset.k);act.go('cost')}});
 // ---------- production only orders, for other factories
 const JB=jobPages({esc,bt,f,dm,nm,st,strip,table,foot,nx,next:o=>nextBox(o,'recv'),toast,send},()=>({S,o:P(),D,cfg,can:can(scr),show(v){cur=v;sel.part=0}}));
 V.recv=JB.recv;V.back=JB.back;Object.assign(act,JB.act);

@@ -1,5 +1,5 @@
 import * as mail from './mail.js';
-import {seesCost,ago,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {seesCost,signer,ago,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
@@ -138,6 +138,7 @@ async function entry(env,me,b){
   const {id,type}=b,p=b.p&&typeof b.p==='object'?b.p:{},since=Number.isInteger(b.since)&&b.since>=0?b.since:0;
   if(typeof id!=='string'||!/^[\w-]{16,64}$/.test(id)||typeof type!=='string')throw new Fail(400,'The entry is not complete.');
   if(type!=='undo'&&!(type==='fix'?mender(me.role):may(me.role,type,p)))throw new Fail(403,'Your login can view this screen, but not enter.');
+  signer(type,p,me);
   for(let go=0;go<6;go++){
     // The same entry sent twice (weak signal, double tap) is saved only once.
     const dup=await env.DB.prepare('SELECT seq,user_id FROM entries WHERE id=?').bind(id).first();

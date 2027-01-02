@@ -1,6 +1,6 @@
 // Stands in for the server in the one-file preview. It uses the real rules, but
 // everything stays in this one browser. Never used by the real app.
-import {seesCost,CT0,CP0,undoes,price,seesPrice,today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {seesCost,signer,CT0,CP0,undoes,price,seesPrice,today,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {shape} from '../src/jira.js';
 import {jiraSample} from './jira-sample.js';
 const PIN='2580',users=RO.map((r,i)=>({id:i+1,name:r[1],phone:String(9000000001+i),role:r[0],active:1,pin:PIN}));
@@ -33,11 +33,11 @@ function fabric(go){const R=(k)=>[{p:'BODY',f:0,a:5,k,w:8,s:''},{p:'FOLDING',f:0
   go('fab','2109','fab',{x:{nm:'Sample pant',roll:20,n:0,F:[{t:'Fleece',d:'80% cotton 20% polyester fleece',gsm:'280',cnt:'30',kd:'30',fd:'68'}],C:[{n:'NAVY',g:null,q:250,R:[{p:'BODY',f:0,a:5,k:.26,w:8,s:''}],o:['']},{n:'GREY',g:null,q:200,R:[{p:'BODY',f:0,a:5,k:.26,w:8,s:''}],o:['']}]}});
   go('fab','2109','rope',{x:{pr:100,n:0,P:['NAVY','GREY'].map(n=>({p:'WAIST ROPE',n,u:null,d:'Cotton round rope, 6 mm',q:'',a:5,l:110,w:5,s:'',g:''}))}})}
 // Invented pre-costing rates, for the page and its paper.
-function costing(go){const d=today(),S=(a,b)=>[[a,d],[b,d],['Sample merchandiser',d]],f=Array.from({length:25},(_,i)=>[['Yarn','Knitting','Dyeing','Sentour','Compacting'][i/5|0],'','','','']),c=(r,s,x)=>go(r,'2101','cost',{s,n:0,x});
+function costing(go){const d=today(),f=Array.from({length:25},(_,i)=>[['Yarn','Knitting','Dyeing','Sentour','Compacting'][i/5|0],'','','','']),c=(r,s,x)=>go(r,'2101','cost',{s,n:0,x});
   [[0,"30'S COMBED",'kg',300],[1,"30'S COMBED + LYCRA",'kg',320],[5,'SINGLE JERSEY','kg',15],[6,'1*1 RIB','kg',18],[10,'SINGLE JERSEY','kg',90,'DYEING AND BIOWASH'],[11,'SINGLE JERSEY','kg',110,'AOP'],[12,'1*1 RIB','kg',90,'DYEING'],[15,'SINGLE JERSEY','kg',18],[20,'SINGLE JERSEY','kg',10,'OPEN WIDTH'],[21,'1*1 RIB','kg',6,'TUBULAR']].forEach(([i,...v])=>v.forEach((x,j)=>{f[i][j+1]=x}));
-  c('fab','f',{w:.15,r:.012,d,R:f,S:S('Sample fabric person','Sample fabric head')});
-  const P=[2,.3,14,3,1.5,1,2,2.5,8,.5,.5];c('pm','p',{R:CP0.map((n,i)=>[n,'pcs',P[i]??'','']),S:S('Sample production person','Sample production head')});
-  const T=[['1',.5],['1',.25],['1',.6],['30 pcs cone',3],['50 cm per pcs',.25],['',''],['1',.7],['1',.2],['',''],['1',1],['1',.5],['1',1.5],['1',.05],['1',1.5],['50 pcs per box',2.5],['2 per box',.05],['2 per box',.05],['2 per box',.02],['15 box per tape',.1],['1',.1]];c('erp','t',{R:CT0.map((n,i)=>[n,'',T[i]&&T[i][0]?'pcs':'',...(T[i]||['','']),'']),S:S('Sample trims person','Sample trims head')})}
+  c('fab','f',{w:.15,r:.012,d,R:f});
+  const P=[2,.3,14,3,1.5,1,2,2.5,8,.5,.5];c('pm','p',{R:CP0.map((n,i)=>[n,'pcs',P[i]??'',''])});
+  const T=[['1',.5],['1',.25],['1',.6],['30 pcs cone',3],['50 cm per pcs',.25],['',''],['1',.7],['1',.2],['',''],['1',1],['1',.5],['1',1.5],['1',.05],['1',1.5],['50 pcs per box',2.5],['2 per box',.05],['2 per box',.05],['2 per box',.02],['15 box per tape',.1],['1',.1]];c('erp','t',{R:CT0.map((n,i)=>[n,'',T[i]&&T[i][0]?'pcs':'',...(T[i]||['','']),''])});for(const s of ['f','t'])go('own','2101','cok',{s,n:1})}
 // An invented buyer list, so that the cartons, stickers and reports can be tried.
 function carton(go){const c=(t,p)=>go('pk','2101',t,p),Z=docs.get('o:2101').data.sizes,L={DUBAI:[31,43,49,62,62,31,31],JEDDAH:[26,36,42,52,52,26,26],RIYADH:[23,32,36,46,46,23,23],KUWAIT:[15,22,25,30,30,15,15]};
   c('pl',{rows:Object.entries(L).flatMap(([l,q])=>q.map((n,i)=>[l,String(5001+i),Z[i].replace(/^(\d+) to (\d+) months$/,'$1-$2M'),n])),i:{style:'SC-101',po:'4501',ref:'100200',item:'T-shirt',desc:'Baby T-shirt with front print',color:'Blue',shade:'Light',company:'Sample Buyer Limited',supplier:'000000',brand:'Sample kids',hit:'S1',season:'Summer 27',exporter:'Sunsai Creations',consignee:'Sample Buyer Limited\nSample street 1',buyer:'Sample Trading',notify:'Sample Buyer Limited',gsm:'180',gsm2:'178'}});
@@ -53,7 +53,7 @@ function entry({id,type,ocn,p,since}){
   if(type==='undo'){const e=log.find(e=>e.seq===p.seq);if(!e||e.by!==me.id||docs.get(e.key).seq!==e.seq||!(e.type==='fix'?mender(me.role):undoes(me.role,e.type,e.p)))no(409,'This entry cannot be undone now.');key=e.key;after=e.before}
   else{
     if(!(type==='fix'?mender(me.role):may(me.role,type,p)))no(403,'Your login can view this screen, but not enter.');
-    const isSet=type==='size'||type==='why';key=isSet?'settings':(type==='price'?'p:':'o:')+String(type==='new'?p.ocn:ocn).trim().toUpperCase();
+    signer(type,p,me);const isSet=type==='size'||type==='why';key=isSet?'settings':(type==='price'?'p:':'o:')+String(type==='new'?p.ocn:ocn).trim().toUpperCase();
     const old=docs.get(key)?.data;
     if(isSet)after=applySettings(set(),type,p);
     else if(type==='price'){const o=docs.get('o:'+ocn.trim().toUpperCase())?.data;if(!o)no(404,'This order is not there any more.');after=price(o,p)}

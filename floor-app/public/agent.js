@@ -1,6 +1,6 @@
 // The Floor agent: answers questions from the entries in this app, on the screen and aloud.
 // It works by itself, without an outside AI service: it knows the questions below and nothing else, and it changes nothing.
-import {gave,gone,jobSum,all,av,cutT,chd,fed,full,irw,lane,lanes,oq,outT,stage,sum,today,units,ago} from './rules.js';
+import {costWaits,gave,gone,jobSum,all,av,cutT,chd,fed,full,irw,lane,lanes,oq,outT,stage,sum,today,units,ago} from './rules.js';
 import {dayOn,holds,lineList} from './report.js';
 import {and,date,days,f,gap,lastWork,lateLines,MEANS,missing,name,open,what} from './behind.js';
 export {behind} from './behind.js';
@@ -29,7 +29,7 @@ const DONE=[['cut','cut'],['jin','received cut from a factory'],['sent','sent to
 function dayWork(L,t,word){const U=units(L),n=k=>sum(U.map(o=>dayOn(o,k,t))),P=L.filter(o=>!o.parts),S=L.filter(o=>o.parts),pk=sum(P.map(o=>dayOn(o,'pk',t))),ps=sum(S.map(o=>dayOn(o,'pk',t)));
   const d=DONE.map(([k,w])=>[n(k),w]).filter(x=>x[0]).map(([v,w])=>`${f(v)} pieces ${w}.`);if(pk)d.push(`${f(pk)} pieces packed.`);if(ps)d.push(`${f(ps)} full sets packed.`);
   return d.length?[`${word}:`,...d]:[`${word}: no cutting, line or packing quantities are entered.`]}
-function asks(L){return L.flatMap(o=>[['fab','fabric'],['rope','rope']].filter(([k])=>o[k]&&o[k].ask).map(([,w])=>`${name(o)}: a ${w} program change is waiting for approval.`))}
+function asks(L){return L.flatMap(o=>[['fab','fabric'],['rope','rope']].filter(([k])=>o[k]&&o[k].ask).map(([,w])=>`${name(o)}: a ${w} program change is waiting for approval.`).concat(costWaits(o).map(s=>`${name(o)}: the ${{f:'fabric',p:'production',t:'trims'}[s]} rates of the pre-costing are waiting for approval.`)))}
 const attention=L=>[...asks(L),...holds(L,lineList(L,today()),"has not entered today's output").map(x=>un(x)+'.')];
 function one(o){const w=lastWork(o),left=Math.max(0,oq(o)-gone(o)),j=o.job&&jobSum(o),t=today(),U=units([o]),u=what(o);
   return[`${name(o)}: ${f(oq(o))} ${u} ordered. Now in: ${stage(o)[0]}.`,
