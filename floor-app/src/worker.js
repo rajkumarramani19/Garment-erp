@@ -1,5 +1,5 @@
 import * as mail from './mail.js';
-import {ago,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
+import {seesCost,ago,undoes,price,seesPrice,Bad,RO,apply,applySettings,convert,correct,history,may,mender,mends,newOrder,seed,settings} from '../public/rules.js';
 import {JiraError,plan} from './jira.js';
 
 const DAY=864e5,SESSION=14*DAY,enc=new TextEncoder();
@@ -92,10 +92,11 @@ const getDoc=async(env,key)=>{const r=await env.DB.prepare('SELECT ver,data,dele
 const getSet=async env=>JSON.parse((await getDoc(env,'settings')).text||'null')||settings();
 
 // Everything that changed after `since`, so phones only download what is new.
-// Prices go only to owners, on their own (d.prices).
+// Prices go only to owners, on their own (d.prices). The pre-costing rates go only to logins that have that page.
 async function sync(env,since,me){
   const {results}=await env.DB.prepare(`SELECT key,seq,data,deleted FROM docs WHERE seq>? ${since?'':'AND deleted=0'} ORDER BY seq`.replace('WHERE',seesPrice(me.role)?'WHERE':"WHERE key NOT LIKE 'p:%' AND")).bind(since).all();
   const L=results.map(r=>({key:r.key,data:r.deleted?null:JSON.parse(r.data)})),pr=r=>r.key.startsWith('p:');
+  if(!seesCost(me.role))L.forEach(r=>{if(r.data)delete r.data.cost});
   return{docs:L.filter(r=>!pr(r)),...(seesPrice(me.role)?{prices:L.filter(pr)}:{}),seq:results.length?results.at(-1).seq:since}}
 
 // Every entry ever made on one order, oldest first.

@@ -5,6 +5,7 @@ import {planPages} from './plan.js';
 import{cartonPages,printOut} from './carton.js';
 import {fabricPages} from './fabric.js';
 import {ropePages} from './rope.js';
+import {costPages} from './cost.js';
 import {holds,held,lineList,report} from './report.js';
 import {agentPages} from './agent.js';
 import {jobPages} from './job.js';
@@ -43,7 +44,7 @@ function save(){const e=calc()||(cfg.extra?cfg.extra():'');if(e)return toast('No
 const xp=n=>`${f(n)} extra piece${n===1?'':'s'}`,spare=(o,i)=>Math.max(0,Math.min(o.xq[i],o.q[i]+exq(o,i)-cutT(o,i)));
 const extras=o=>!o.xq?'':`<div class="box"><h2>Extra pieces added</h2><p>These are on top of the excess percentage, only for these sizes.</p>${o.xq.map((n,i)=>n?`<div class="fx"><span>${esc(o.sizes[i])}: <b>${f(n)}</b></span><span class="sp"></span>${can('cut')&&spare(o,i)?bt('xback',`Take back ${f(spare(o,i))} not cut`,'',`data-v="${i}" aria-label="Take back ${f(spare(o,i))} not cut, ${esc(o.sizes[i])}"`):''}</div>`:'').join('')}</div>`;
 const foot=(l,n,fill)=>can(scr)?`<div class="fx ft"><p class="note">${n||''}</p><span class="sp"></span><div class="fx sav">${fill?bt('fill',fill):''}${bt('save',l,'p')}</div></div>`:'<p class="note">Your login can view this screen, but not enter.</p>';
-const strip=x=>{const o=O(),s=o.set,pk=['pack','carton','fabric','rope'].includes(scr),nf=scr==='fabric'||scr==='rope';return`<div class="strip">${nf?'':pic(o)}<label>Style number<select id="ocn" data-s="ocn">${(['recv','back'].includes(scr)?JB.jobs():S.orders).map(q=>`<option value="${esc(q.ocn)}" ${q.ocn===cur?'selected':''}>${nm(q)}</option>`).join('')}</select></label><div class="fld">OCN number<b>${esc(o.ocn)}</b></div>${o.job?`<div class="fld">Production only for<b>${esc(o.job.f)}</b></div>`:''}${nf?'':`<div class="fld">${o.job?'Their order number':'PO number'}<b>${esc(o.po)||'Not yet'}</b></div>`}<div class="fld">Order quantity<b>${s?pk?f(oq(s))+' sets':`${f(oq(o))} (${f(oq(s))} sets)`:f(oq(o))}</b></div><div class="fld">Group<b>${tag(o.group)}</b></div>${pk?'':`<div class="fld">Printing or embroidery<b>${o.print?workName(o.work)||'Not chosen yet':'None'}</b></div>`}${(C=>C.length?`<div class="fld">${C.length>1?'Colours':'Colour'}<b>${C.map(c=>esc(c.n)).join(', ')}</b></div>`:'')(((s||o).col||[]).filter(c=>!s||pk||c.g===s.parts.indexOf(o)))}${x||''}</div>`+(s&&!pk&&s.parts.length>1?`<div class="gar"><h2>Garment in this set</h2>${seg('part',s.parts.map((p,i)=>[i,esc(p.name)+(p.each>1?`, ${p.each} in each set`:'')]),pi())}</div>`:s&&!pk?`<p class="note">Set pack: ${inSet(s)} in each set. Quantities here are pieces.</p>`:'')};
+const strip=x=>{const o=O(),s=o.set,pk=['pack','carton','fabric','rope','cost'].includes(scr),nf=scr==='fabric'||scr==='rope';return`<div class="strip">${nf?'':pic(o)}<label>Style number<select id="ocn" data-s="ocn">${(['recv','back'].includes(scr)?JB.jobs():S.orders).map(q=>`<option value="${esc(q.ocn)}" ${q.ocn===cur?'selected':''}>${nm(q)}</option>`).join('')}</select></label><div class="fld">OCN number<b>${esc(o.ocn)}</b></div>${o.job?`<div class="fld">Production only for<b>${esc(o.job.f)}</b></div>`:''}${nf?'':`<div class="fld">${o.job?'Their order number':'PO number'}<b>${esc(o.po)||'Not yet'}</b></div>`}<div class="fld">Order quantity<b>${s?pk?f(oq(s))+' sets':`${f(oq(o))} (${f(oq(s))} sets)`:f(oq(o))}</b></div><div class="fld">Group<b>${tag(o.group)}</b></div>${pk?'':`<div class="fld">Printing or embroidery<b>${o.print?workName(o.work)||'Not chosen yet':'None'}</b></div>`}${(C=>C.length?`<div class="fld">${C.length>1?'Colours':'Colour'}<b>${C.map(c=>esc(c.n)).join(', ')}</b></div>`:'')(((s||o).col||[]).filter(c=>!s||pk||c.g===s.parts.indexOf(o)))}${x||''}</div>`+(s&&!pk&&s.parts.length>1?`<div class="gar"><h2>Garment in this set</h2>${seg('part',s.parts.map((p,i)=>[i,esc(p.name)+(p.each>1?`, ${p.each} in each set`:'')]),pi())}</div>`:s&&!pk?`<p class="note">Set pack: ${inSet(s)} in each set. Quantities here are pieces.</p>`:'')};
 const seg=(k,arr,v)=>`<div class="fx">${arr.map(a=>{const[id,l]=Array.isArray(a)?a:[a,a];return bt('pick',l,String(id)===String(v)?'p':'',`data-k="${k}" data-v="${esc(id)}" aria-pressed="${String(id)===String(v)}"`)}).join('')}</div>`;
 const st=a=>`<div class="st">${a.map(x=>`<div ${x[2]?`class="k" style="background:${x[2]}"`:''}><b>${typeof x[0]==='number'?f(x[0]):x[0]}</b>${x[1]}</div>`).join('')}</div>`;
 // ---------- feeding: several sizes at once, and what each line is running or has as backup
@@ -238,7 +239,7 @@ const dark=()=>(document.documentElement.dataset.theme||(matchMedia('(prefers-co
 if(theme)document.documentElement.dataset.theme=theme;
 const wide=matchMedia('(min-width:1024px)');
 // The pages of one menu; Production is split into its three teams.
-const MENU=()=>[['rep','Reports',TM.own.s],['ord','Order',['orders','fabric','rope']],['plan','TNA',TM.plan.s],['prod','Production',[]],['mas','Masters',['sizes','reasons','fix','users']]].map(([id,n,s])=>({id,n,s:id==='prod'?[...A,...B,...C].filter(see):s.filter(see)})).filter(m=>m.s.length);
+const MENU=()=>[['rep','Reports',TM.own.s],['ord','Order',['orders','fabric','rope','cost']],['plan','TNA',TM.plan.s],['prod','Production',[]],['mas','Masters',['sizes','reasons','fix','users']]].map(([id,n,s])=>({id,n,s:id==='prod'?[...A,...B,...C].filter(see):s.filter(see)})).filter(m=>m.s.length);
 function head(){
   const it=s=>bt('go',pn(s),'lk'+(s===scr?' here':''),`data-v="${s}"`),M=MENU(),teams=['cut','inw','pack'].map(k=>[k,TM[k].n,TM[k].s.filter(see)]).filter(x=>x[2].length);
   const inside=m=>m.id==='prod'?teams.map(([k,n,s])=>bt('sub',n,'lk has'+(sub===k?' open':''),`data-v="${k}" aria-expanded="${sub===k}"`)+(sub===k?`<div class="sub">${s.map(it).join('')}</div>`:'')).join(''):m.s.map(it).join('');
@@ -329,7 +330,7 @@ function merge(d){const at=S.orders.find(o=>o.ocn===cur);since=d.seq;(d.prices||
 // Sends one entry. The server checks it again and saves it for everyone.
 async function send(type,p,msg,after,ocn){if(busy)return;busy=true;
   // In a set pack, every entry before packing belongs to one garment.
-  if(!['new','late','price','pic','undo','size','why','pk','fix','edit','ocn','cancel','restore','run','pl','pli','cmk','ctn','cdel','cset','fab','famd','fask','fyes','fno','rope','rask','ramd','ryes','rno'].includes(type)&&S.orders.length&&P().parts)p={...p,part:pi()};
+  if(!['new','late','price','pic','undo','size','why','pk','fix','edit','ocn','cancel','restore','run','pl','pli','cmk','ctn','cdel','cset','fab','famd','fask','fyes','fno','rope','rask','ramd','ryes','rno','cost'].includes(type)&&S.orders.length&&P().parts)p={...p,part:pi()};
   const o=ocn||(S.orders.length?O().ocn:''),same=JSON.stringify([type,p,o]),main=$('main');
   // If the reply was lost, the same entry goes again under the same id and is not counted twice.
   if(!lastTry||lastTry.same!==same)lastTry={same,id:crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -359,7 +360,7 @@ async function refresh(){if(!role||busy||checking||document.hidden)return;checki
 setInterval(refresh,20000);document.addEventListener('visibilitychange',refresh);
 // ---------- a new version of the app
 // Every 2 minutes the app looks whether its own files changed on the server. If so, a bar at the bottom offers the update.
-const OWN=['/','app.js','rules.js','plan.js','carton.js','fabric.js','rope.js','job.js','style.css'];let ver='',newer='';
+const OWN=['/','app.js','rules.js','plan.js','carton.js','fabric.js','rope.js','cost.js','job.js','style.css'];let ver='',newer='';
 async function lookForUpdate(){if(document.hidden||$('#upd'))return;let t='';
   try{const r=await Promise.all(OWN.map(f=>fetch(f,{method:'HEAD',cache:'no-store'}))),e=r.map(x=>x.ok&&(x.headers.get('etag')||'').replace(/^W\//,''));if(e.every(Boolean))t=e.join()}catch(e){}
   if(!t||$('#upd'))return;
@@ -389,6 +390,9 @@ V.fabric=FB.page;Object.assign(act,FB.act,{fbgo2(v){cur=v;sel.part=0;act.go('fab
 // ---------- rope program
 const RP=ropePages({esc,bt,f,nm,strip,render,send,print:CP.print},()=>({S,o:P(),can:can('rope')&&!(role==='own'&&P().rope&&P().rope.ask),boss:role==='own',may:can('rope'),on:role&&scr==='rope',show(v){cur=v;sel.part=0;render()}}));
 V.rope=RP.page;Object.assign(act,RP.act,{rpgo2(v){cur=v;sel.part=0;act.go('rope')}});
+// ---------- pre-costing. The unit price is there only for owners.
+const CX=costPages({esc,bt,f,strip,render,send,print:CP.print},()=>({o:P(),role,today,on:role&&scr==='cost',price(){const o=P(),v=boss2()?priceOf(o):0;return v?(o.job?'₹':'$')+v.toFixed(Math.round(v*1e4)%100?4:2):''}}));
+V.cost=CX.page;Object.assign(act,CX.act);
 // ---------- production only orders, for other factories
 const JB=jobPages({esc,bt,f,dm,nm,st,strip,table,foot,nx,next:o=>nextBox(o,'recv'),toast,send},()=>({S,o:P(),D,cfg,can:can(scr),show(v){cur=v;sel.part=0}}));
 V.recv=JB.recv;V.back=JB.back;Object.assign(act,JB.act);
