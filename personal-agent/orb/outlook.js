@@ -89,10 +89,19 @@ export async function readMail(request, env) {
   // Only a sign-in Microsoft no longer accepts is forgotten; a passing fault is not.
   if (!t.access_token) return t.error === "invalid_grant" ? reply({ status: "connect" }, await keep("", env)) : reply({ status: "error" });
   const set = t.refresh_token ? await keep(t.refresh_token, env) : [];
+  // Microsoft answers four questions at a time for one mailbox, so three are asked; a "wait" is tried again.
+  let busy = 0; const queue = [];
   const graph = async (path) => {
-    const r = await fetch(`https://graph.microsoft.com/v1.0/me/${path}`, { headers: { Authorization: `Bearer ${t.access_token}`, Prefer: 'outlook.timezone="India Standard Time", outlook.body-content-type="text"' } });
-    if (!r.ok) throw new Error(`Graph ${r.status}`);
-    return r.json();
+    if (busy >= 3) await new Promise((next) => queue.push(next)); else busy++;
+    try {
+      for (let i = 0; ; i++) {
+        const r = await fetch(`https://graph.microsoft.com/v1.0/me/${path}`, { headers: { Authorization: `Bearer ${t.access_token}`, Prefer: 'outlook.timezone="India Standard Time", outlook.body-content-type="text"' } });
+        if (r.ok) return await r.json();
+        await r.body?.cancel();
+        if (i > 1 || (r.status !== 429 && r.status !== 503)) throw new Error(`Graph ${r.status}`);
+        await new Promise((go) => setTimeout(go, Math.min(4, +r.headers.get("Retry-After") || i + 1) * 1000));
+      }
+    } finally { if (queue.length) queue.shift()(); else busy--; }
   };
   const page = async (f) => { const { value } = await graph(`mailFolders/${f}/messages?$top=25&$skip=${skip}&$orderby=receivedDateTime%20desc&${LIST}`); return { list: value.map(brief), more: value.length === 25 }; };
   try {
