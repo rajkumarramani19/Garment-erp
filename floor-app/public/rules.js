@@ -376,7 +376,7 @@ function ropes(o,p){const x=p.x;if(!x||!Array.isArray(x.P)||x.P.length>40||!x.P.
 // f, p and t: R the lines
 // (20 production and 28 trims lines, like the owner's sheet; fabric has as many as the team adds, G counts them for each process in CG, 1 to CGM), pb the login that typed it last and ok the approval by Raj,
 // each {n: name, d: date}. A change by anyone else takes the approval away. f also has w, the weight of one piece in kg, r, the rib in it in kg, and d, the date. n counts the savings of each part.
-const CG=[['1. YARN','Yarn'],['2. KNITTING','Knitting'],['3. DYEING/AOP','Dyeing'],['4. SENTOUR','Sentour'],['5. COMPACTING','Compacting']];
+const CG=[['1. YARN','Yarn'],['2. KNITTING','Knitting'],['3. DYEING/AOP','Dyeing'],['4. STENTER','Stenter'],['5. COMPACTING','Compacting']];
 const fillTo=(a,n)=>[...a,...Array(n-a.length).fill('')];
 const CP0=fillTo(['Cutting','Sticker','Power Table','Singer','Checking','Final Checking','Ironing','Packing','Printing','Cut panel checking','Print panel checking','Rope inserting','Gaja','Bartack'],20);
 const CT0=fillTo(['Main label','Size label','Wash care label','Sewing thread','Mobilon tape','Elastic','Tag','PVC sticker','Rope','Size sticker','Disclaimer tag','Barcode sticker','Tag loop','Polybag','Carton box','Carton sticker','Carton barcode','Country sticker','Gum tape','Spec ok'],28);

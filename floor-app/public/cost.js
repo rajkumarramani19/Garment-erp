@@ -8,7 +8,8 @@ export function costPages({esc,bt,f,strip,render,send,print},now){
   const o=()=>now().o,copy=x=>JSON.parse(JSON.stringify(x)),can=s=>may(now().role,'cost',{s}),day=d=>d?d.split('-').reverse().join('.'):'',part=s=>s==='h'?o().inf:o().cost?.[s],ver=s=>part(s)?.n||0,colours=()=>[...new Set((o().col||[]).map(c=>c.n))].join(' / '),name=()=>o().inf?.s||o().fab?.nm||'';
   let T='',D={},gone='';
   const fresh={h:()=>({s:name(),b:'',g:''}),f:()=>({w:'',r:'',d:now().today(),G:CG.map(()=>1),R:CG.map(([,p])=>[p,'','','',''])}),p:()=>({R:CP0.map(p=>[p,'pcs','',''])}),t:()=>({R:CT0.map(p=>[p,'','','','',''])})};
-  const saved=s=>{const c=part(s);return c?copy(c):fresh[s]()};
+  // Sheets saved before the owner changed the word Sentour to Stenter show the new word.
+  const saved=s=>{const c=part(s);if(!c)return fresh[s]();const d=copy(c);if(s==='f')d.R.forEach(r=>{if(r[0]==='Sentour')r[0]='Stenter'});return d};
   // Fabric lines by process: [process number, line in it, first of the process, last of it] for line i.
   const at=(G,i)=>{let g=0,n=i;while(n>=G[g])n-=G[g++];return[g,n,n===0,n===G[g]-1]};
   // What is typed but not saved yet, kept for each order and each part.
